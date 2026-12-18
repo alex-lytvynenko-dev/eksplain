@@ -20,7 +20,7 @@ def test_pvc_on_ebs_csi_storage_class_with_no_controller_detected() -> None:
 
 
 def test_controller_present_not_flagged() -> None:
-    """DECISIONS D14: this negative case is unit-fixture-only."""
+    """this negative case is unit-fixture-only."""
     cluster = load_cluster_snapshot("eks_ebs_csi_clean")
     findings = check.run(Snapshot(cluster=cluster))
 

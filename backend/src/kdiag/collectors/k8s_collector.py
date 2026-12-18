@@ -1,10 +1,10 @@
 """Talks to the Kubernetes API (official sync `kubernetes` client) and builds a
 `ClusterSnapshot`. Exposes a single plain sync function, `collect_cluster_snapshot`,
-which the runner calls via `starlette.concurrency.run_in_threadpool` (DECISIONS D1).
+which the runner calls via `starlette.concurrency.run_in_threadpool`.
 
 All cluster/namespace-wide `list_*` calls go through `_paginate`, which pages with
-`limit=500` + the `_continue` token until exhausted, per the project's pagination
-convention and DECISIONS D1 — no unpaginated `list_X_for_all_namespaces()` call is
+`limit=500` + the `_continue` token until exhausted, so large clusters stay
+cheap — no unpaginated `list_X_for_all_namespaces()` call is
 made directly.
 """
 
@@ -45,7 +45,7 @@ _config_loaded = False
 
 def _ensure_config_loaded() -> None:
     """Load kubeconfig (respects KUBECONFIG env var) for local/dev use, falling back
-    to in-cluster config for Phase 5's in-cluster deployment. Loaded once per process."""
+    to in-cluster config when deployed in the cluster. Loaded once per process."""
     global _config_loaded
     if _config_loaded:
         return
@@ -99,7 +99,7 @@ def _fetch_previous_log(
 ) -> str | None:
     """Fetch the last ~20 lines of the previous terminated container's log. Any
     failure (403/404/other ApiException, or unexpected error) soft-degrades to None
-    rather than aborting the collector/scan (DECISIONS D9)."""
+    rather than aborting the collector/scan."""
     try:
         log: str = core.read_namespaced_pod_log(
             name=pod_name,
@@ -340,7 +340,7 @@ def _count_cr_instances(
     plural. `list_cluster_custom_object` also returns Namespaced-scope objects across
     all namespaces, so it's used unconditionally rather than branching on CRD scope.
     Any failure (RBAC-denied, API error) soft-degrades to `None` — a missing count is
-    not treated as "zero instances", and never aborts the collector (DECISIONS D9)."""
+    not treated as "zero instances", and never aborts the collector."""
     try:
         resp = custom_objects.list_cluster_custom_object(
             group=group, version=version, plural=plural

@@ -3,10 +3,9 @@
 Populated by k8s_collector.py. Checks (checks/*.py) are pure functions over these
 models — they never call the Kubernetes API directly (project architecture convention).
 
-Only Phase 2's three checks (pod.crashloop, pod.oomkilled, pod.pending.resources) are
-exercised today, but the shape here is deliberately broad enough for Phase 3's checks
-(node.notready, svc.noendpoints, pvc.unbound, workload.noresources, dns.coredns, ...)
-so collectors don't need a second pass later.
+The shape here is deliberately broad enough for all node, service, storage and
+workload checks (node.notready, svc.noendpoints, pvc.unbound, workload.noresources, dns.coredns, ...)
+so collectors don't need a second pass.
 """
 
 from __future__ import annotations
@@ -44,7 +43,7 @@ class ContainerStatus(BaseModel):
     log_excerpt: str | None = None
     """Last ~20 lines of the previous terminated container's log, fetched by the
     collector only for containers that look crashed/OOMKilled. None if unavailable
-    (no previous container, fetch failed, or RBAC denied — soft-degrade per D9)."""
+    (no previous container, fetch failed, or RBAC denied — soft-degrade)."""
 
 
 class PodInfo(BaseModel):
@@ -62,7 +61,7 @@ class PodInfo(BaseModel):
     pvc_claim_names: list[str] = Field(default_factory=list)
     """Names of PersistentVolumeClaims referenced by this pod's spec.volumes (via
     persistentVolumeClaim.claimName), used by pvc.unbound to find a Pending consumer
-    pod for WaitForFirstConsumer-mode StorageClasses (DECISIONS D15)."""
+    pod for WaitForFirstConsumer-mode StorageClasses."""
 
 
 class NodeInfo(BaseModel):
@@ -161,7 +160,7 @@ class CrdVersionInfo(BaseModel):
     deprecation_warning: str | None = None
     example_instance_count: int | None = None
     """Best-effort count of CR instances found using this group/version/kind. `None`
-    if it could not be determined (API error, soft-degrade per DECISIONS D9), not
+    if it could not be determined (API error, soft-degrade), not
     necessarily zero."""
 
 

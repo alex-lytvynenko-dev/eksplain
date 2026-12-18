@@ -1,10 +1,9 @@
 # kdiag check reference
 
 One section per check: what it detects, the exact detection logic, evidence shape,
-severity, and remediation guidance. This file is started in Phase 2 (the three checks
-below) and extended in Phase 3 with the remaining generic and EKS-specific checks.
+severity, and remediation guidance. Generic Kubernetes checks come first, followed by the EKS-specific ones.
 
-Health score formula (DECISIONS D13), computed by `GET /api/cluster`:
+Health score formula, computed by `GET /api/cluster`:
 
 ```
 score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
@@ -31,8 +30,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   - `log_excerpt`: last ~20 lines of the previous terminated container's log,
     fetched via `read_namespaced_pod_log(..., previous=True, tail_lines=20)`. May be
     `None` if there was no previous container instance, or the log fetch failed
-    (403/404/other API error) — this is a soft-degrade, not a scan failure
-    (DECISIONS D9).
+    (403/404/other API error) — this is a soft-degrade, not a scan failure.
 - **Probable cause**: the container is repeatedly crashing and being restarted by
   the kubelet.
 - **Remediation**: inspect the log excerpt and last exit code/reason. Common causes:
@@ -83,7 +81,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
 - **Remediation**: scale the cluster/nodegroup, reduce the pod's resource requests,
   or free capacity on existing nodes. `kubectl describe pod <pod>` shows the exact
   resource and amount that was short.
-- **Not in scope for this check** (Phase 3, DECISIONS D16): a `FailedScheduling`
+- **Not in scope for this check** : a `FailedScheduling`
   event whose message does not match the cpu/memory substrings above (e.g. taint,
   affinity, or node-selector mismatches) is handled by the sibling check
   `pod.pending.scheduling`, including an "unclassified scheduling failure" fallback
@@ -123,7 +121,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   `pod.pending.resources`'s "Insufficient cpu/memory" pattern (the exact same
   private helper, `_is_insufficient_resources_event`, is imported directly from
   `pod_pending_resources.py` so the two checks can never diverge in how they
-  classify a message — DECISIONS D16). Among the remaining (non-resource) events:
+  classify a message). Among the remaining (non-resource) events:
   - if any message matches a known taint/affinity/nodeSelector wording pattern
     (`didn't match pod's node affinity/selector`, `didn't match node selector`,
     `had untolerated taint`, `node(s) didn't match`, etc.), the finding names that
@@ -131,7 +129,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   - otherwise it still fires this check as an **unclassified scheduling failure**
     (`evidence.classified == false`, with the raw message(s) in
     `evidence.unclassified_event_messages`) so a real failure is never silently
-    dropped just because its wording doesn't match a known pattern (DECISIONS D16).
+    dropped just because its wording doesn't match a known pattern.
 - **Evidence**:
   - `event_messages`: all non-resource `FailedScheduling` messages for the pod
   - `event_count`: sum of their `count` fields
@@ -151,10 +149,10 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
 - **Title**: PersistentVolumeClaim stuck Pending
 - **Category**: `storage`
 - **Severity**: `high`
-- **Detection** (DECISIONS D15, full detail there):
+- **Detection**:
   - Skipped entirely if the PVC's `storageClassName` isn't resolvable in the
     snapshot, or if that StorageClass's provisioner is `ebs.csi.aws.com` (left to
-    `eks.ebs_csi` in Phase 3b, avoiding a duplicate finding on the same resource).
+    `eks.ebs_csi`, avoiding a duplicate finding on the same resource).
   - Otherwise a candidate only once `phase == "Pending"` for at least
     `settings.pvc_grace_period_s` (default 120s, `KDIAG_PVC_GRACE_PERIOD_S`) since
     creation.
@@ -190,7 +188,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   `Unhealthy` event for that pod whose message mentions a liveness probe failure
   (substring `"liveness probe failed"`, case-insensitive) AND that event is
   "recent" (see below).
-- **Event recency window (REVIEW.md R1)**: Kubernetes Events have a cluster-wide
+- **Event recency window**: Kubernetes Events have a cluster-wide
   TTL (~1h by default) and `restart_count` never decreases, so without a recency
   bound a single transient probe blip would keep firing this check for up to ~1h
   after the problem self-healed — a false positive that persists long after the
@@ -204,12 +202,12 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   `900`s / 15 min, `KDIAG_PROBE_EVENT_RECENCY_S`) of that reference still counts;
   older events are treated as stale and ignored. If nothing in the snapshot has a
   timestamp at all, there is nothing to judge staleness against, so this
-  soft-degrades to the pre-R1 (unbounded) behaviour rather than assuming every
+  soft-degrades to treating every event as recent rather than assuming every
   event is stale.
-- **Threshold choice — why `restartCount >= 2`, not PLAN.md's "default 5"**:
+- **Threshold choice — why `restartCount >= 2`, not a higher number**:
   kubelet's restart backoff is exponential (10s/20s/40s/80s/160s/300s-max)
-  *regardless of why* the container restarted, and Phase 2's `pod.crashloop`
-  scenario already needed ~5 minutes of wall-clock budget to reach even 1-2
+  *regardless of why* the container restarted, and the `pod.crashloop`
+  scenario already needs ~5 minutes of wall-clock budget to reach even 1-2
   restarts (`tests/e2e/check_scenarios.py`'s ~5-minute retry budget). A restart-count
   threshold of 5 could need 10+ minutes to converge live. Requiring `restartCount >=
   2` **and** a corroborating `Unhealthy`/liveness event keeps the check specific (an
@@ -241,7 +239,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   exhaustion on the node.
 - **Remediation**: `kubectl describe node <node>`, check node system logs; free
   memory/disk/PIDs or replace/resize the node for pressure conditions.
-- **No live e2e scenario** (DECISIONS D20): the VM's k3s cluster is a single node
+- **No live e2e scenario**: the VM's k3s cluster is a single node
   hosting the whole mock environment under test — forcing it NotReady would be
   destructive. Unit-fixture-only (`tests/unit/test_node_notready.py`); no
   `scenarios/node.notready/` directory exists.
@@ -299,7 +297,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   per pod replica.
 - **Evidence**: `containers_missing_resources` (list of container names),
   `container_count`.
-- **Out of scope (REVIEW.md R4)**: a container with *one* of requests/limits set
+- **Out of scope**: a container with *one* of requests/limits set
   but not the other (e.g. a request with no memory limit — a real,
   noisy-neighbor/overcommit risk on EKS) produces no finding anywhere in the
   19-check set; only the both-unset case is flagged, by design, to avoid noise on
@@ -318,7 +316,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
 - **Category**: `workload` (reused rather than adding a new `Category` enum member —
   see the module docstring in `api_deprecated.py` for the reasoning).
 - **Severity**: `medium`
-- **Detection** — two paths (DECISIONS D21):
+- **Detection** — two paths:
   1. **CRD-based, live-tested**: any CustomResourceDefinition in the cluster with a
      served version marked `deprecated: true`
      (`apiextensions.k8s.io/v1 CustomResourceDefinition.spec.versions[].deprecated` /
@@ -333,13 +331,13 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
      "no matches for kind," proving nothing live. Wiring this table into real
      detection would need generic cluster-wide object discovery (listing every
      resource type, not just the fixed set `k8s_collector.py` targets today) — out
-     of scope for Phase 3a. Same unit-only/live split as `eks.ebs_csi`/
-     `eks.lb_controller` (DECISIONS D14).
+     of scope for now. Same unit-only/live split as `eks.ebs_csi`/
+     `eks.lb_controller`.
 - **Evidence** (CRD path): `crd`, `group`, `kind`, `deprecated_version`,
   `deprecation_warning`, `served_versions`, `example_instance_count` (best-effort
   count of CR instances using that version — `null` if it couldn't be determined,
-  not necessarily zero; collector soft-degrades per D9).
-- **Known limitation — `example_instance_count` (REVIEW.md R7)**: populating this
+  not necessarily zero; collector soft-degrades).
+- **Known limitation — `example_instance_count`**: populating this
   field requires a `list_cluster_custom_object` call against the CRD's own
   `apiGroups: [<crd's group>]` — RBAC this chart cannot grant ahead of time for an
   arbitrary, cluster-specific CRD group in a generic Helm chart (`clusterrole.yaml`
@@ -352,7 +350,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   rather than against an admin kubeconfig. It is a best-effort, frequently-`null`
   diagnostic hint, never a value the check's own firing logic depends on. Kept
   (rather than dropped) since it costs nothing extra when it does resolve and
-  degrades safely (never crashes a scan, per D9) when it doesn't.
+  degrades safely (never crashes a scan) when it doesn't.
 - **Probable cause**: the CRD still serves a version marked deprecated.
 - **Remediation**: migrate clients/manifests to a newer served version, then stop
   serving the deprecated one.
@@ -370,7 +368,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
 
 - **Title**: EKS cluster or add-on version issue
 - **Category**: `eks_control_plane`
-- **Detection** (DECISIONS D22) — two independent signals, both read from
+- **Detection** — two independent signals, both read from
   `AwsSnapshot.cluster` (no k8s-side data needed):
   1. **Cluster version vs. a static EOL/near-EOL table**
      (`EKS_STANDARD_SUPPORT_END` in `eks_version.py` — a documented assumption,
@@ -381,7 +379,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
      skipped (no finding), by design — the table isn't exhaustive.
   2. **Add-on version vs. a static per-minor-version compatibility table**
      (`ADDON_MIN_COMPATIBLE_VERSION` — also a documented assumption, not an
-     authoritative AWS compatibility matrix). Per DECISIONS D18, add-on versions
+     authoritative AWS compatibility matrix). Add-on versions
      are read from `AwsSnapshot.cluster.tags`
      (`kdiag.io/addon-<name>-version`), not a real `DescribeAddon` call (moto
      doesn't implement the addon API). An add-on older than the documented
@@ -421,7 +419,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
      `MAX_PODS_BY_INSTANCE_TYPE` table keyed by the node's
      `node.kubernetes.io/instance-type` label (documented assumption — modelled
      on AWS's published `eni-max-pods.txt` figures, not guaranteed exact for
-     every type, DECISIONS D22). Unit-fixture-tested only — scheduling 29+ real
+     every type). Unit-fixture-tested only — scheduling 29+ real
      pods onto the VM's single shared k3s node to trigger this live would risk
      resource exhaustion on a host every other scenario also depends on.
 - **Evidence**:
@@ -458,12 +456,11 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   - One Finding per scan referencing the ConfigMap itself (not one per missing
     role) — all missing-role ARNs are listed in `evidence.missing_role_arns`.
   - EKS access entries (AWS's newer alternative to aws-auth) are not modelled by
-    moto and out of scope here (PLAN.md §5 notes this as a future extension
-    point).
-  - **Out of scope (REVIEW.md R3)**: only `mapRoles` (nodegroup role mappings) is
+    moto and out of scope here (a possible future extension).
+  - **Out of scope**: only `mapRoles` (nodegroup role mappings) is
     validated — `mapUsers` (human IAM-user access) is never inspected, so a
-    corrupted/emptied `mapUsers` entry produces no finding at all. Deliberate,
-    matching SPEC's "missing node role" scope, not an oversight.
+    corrupted/emptied `mapUsers` entry produces no finding at all. Deliberate:
+    the check targets missing node roles, not every mapping.
 - **Evidence**: `missing_role_arns`, `mapped_role_arns`, `required_role_arns` (or
   `raw_map_roles`/`parse_error` for the malformed-YAML path).
 - **Probable cause**: a nodegroup's node role was never mapped (or the whole
@@ -490,7 +487,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   result in `AwsSnapshot.iam_roles` says `exists: false`. If the ARN was never
   looked up at all (missing from `iam_roles`), this soft-degrades to "no finding"
   rather than guessing. Trust-policy inspection is out of scope — a missing role
-  is the primary signal per SPEC.
+  is the primary signal.
 - **Evidence**: `role_arn`.
 - **Probable cause**: the annotated IAM role doesn't exist, so pods using this
   ServiceAccount can't assume an AWS identity.
@@ -539,7 +536,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
 - **Severity**: `high`
 - **Detection**: a PVC using a StorageClass whose provisioner is
   `ebs.csi.aws.com` (gp2/gp3-style) while no EBS-CSI-driver-ish Deployment or Pod
-  exists anywhere in the cluster. Controller-presence heuristic (DECISIONS D22):
+  exists anywhere in the cluster. Controller-presence heuristic:
   a case-insensitive `"ebs-csi"` substring match against either a workload's
   name or a pod's name — not an exact `ebs-csi-controller` equality, so the
   driver's real Helm-chart naming variations aren't missed. A `Bound` PVC is
@@ -551,10 +548,10 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
 - **Remediation**: install the AWS EBS CSI driver add-on (`eksctl create addon
   --name aws-ebs-csi-driver` or its Helm chart) and ensure its controller
   Deployment is Running.
-- **Overlap with `pvc.unbound`** (DECISIONS D15): `pvc.unbound` already skips
+- **Overlap with `pvc.unbound`**: `pvc.unbound` already skips
   any PVC whose StorageClass provisioner is `ebs.csi.aws.com`, specifically so
   this check owns that case exclusively.
-- **Negative case** (DECISIONS D14): unit-fixture-only, not exercised live — the
+- **Negative case**: unit-fixture-only, not exercised live — the
   VM genuinely has no EBS CSI driver deployed anywhere (permanent fixture
   state), so there's nothing to stand up as a live "present and healthy"
   controller without faking one that provisions nothing anyway.
@@ -576,7 +573,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   `aws-load-balancer-controller`-ish Deployment exists (same name-substring
   heuristic style as `eks.ebs_csi`) for diagnostic context, but does **not**
   gate whether the finding fires: in this mock environment (k3s ServiceLB
-  disabled, DECISIONS D6; no real cloud-provider integration, D7) a
+  disabled; no real cloud-provider integration) a
   `type: LoadBalancer` Service never gets an external IP from anything,
   controller or not, so gating on controller-absence would under-detect the
   same real-AWS symptom one layer further from the controller's own error
@@ -589,7 +586,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
 - **Remediation**: install/fix the AWS Load Balancer Controller add-on and
   check `kubectl describe svc` events plus the controller's logs for
   provisioning errors (IAM permissions, subnet tags, quota).
-- **Negative case** (DECISIONS D14): unit-fixture-only, same reasoning as
+- **Negative case**: unit-fixture-only, same reasoning as
   `eks.ebs_csi`.
 - **Scenario**: `scenarios/eks.lb_controller/` — a `type: LoadBalancer` Service
   with no backing pods (not needed — it will never get an external address
@@ -599,11 +596,11 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
 
 - **Title**: AWS/EKS data unreachable this scan
 - **Category**: `eks_control_plane`
-- **Severity**: `info` (never deducts from the health score, DECISIONS D13)
+- **Severity**: `info` (never deducts from the health score)
 - **Not one of the 19 registered checks** — emitted directly by `runner.py::_execute`
   rather than a `checks/*.py` module, since it's a signal about *collection*
   failing, not something derivable from a `Snapshot` that was already successfully
-  built (PLAN.md §3, REVIEW.md R9).
+  built.
 - **Detection/trigger condition**: `settings.aws_endpoint_url` is configured
   (non-empty — i.e. AWS collection was actually attempted this scan) AND
   `collect_aws_snapshot()` returned `None` (endpoint unreachable, a boto3 call
@@ -627,18 +624,16 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
 - **Frontend**: `Overview.tsx` also renders a standalone amber notice banner when
   `GET /api/health`'s `k8s_reachable` or `aws_reachable` is `false`, independent of
   this finding — relying solely on a findings-table entry was judged too easy to
-  miss for the primary "the dashboard itself can't see anything" failure mode
-  (REVIEW.md R9).
+  miss for the primary "the dashboard itself can't see anything" failure mode.
 - **No live scenario**: exercised manually by pointing `KDIAG_AWS_ENDPOINT_URL` at
-  an unreachable port (see PROGRESS.md's Phase 6 section for the manual
-  verification note); covered by unit tests in `tests/unit/test_runner.py`
+  an unreachable port; covered by unit tests in `tests/unit/test_runner.py`
   (`test_aws_unreachable_finding_emitted_when_aws_endpoint_configured_but_fails` /
   `..._not_emitted_when_aws_never_configured`).
 
 ## `_clean_baseline` (false-positive guard, not a check)
 
-`scenarios/_clean_baseline/` is the SPEC Phase 3 gate's "asserts no critical
-findings on a clean baseline namespace": a 2-replica Deployment with proper
+`scenarios/_clean_baseline/` is the false-positive guard (no critical findings may
+appear in a clean baseline namespace): a 2-replica Deployment with proper
 cpu/memory requests+limits and a passing liveness+readiness probe (nginx serving
 `/`), a ClusterIP Service whose selector matches it (real ready endpoints), and a
 PVC on the cluster's default `local-path` StorageClass (`WaitForFirstConsumer`)

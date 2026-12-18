@@ -1,5 +1,5 @@
-"""Explicit list of registered checks. Not auto-discovered (per Phase 2 spec: an
-explicit list is simpler and this registry is extended by hand in Phase 3)."""
+"""Explicit list of registered checks. Not auto-discovered: an
+explicit list is simpler, and new checks are added here by hand."""
 
 from __future__ import annotations
 

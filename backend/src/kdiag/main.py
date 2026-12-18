@@ -5,8 +5,8 @@ is included on a bare `FastAPI()` app with nothing else mounted. The built front
 static files are mounted *after* this include — `/assets` as a `StaticFiles` mount
 for Vite's hashed JS/CSS bundle, plus an explicit SPA-fallback catch-all route for
 everything else (never a single wildcard `app.mount("/", ...)` that could shadow
-`/api/*`, `/docs`, or `/openapi.json`) — so the static mount never shadows those,
-per PLAN.md §4. The frontend mount only happens if the configured `frontend_dist_path`
+`/api/*`, `/docs`, or `/openapi.json`) — so the static mount never shadows those.
+The frontend mount only happens if the configured `frontend_dist_path`
 directory actually exists, so local dev (`uvicorn --reload` from `backend/`, no
 frontend build present) is unaffected.
 """
@@ -80,7 +80,7 @@ async def get_events() -> EventSourceResponse:
 
 def _mount_frontend(fastapi_app: FastAPI, dist_path: str) -> None:
     """Serve the built frontend (Vite's `dist/`, renamed `frontend-dist/` in the
-    Docker image per DECISIONS D17) if it exists. Added after every `/api/*` route
+    Docker image) if it exists. Added after every `/api/*` route
     and FastAPI's own `/docs`/`/openapi.json` (already registered above), so this
     never shadows them — Starlette matches routes in registration order.
 

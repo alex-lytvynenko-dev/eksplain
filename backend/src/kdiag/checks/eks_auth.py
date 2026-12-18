@@ -19,9 +19,8 @@ all the missing-role ARNs are listed in `evidence.missing_role_arns`, since they
 all symptoms of the same root object being wrong.
 
 Access entries note: moto does not implement EKS's access-entries API either, so
-this check only looks at the legacy aws-auth ConfigMap path (matching PLAN.md §5's
-"if AwsSnapshot reports access entries configured instead of aws-auth, check those
-instead" — out of scope here since there is no access-entries data to report).
+this check only looks at the legacy aws-auth ConfigMap path. Checking access entries instead is out of scope until there is
+access-entries data to report.
 """
 
 from __future__ import annotations

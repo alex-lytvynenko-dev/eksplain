@@ -1,13 +1,11 @@
 # kdiag dashboard (frontend/)
 
 React + TypeScript + Vite SPA, TanStack Query for data fetching/caching, Tailwind
-for styling, react-router for the three routes. See README.md for the stack
-and DECISIONS D10/D12/D13.
+for styling, react-router for the three routes. See README.md for the stack.
 
 ## Health score color bands
 
-`GET /api/cluster` returns `health_score` (0-100, formula in DECISIONS D13,
-duplicated as a comment in `backend/src/kdiag/api/routes.py`). The dashboard maps
+`GET /api/cluster` returns `health_score` (0-100, formula in docs/checks.md and as a comment in `backend/src/kdiag/api/routes.py`). The dashboard maps
 it to a color band in `frontend/src/components/severity.ts` (`healthScoreBand`):
 
 | Score range | Band       | Color (light / dark)                  |
@@ -35,4 +33,4 @@ color-coding is consistent dashboard-wide.
    needs to assert on — existing specs are a good reference for the convention
    used (e.g. `finding-row`, `severity-tile-<severity>`, `scan-now-button`).
 5. Run `cd frontend && npm run build` and `npx playwright test` (with a backend
-   running, see `deploy/verify_phase_4.sh`) before considering a change done.
+   running, see `deploy/verify_ui.sh`) before considering a change done.

@@ -33,7 +33,7 @@ def index_events_by_pod(events: list[EventInfo]) -> dict[tuple[str, str], list[E
     """Group events by `(namespace, involved_name)` for `involved_kind == "Pod"`
     events, built once per scan.
 
-    REVIEW.md R12: `pod.pending.resources`, `pod.pending.scheduling`, and
+    `pod.pending.resources`, `pod.pending.scheduling`, and
     `pod.probes` each used to re-scan the *entire* event list once per candidate
     pod (O(candidate_pods x total_events)). Building this index once turns each
     check's per-pod lookup into an O(1) dict access, so the combined cost is

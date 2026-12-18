@@ -3,7 +3,7 @@
 Detection: container status `waiting.reason == "CrashLoopBackOff"`.
 Evidence: restart count, last terminated exit code + reason (if available), and a log
 excerpt from the previous terminated container (fetched by the collector; may be None
-if unavailable — RBAC-denied/absent previous container soft-degrades per DECISIONS D9).
+if unavailable — RBAC-denied/absent previous container soft-degrades).
 """
 
 from __future__ import annotations

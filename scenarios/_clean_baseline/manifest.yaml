@@ -1,12 +1,12 @@
-# False-positive guard baseline (SPEC Phase 3 gate: "asserts no critical findings on
-# a clean baseline namespace"). Everything here is deliberately healthy:
+# False-positive guard baseline: there must be no critical findings in this
+# clean namespace. Everything here is deliberately healthy:
 #   - a Deployment (2 replicas) with proper cpu/memory requests+limits and a working
 #     liveness+readiness probe that actually passes (nginx serving "/" on :80)
 #   - a ClusterIP Service whose selector matches the Deployment's pods, so it has
 #     real ready endpoints (guards svc.noendpoints)
 #   - a PVC using the cluster's default local-path StorageClass (WaitForFirstConsumer
 #     mode) consumed by a Pod in this same manifest, so it actually binds (guards
-#     pvc.unbound's D15 WaitForFirstConsumer handling never false-positiving on a
+#     pvc.unbound's WaitForFirstConsumer handling never false-positiving on a
 #     completely normal setup)
 apiVersion: v1
 kind: Namespace

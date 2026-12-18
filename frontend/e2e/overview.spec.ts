@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-// Assumes deploy/verify_phase_4.sh (or equivalent manual setup) has already
+// Assumes deploy/verify_ui.sh (or equivalent manual setup) has already
 // applied the svc.noendpoints + workload.noresources scenarios and eks.irsa's
 // baseline condition is present, then triggered at least one scan, against a
 // backend reachable at VITE_API_BASE_URL (http://localhost:8000 in dev).

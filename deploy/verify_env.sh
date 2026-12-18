@@ -37,4 +37,4 @@ echo "[gate] re-running vm-provision is idempotent"
 ssh "$VM_HOST" 'bash ~/kdiag-deploy/vm_provision.sh' > /tmp/kdiag_reprovision.log 2>&1
 echo "re-provision ok (log: /tmp/kdiag_reprovision.log)"
 
-echo "[verify-phase-1] PASS"
+echo "[verify-env] PASS"

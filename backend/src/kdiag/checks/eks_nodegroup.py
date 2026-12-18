@@ -5,8 +5,7 @@ trigger conditions:
    tested only: both of the mock environment's nodegroups are ACTIVE at baseline and
    moto doesn't offer a supported way to force a different status without faking
    data that would misrepresent moto's actual behaviour, so this path isn't
-   exercised live (same reasoning style as DECISIONS D14/D20 — don't fight the mock
-   environment for a case it can't honestly represent).
+   exercised live (the mock environment can't honestly represent this case).
 2. **k8s node label inconsistent with nodegroup**: a node's
    `eks.amazonaws.com/nodegroup` label value doesn't match the `name` of any
    nodegroup actually returned by `AwsSnapshot.nodegroups` for this cluster.
@@ -16,7 +15,7 @@ trigger conditions:
 Resource identity note: the label-mismatch finding's resource is the Node itself
 (dynamic hostname, not known ahead of time) — `tests/e2e/check_scenarios.py`'s
 `expected.json` matching was generalized to treat a missing/omitted resource field
-as a wildcard specifically to support this (see DECISIONS D22).
+as a wildcard specifically to support this.
 """
 
 from __future__ import annotations

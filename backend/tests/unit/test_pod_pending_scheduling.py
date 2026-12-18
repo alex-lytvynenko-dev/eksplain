@@ -27,7 +27,7 @@ def test_taint_and_unclassified_failures_detected_positive_fixture() -> None:
 def test_insufficient_resources_pod_is_not_flagged_here() -> None:
     """A Pending pod whose FailedScheduling event is about Insufficient cpu/memory
     belongs to the sibling check (pod.pending.resources) and must not double-fire
-    here (DECISIONS D16)."""
+    here."""
     cluster = load_cluster_snapshot("pod_pending_resources_positive")
     findings = check.run(Snapshot(cluster=cluster))
 

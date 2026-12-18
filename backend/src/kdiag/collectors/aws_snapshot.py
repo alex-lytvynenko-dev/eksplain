@@ -1,11 +1,11 @@
 """Pydantic models for a point-in-time snapshot of AWS/EKS state (via moto or real AWS).
 
-Phase 2's three checks don't use any of this (they're purely k8s-side), but the shape
-here gives Phase 3's EKS checks (eks.version, eks.cni.ip_exhaustion, eks.auth, eks.irsa,
-eks.nodegroup, ...) something to extend rather than design from scratch. Only
-`describe_cluster`, nodegroups and subnets are populated eagerly by aws_collector.py in
-Phase 2; IAM role lookups are looked up on demand (see `IamRoleInfo` / the
-`iam_roles` cache) because Phase 3's eks.irsa check needs per-ARN lookups, not a bulk
+The pod-level checks don't use any of this (they're purely k8s-side); the shape
+here serves the EKS checks (eks.version, eks.cni.ip_exhaustion, eks.auth, eks.irsa,
+eks.nodegroup, ...) and is meant to be extended. Only
+`describe_cluster`, nodegroups and subnets are populated eagerly by aws_collector.py;
+IAM roles are looked up on demand (see `IamRoleInfo` / the
+`iam_roles` cache) because the eks.irsa check needs per-ARN lookups, not a bulk
 list.
 """
 

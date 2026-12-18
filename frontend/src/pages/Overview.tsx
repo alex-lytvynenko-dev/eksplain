@@ -38,7 +38,7 @@ export function Overview() {
     (a, b) => (byCategory[b as Category] ?? 0) - (byCategory[a as Category] ?? 0),
   ) as Category[]
 
-  // REVIEW.md R9: surface k8s_reachable/aws_reachable visibly rather than relying
+  // surface k8s_reachable/aws_reachable visibly rather than relying
   // solely on the eks.aws_unreachable finding (easy to miss) or a deceptively
   // reassuring health score that doesn't reflect "we couldn't see 7 of 19 checks'
   // worth of state this scan".

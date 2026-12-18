@@ -31,7 +31,7 @@ def test_unserved_deprecated_version_not_flagged() -> None:
 
 
 def test_known_deprecated_builtin_gvk_table_shape() -> None:
-    """Unit-tested-only scaffold (DECISIONS D21): verify the static table has the
+    """Unit-tested-only scaffold: verify the static table has the
     expected (apiVersion, kind) -> note shape and contains a few well-known entries,
     without being wired into any live collection path."""
     assert ("batch/v1beta1", "CronJob") in KNOWN_DEPRECATED_BUILTIN_GVKS

@@ -42,7 +42,7 @@ export function Findings() {
 
   // Server-side filtering via the API's own query params (severity/category/
   // namespace/check_id) rather than fetching everything and filtering client-side
-  // — the API already supports it (SPEC §5 / PLAN.md §4).
+  // — the API already supports it.
   const query: FindingsQuery = useMemo(
     () => ({
       severity: severity || undefined,

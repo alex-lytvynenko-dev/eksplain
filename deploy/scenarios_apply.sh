@@ -3,7 +3,7 @@
 # $KUBECONFIG (set by the Makefile caller).
 #
 # Two scenario shapes:
-#   1. manifest.yaml (+ optional moto_fragment.py) — the original Phase 2 shape.
+#   1. manifest.yaml (+ optional moto_fragment.py) — the default shape.
 #      Each manifest includes its own Namespace object as the first document (named
 #      kdiag-scenario-<check-id-with-dashes>) so `kubectl apply -f` alone is
 #      sufficient on apply, and the generic kdiag-scenario-* namespace-prefix delete

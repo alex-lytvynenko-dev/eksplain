@@ -3,7 +3,7 @@ provisioner (`ebs.csi.aws.com`, i.e. a gp2/gp3-style StorageClass) while no
 ebs-csi-controller-ish Deployment/Pod exists anywhere in the cluster to actually
 service it.
 
-Controller-presence heuristic (DECISIONS D22): matched by a case-insensitive `"ebs-
+Controller-presence heuristic: matched by a case-insensitive `"ebs-
 csi"` substring in either a workload's name (`ClusterSnapshot.workloads`, covers a
 Deployment such as the real `ebs-csi-controller`) or a pod's name
 (`ClusterSnapshot.pods`, covers a controller run as bare pods or whose owning
@@ -12,13 +12,13 @@ exact `ebs-csi-controller` equality so the driver's real Helm-chart release nami
 variations (e.g. `aws-ebs-csi-driver-controller`) aren't missed by an over-strict
 match.
 
-Per DECISIONS D14, this check's negative/"controller present" case is unit-tested
+this check's negative/"controller present" case is unit-tested
 only, not exercised live — the live VM genuinely has no EBS CSI driver deployed
 anywhere (permanent mock-environment fixture state), so there is nothing to stand up
 as a live "present and healthy" fixture without faking a controller that would
 provision nothing anyway.
 
-Overlap with `pvc.unbound` (DECISIONS D15): `pvc.unbound` already skips any PVC
+Overlap with `pvc.unbound`: `pvc.unbound` already skips any PVC
 whose StorageClass provisioner is `ebs.csi.aws.com`, specifically so this check owns
 that case exclusively — no duplicate finding on the same PVC.
 """

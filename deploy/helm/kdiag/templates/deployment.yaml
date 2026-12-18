@@ -29,7 +29,7 @@ spec:
           env:
             - name: KDIAG_AWS_ENDPOINT_URL
               value: {{ .Values.aws.endpointUrl | quote }}
-            # REVIEW.md R15: sourced from a Secret (secretKeyRef), never a plaintext
+            # sourced from a Secret (secretKeyRef), never a plaintext
             # `value:` -- see templates/secret.yaml for the mock-mode default, or
             # set `aws.existingSecret` to point at a pre-existing Secret instead.
             - name: AWS_ACCESS_KEY_ID

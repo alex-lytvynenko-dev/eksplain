@@ -3,7 +3,7 @@
 # gp3 are WaitForFirstConsumer, so the PVC won't even attempt binding without a
 # consumer pod scheduled). No EBS CSI controller is deployed anywhere in this mock
 # environment (permanent fixture state), so this PVC sits Pending forever --
-# eks.ebs_csi's job to flag, not pvc.unbound's (D15 already skips ebs.csi.aws.com
+# eks.ebs_csi's job to flag, not pvc.unbound's (it already skips ebs.csi.aws.com
 # provisioners there).
 apiVersion: v1
 kind: Namespace

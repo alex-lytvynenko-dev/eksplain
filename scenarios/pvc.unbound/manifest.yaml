@@ -1,6 +1,6 @@
 # Scenario for check pvc.unbound: our own StorageClass with an Immediate binding
 # mode and a provisioner nothing in the cluster implements, so a PVC requesting it
-# sits Pending forever — the Immediate-mode trigger path from DECISIONS D15, with no
+# sits Pending forever — the Immediate-mode trigger path, with no
 # ambiguity against eks.ebs_csi (distinct provisioner from gp2/gp3).
 apiVersion: v1
 kind: Namespace

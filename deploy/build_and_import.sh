@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Phase 5 build pipeline (DECISIONS D2/D3/D17):
+# Build pipeline:
 #   1. `npm run build` in frontend/ on the Mac -> frontend/dist/
 #   2. rsync backend/, frontend/dist/ (as frontend-dist/), deploy/, Dockerfile.backend
 #      to a dedicated staging dir on the VM (~/kdiag-build/), self-contained so the
@@ -7,9 +7,9 @@
 #   3. `docker build` on the VM (never on the Mac).
 #   4. `docker image prune -f` + remove the previous `kdiag:local` image tag before
 #      building the new one, so repeated rebuilds don't accumulate dangling layers
-#      against the VM's disk budget (DECISIONS D11).
+#      against the VM's disk budget.
 #   5. `docker save | sudo k3s ctr images import -` to get the image into k3s's own
-#      containerd image store (no registry, per D2) + verify with
+#      containerd image store (no registry) + verify with
 #      `sudo k3s ctr images ls` that it's actually present, rather than assuming the
 #      import succeeded.
 #

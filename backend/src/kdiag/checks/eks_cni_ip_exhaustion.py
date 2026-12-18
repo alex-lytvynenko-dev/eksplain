@@ -4,18 +4,16 @@ trigger conditions (either is sufficient on its own):
 1. **Subnet free-IP exhaustion**: any subnet's `AvailableIpAddressCount` (from
    `AwsSnapshot.subnets`) is below `settings.subnet_low_ip_threshold` (default 20,
    `KDIAG_SUBNET_LOW_IP_THRESHOLD`). Live-tested: the mock environment's
-   `kdiag-subnet-c` is seeded as a near-exhausted /28 (DECISIONS: see
+   `kdiag-subnet-c` is seeded as a near-exhausted /28 (see
    `deploy/moto_seed.py`) specifically so this fires against the live baseline with
    no scenario setup needed.
 2. **Pods-per-node exceeding the instance type's max-pods**: compares the number of
    pods currently scheduled on a node (`pod.node_name` match, any non-terminal
    phase) against a static `MAX_PODS_BY_INSTANCE_TYPE` lookup keyed by the node's
-   `node.kubernetes.io/instance-type` label (DECISIONS D22). Unit-fixture-tested
+   `node.kubernetes.io/instance-type` label. Unit-fixture-tested
    only — scheduling 29+ real pods onto the VM's single shared k3s node to trigger
    this live would risk resource exhaustion on a host every other scenario also
-   depends on, which the project's "diagnose, fix, retry... simplest fallback"
-   guidance and the project's general safety posture (see DECISIONS D20 for the
-   same reasoning applied to `node.notready`) argue against.
+   depends on (the same reasoning applies to `node.notready`).
 
 This check does not require `AwsSnapshot` to be present for signal 2 (purely
 k8s-side); signal 1 is skipped if `snapshot.aws` is None.
@@ -32,7 +30,7 @@ from kdiag.models import Category, Finding, ResourceRef, Severity
 CHECK_ID = "eks.cni.ip_exhaustion"
 DOCS_LINK = "docs/checks.md#ekscniipexhaustion"
 
-# Documented assumption, NOT an authoritative AWS table (DECISIONS D22): approximate
+# Documented assumption, NOT an authoritative AWS table: approximate
 # max-pods-per-node figures for common EC2 instance types, modelled on the real
 # ENI/IP-based formula AWS's `eni-max-pods.txt` publishes for the VPC CNI's default
 # (non-prefix-delegation) mode. Illustrative, not guaranteed to match the exact

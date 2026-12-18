@@ -21,8 +21,8 @@ def test_pending_resources_detected_positive_fixture() -> None:
 
 def test_pending_for_other_reasons_is_not_flagged() -> None:
     """A Pending pod whose FailedScheduling event is about taints, not resources,
-    must not be flagged by this check (Phase 3 adds the taint/affinity sibling
-    check, pod.pending.scheduling — out of scope here)."""
+    must not be flagged by this check (that is the sibling
+    check, pod.pending.scheduling)."""
     cluster = load_cluster_snapshot("pod_pending_resources_clean")
     findings = check.run(Snapshot(cluster=cluster))
 

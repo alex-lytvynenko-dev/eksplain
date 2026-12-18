@@ -22,6 +22,7 @@ coverage/
 !frontend/.env.development
 !frontend/.env.production
 kubeconfig*
+!deploy/kubeconfig_fetch.sh
 *.kubeconfig
 
 # OS and editors

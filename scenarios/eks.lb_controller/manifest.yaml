@@ -1,5 +1,5 @@
 # Scenario for check eks.lb_controller: a type: LoadBalancer Service with no
-# backing pods needed -- k3s's ServiceLB is disabled (DECISIONS D6) and no
+# backing pods needed -- k3s's ServiceLB is disabled and no
 # aws-load-balancer-controller is deployed anywhere in this mock environment, so this
 # Service will never get an external address from anything regardless of endpoints.
 apiVersion: v1

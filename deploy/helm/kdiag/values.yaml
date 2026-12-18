@@ -5,7 +5,7 @@
 # VM's node IP, not localhost/127.0.0.1). `make deploy` resolves this via
 # `ssh -G server | awk '/^hostname /{print $2}'` and passes it with --set.
 # imagePullPolicy IfNotPresent so k3s never tries to pull kdiag:local from a
-# registry (DECISIONS D2) — it must already be present via
+# registry — it must already be present via
 # `deploy/build_and_import.sh`'s `k3s ctr images import`.
 image:
   repository: kdiag
@@ -20,8 +20,8 @@ serviceAccount:
 service:
   type: NodePort
   port: 8000
-  # Fixed NodePort (within k8s's default 30000-32767 range) so the Phase 5 gate
-  # script and any human verifying "dashboard reachable from the Mac" can rely on
+  # Fixed NodePort (within k8s's default 30000-32767 range) so the verification
+  # script and anyone verifying "dashboard reachable from the Mac" can rely on
   # a stable http://<VM_IP>:<nodePort> URL across repeated `make deploy` runs,
   # rather than parsing a randomly-allocated port out of `kubectl get svc` each time.
   nodePort: 30080
@@ -36,13 +36,13 @@ aws:
   region: us-east-1
   # moto's standalone server accepts any non-empty access key/secret (no real
   # credential validation) — matches the fixed "kdiag"/"kdiag" pair already used by
-  # deploy/verify_phase_4.sh and deploy/verify_phase_2.sh for the same reason.
-  # REVIEW.md R15: these two fields only populate templates/secret.yaml's
+  # deploy/verify_ui.sh and deploy/verify_backend.sh for the same reason.
+  # these two fields only populate templates/secret.yaml's
   # mock-mode default Secret (stringData) -- they are never written as plaintext
   # env vars into the Deployment's Pod spec directly.
   accessKeyId: kdiag
   secretAccessKey: kdiag
-  # REVIEW.md R15: set this to the name of a pre-existing Secret (in this release's
+  # set this to the name of a pre-existing Secret (in this release's
   # namespace, with keys `access-key-id`/`secret-access-key`) to use real AWS
   # credentials instead of the mock pair above -- e.g.
   # `--set aws.existingSecret=kdiag-real-aws-credentials`. When set,
@@ -54,8 +54,8 @@ scan:
   intervalSeconds: 60
 
 # Same-origin in-cluster deployment (frontend+API served by the same FastAPI
-# process per DECISIONS D3) doesn't need cross-origin CORS, but the setting stays
-# configurable (DECISIONS D12) in case someone points a separately-hosted frontend
+# process) doesn't need cross-origin CORS, but the setting stays
+# configurable in case someone points a separately-hosted frontend
 # at this backend. Empty = KDIAG_CORS_ORIGINS unset = backend's pydantic-settings
 # default (dev-mode localhost:5173 origins) stays inert in-cluster since no
 # browser calls it cross-origin here, so no functional difference either way.
@@ -72,7 +72,7 @@ resources:
   # the 256Mi limit killed it (`lastState.terminated.reason: OOMKilled`,
   # confirmed live via `kubectl get pod -o json`, not assumed). 512Mi comfortably
   # covers the observed peak with headroom; still small relative to the VM's
-  # ~3.7GB available (DECISIONS D11).
+  # ~3.7GB available.
   requests:
     cpu: 50m
     memory: 128Mi

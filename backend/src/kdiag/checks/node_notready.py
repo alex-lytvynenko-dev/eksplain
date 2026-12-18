@@ -3,7 +3,7 @@
 Detection: node condition `Ready != "True"`, OR any of
 `MemoryPressure`/`DiskPressure`/`PIDPressure == "True"`.
 
-No live e2e scenario (DECISIONS D20): the VM's k3s cluster is a single node hosting
+No live e2e scenario: the VM's k3s cluster is a single node hosting
 everything under test (moto, the backend, every other scenario) — forcing it
 NotReady would be destructive to the shared environment. This check is
 unit-fixture-only.

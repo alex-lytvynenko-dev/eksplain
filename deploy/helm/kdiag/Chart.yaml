@@ -1,6 +1,6 @@
 apiVersion: v2
 name: kdiag
-description: kdiag — Kubernetes / Amazon EKS diagnostic tool (backend + dashboard, single combined image per DECISIONS D3)
+description: kdiag — Kubernetes / Amazon EKS diagnostic tool (backend + dashboard, single combined image)
 type: application
 version: 0.1.0
 appVersion: "0.1.0"

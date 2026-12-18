@@ -2,21 +2,19 @@
 
 Detection: container `restart_count >= 2` AND at least one `Warning`/`Unhealthy`
 event for that pod whose message mentions a liveness probe failure (substring
-`"liveness probe failed"`, case-insensitive) AND that event is "recent" (see below,
-REVIEW.md R1).
+`"liveness probe failed"`, case-insensitive) AND that event is "recent" (see below).
 
 Threshold choice (restartCount >= 2, not a higher number): kubelet's restart backoff
 is exponential (10s/20s/40s/80s/160s/300s-max) regardless of *why* the container
-restarted, and Phase 2's pod.crashloop scenario already needed ~5 minutes of
+restarted, and the pod.crashloop scenario already needs ~5 minutes of
 wall-clock budget to reach even 1-2 restarts (see `tests/e2e/check_scenarios.py`'s
-~5-minute retry budget). A naive high restart-count threshold (e.g. >=5, as a literal
-reading of PLAN.md's "default 5" might suggest) could need 10+ minutes to converge
+~5-minute retry budget). A naive high restart-count threshold (e.g. >=5) could need 10+ minutes to converge
 live. Requiring restartCount >= 2 *and* a corroborating Unhealthy/liveness event
 keeps this check specific (an isolated restart_count>=2 with no probe-failure event
 is NOT flagged — that's more likely a crash already covered by pod.crashloop) while
 staying convergent within the existing e2e retry budget.
 
-Recency window (REVIEW.md R1): Kubernetes Events have a cluster-wide TTL (~1h by
+Recency window: Kubernetes Events have a cluster-wide TTL (~1h by
 default), and `restart_count` never decreases, so without a recency bound a single
 transient probe blip would keep firing this check for up to ~1h after the problem
 self-healed. Rather than depending on wall-clock `datetime.now()` (which would make
@@ -64,7 +62,7 @@ def _newest_event_timestamp(events: list[EventInfo]) -> datetime | None:
 def _is_recent(event: EventInfo, reference_time: datetime | None) -> bool:
     if reference_time is None:
         # Nothing in the snapshot has a timestamp to judge staleness against —
-        # don't assume stale (soft-degrade to the pre-R1 behaviour).
+        # don't assume stale (soft-degrade to treating every event as recent).
         return True
     if event.last_timestamp is None:
         return False
@@ -79,7 +77,7 @@ class PodProbesCheck:
 
     def run(self, snapshot: Snapshot) -> list[Finding]:
         findings: list[Finding] = []
-        # REVIEW.md R12: index events by (namespace, pod name) once per scan instead
+        # index events by (namespace, pod name) once per scan instead
         # of re-scanning the full event list per candidate pod (this check, unlike
         # its pod.pending.* siblings, doesn't pre-filter pods by phase first, so its
         # candidate set is every pod in the cluster).

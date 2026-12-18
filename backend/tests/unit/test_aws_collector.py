@@ -1,5 +1,5 @@
 """AWS collector smoke test using moto's in-process `@mock_aws` decorator (not the
-VM's standalone moto server — DECISIONS: unit tests use @mock_aws, e2e/manual use the
+VM's standalone moto server — unit tests use @mock_aws, e2e/manual use the
 VM's moto server over HTTP)."""
 
 from __future__ import annotations
@@ -20,8 +20,8 @@ _TRUST_POLICY = (
 
 class _DropEndpointUrlSession(boto3.session.Session):
     """moto's `@mock_aws` decorator intercepts requests by matching each service's
-    real default endpoint URL pattern — unlike the VM's standalone moto *server*
-    (DECISIONS D4), which accepts one arbitrary host:port for every service and
+    real default endpoint URL pattern — unlike the VM's standalone moto *server*,
+    which accepts one arbitrary host:port for every service and
     routes by request content. A custom `endpoint_url` (as production code passes,
     pointed at the moto server) therefore bypasses the decorator's interception and
     can even get misrouted to a different service's mock backend. This test-only

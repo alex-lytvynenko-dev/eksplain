@@ -1,5 +1,5 @@
 # Baseline mock EKS objects applied to the k3s cluster to imitate an EKS control plane's
-# footprint. See DECISIONS.md D7. All of this is inert/static — it exists so checks have
+# footprint. All of this is inert/static — it exists so checks have
 # real objects to inspect, not to provide real EKS functionality.
 apiVersion: v1
 kind: ConfigMap

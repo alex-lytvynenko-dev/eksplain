@@ -1,14 +1,13 @@
-"""Synthetic ClusterSnapshot generator for the Phase 6 load test (see
+"""Synthetic ClusterSnapshot generator for the load test (see
 `test_load.py`). Not a fixture file (unlike `tests/fixtures/*.json`) because the
 shape needs to scale with a `pod_count` parameter rather than being hand-authored.
 
-Produces a snapshot with a realistic, non-sparse event list: REVIEW.md's own R12
-write-up specifically warns that a 1000-pod fixture with a handful of events
+Produces a snapshot with a realistic, non-sparse event list, because a 1000-pod fixture with a handful of events
 "would not exercise [the per-pod event-correlation] path at all" — so this
 generator deliberately puts ~10% of pods into Pending/restarting states, each with
 2-5 correlated events, on top of baseline Scheduled+Pulled events for every healthy
 pod, so `pod.pending.resources`, `pod.pending.scheduling`, and `pod.probes` (the
-three checks R12 flagged) all have real candidate x event volume to work through.
+three event-correlating checks) all have real candidate x event volume to work through.
 """
 
 from __future__ import annotations
@@ -25,7 +24,7 @@ from kdiag.collectors.k8s_snapshot import (
 
 # A single fixed reference time for every event/pod timestamp in this generator.
 # Deliberately NOT wall-clock `datetime.now()` -- this snapshot must stay valid
-# (all events mutually "recent" for pod.probes' R1 recency window) regardless of
+# (all events mutually "recent" for pod.probes' recency window) regardless of
 # when the test suite actually runs.
 _BASE_TIME = datetime(2026, 1, 1, tzinfo=UTC)
 
@@ -39,7 +38,7 @@ def _namespace(i: int) -> str:
 
 def generate_synthetic_cluster_snapshot(pod_count: int = 1200) -> ClusterSnapshot:
     """Build a synthetic `ClusterSnapshot` with `pod_count` pods (default 1200,
-    comfortably over SPEC's "1000+" requirement) split:
+    comfortably over 1000) split:
       - ~90% healthy/Running, each with 2 baseline (non-matching) events.
       - ~10% abnormal, evenly split across Pending-insufficient-resources,
         Pending-scheduling-constraint, and restarting/probe-failing, each with

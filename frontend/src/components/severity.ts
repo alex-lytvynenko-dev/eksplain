@@ -1,6 +1,5 @@
 // Single source of truth for severity color-coding, reused across stat tiles, the
-// findings table, and the detail page (SPEC §5 asks for "consistent" severity
-// color-coding).
+// findings table, and the detail page so severity colors stay consistent.
 import type { Severity } from '../api/types'
 
 export const SEVERITY_LABEL: Record<Severity, string> = {
@@ -41,7 +40,7 @@ export const SEVERITY_CLASSES: Record<Severity, { solid: string; soft: string; t
   },
 }
 
-// Health score color bands (SPEC §5: red < 40, yellow 40-75, green > 75).
+// Health score color bands.
 export function healthScoreBand(score: number): { label: string; classes: string } {
   if (score < 40) return { label: 'Critical', classes: 'text-red-600 dark:text-red-400' }
   if (score <= 75) return { label: 'Degraded', classes: 'text-amber-600 dark:text-amber-400' }

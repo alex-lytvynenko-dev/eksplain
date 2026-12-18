@@ -1,4 +1,4 @@
-# REVIEW.md R5: `k8s_collector.py::_fetch_aws_auth` only ever does a single
+# `k8s_collector.py::_fetch_aws_auth` only ever does a single
 # `read_namespaced_config_map(name="aws-auth", namespace="kube-system")` — this
 # namespaced Role, restricted to exactly that one object by `resourceNames` and to
 # the `get` verb only (no `list`/`watch` on all of kube-system's ConfigMaps),

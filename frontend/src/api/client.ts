@@ -1,7 +1,7 @@
 // Typed fetch wrappers for the kdiag backend API (backend/src/kdiag/api/routes.py).
 //
-// VITE_API_BASE_URL is empty/relative in production builds (same-origin once
-// Phase 5 serves this build from the backend) and defaults to
+// VITE_API_BASE_URL is empty/relative in production builds (same-origin when
+// the backend serves this build) and defaults to
 // http://localhost:8000 in dev (.env.development).
 import type {
   CheckMeta,

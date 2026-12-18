@@ -12,18 +12,11 @@ $(LOGDIR):
 vm-ip:
 	@ssh -G $(VM_HOST) | awk '/^hostname /{print $$2}'
 
-.PHONY: verify-phase-0
-verify-phase-0: | $(LOGDIR)
-	@echo "[verify-phase-0] checking planning docs and VM reachability" | tee $(LOGDIR)/verify-phase-0.$(TS).log
-	@test -s PLAN.md
-	@test $$(wc -l < PLAN.md) -gt 40
-	@test -s DECISIONS.md
-	@test $$(wc -l < DECISIONS.md) -gt 20
-	@test -s docs/plan-review.md
-	@test $$(wc -l < docs/plan-review.md) -gt 20
+.PHONY: check-vm
+check-vm: | $(LOGDIR)
 	@ssh -o BatchMode=yes -o ConnectTimeout=5 $(VM_HOST) true
 	@ssh -o BatchMode=yes -o ConnectTimeout=5 $(VM_HOST) 'sudo -n true'
-	@echo "[verify-phase-0] PASS" | tee -a $(LOGDIR)/verify-phase-0.$(TS).log
+	@echo "[check-vm] VM reachable, passwordless sudo OK"
 
 .PHONY: bootstrap-mac
 bootstrap-mac: | $(LOGDIR)
@@ -51,9 +44,9 @@ vm-provision: | $(LOGDIR)
 kubeconfig: | $(LOGDIR)
 	@bash deploy/kubeconfig_fetch.sh $(VM_HOST) 2>&1 | tee $(LOGDIR)/kubeconfig.$(TS).log
 
-.PHONY: verify-phase-1
-verify-phase-1: | $(LOGDIR)
-	@bash deploy/verify_phase_1.sh $(VM_HOST) 2>&1 | tee $(LOGDIR)/verify-phase-1.$(TS).log
+.PHONY: verify-env
+verify-env: | $(LOGDIR)
+	@bash deploy/verify_env.sh $(VM_HOST) 2>&1 | tee $(LOGDIR)/verify-env.$(TS).log
 
 .PHONY: scenarios
 scenarios: | $(LOGDIR)
@@ -79,13 +72,13 @@ typecheck: | $(LOGDIR)
 test: | $(LOGDIR)
 	cd backend && uv run pytest -q 2>&1 | tee $(LOGDIR)/test.$(TS).log
 
-.PHONY: verify-phase-2
-verify-phase-2: lint typecheck test | $(LOGDIR)
-	@bash deploy/verify_phase_2.sh 2>&1 | tee $(LOGDIR)/verify-phase-2.$(TS).log
+.PHONY: verify-backend
+verify-backend: lint typecheck test | $(LOGDIR)
+	@bash deploy/verify_backend.sh 2>&1 | tee $(LOGDIR)/verify-backend.$(TS).log
 
-.PHONY: verify-phase-3
-verify-phase-3: lint typecheck test | $(LOGDIR)
-	@bash deploy/verify_phase_3.sh 2>&1 | tee $(LOGDIR)/verify-phase-3.$(TS).log
+.PHONY: verify-checks
+verify-checks: lint typecheck test | $(LOGDIR)
+	@bash deploy/verify_checks.sh 2>&1 | tee $(LOGDIR)/verify-checks.$(TS).log
 
 .PHONY: e2e
 e2e: | $(LOGDIR)
@@ -95,10 +88,10 @@ e2e: | $(LOGDIR)
 ui-e2e: | $(LOGDIR)
 	cd frontend && npx playwright test 2>&1 | tee $(LOGDIR)/ui-e2e.$(TS).log
 
-.PHONY: verify-phase-4
-verify-phase-4: | $(LOGDIR)
-	cd frontend && npm install && npm run build 2>&1 | tee $(LOGDIR)/verify-phase-4.$(TS).log
-	@bash deploy/verify_phase_4.sh 2>&1 | tee -a $(LOGDIR)/verify-phase-4.$(TS).log
+.PHONY: verify-ui
+verify-ui: | $(LOGDIR)
+	cd frontend && npm install && npm run build 2>&1 | tee $(LOGDIR)/verify-ui.$(TS).log
+	@bash deploy/verify_ui.sh 2>&1 | tee -a $(LOGDIR)/verify-ui.$(TS).log
 
 .PHONY: deploy
 deploy: | $(LOGDIR)
@@ -109,32 +102,27 @@ deploy: | $(LOGDIR)
 	  --set aws.endpointUrl="http://$$VM_IP:5005" \
 	  --wait --timeout 3m 2>&1 | tee -a $(LOGDIR)/deploy.$(TS).log
 
-.PHONY: verify-phase-5
-verify-phase-5: | $(LOGDIR)
-	@bash deploy/verify_phase_5.sh $(VM_HOST) 2>&1 | tee $(LOGDIR)/verify-phase-5.$(TS).log
+.PHONY: verify-deploy
+verify-deploy: | $(LOGDIR)
+	@bash deploy/verify_deploy.sh $(VM_HOST) 2>&1 | tee $(LOGDIR)/verify-deploy.$(TS).log
 
-.PHONY: verify-phase-6
-verify-phase-6: verify-all | $(LOGDIR)
-	@bash deploy/verify_phase_6.sh 2>&1 | tee $(LOGDIR)/verify-phase-6.$(TS).log
-
-.PHONY: verify-phase-7
-verify-phase-7: | $(LOGDIR)
+.PHONY: verify-clean
+verify-clean: | $(LOGDIR)
 	@$(MAKE) scenarios-clean
-	@$(MAKE) verify-all 2>&1 | tee $(LOGDIR)/verify-phase-7.$(TS).log
+	@$(MAKE) verify-all 2>&1 | tee $(LOGDIR)/verify-clean.$(TS).log
 
-# NOTE: deliberately runs each phase's own self-contained gate (verify-phase-N),
+# NOTE: deliberately runs the self-contained verify-* targets,
 # not the raw `scenarios`/`e2e` targets directly. Those two don't start a backend
 # or clean up after themselves; chaining them bare left scenario mutations
 # (eks.nodegroup's node relabel, eks.auth's aws-auth patch) applied-but-uncleaned
-# when the next phase's own apply cycle ran on top, so a later cleanup.sh would
+# when the next apply cycle ran on top, so a later cleanup.sh would
 # capture-and-"restore" the already-broken state as if it were correct,
-# permanently corrupting the mock environment's baseline (discovered live during
-# Phase 7 verification, fixed here rather than left for the next run to hit).
+# permanently corrupting the mock environment's baseline.
 .PHONY: verify-all
 verify-all:
 	@$(MAKE) lint
 	@$(MAKE) typecheck
 	@$(MAKE) test
-	@$(MAKE) verify-phase-3
-	@$(MAKE) verify-phase-4
-	@$(MAKE) verify-phase-5
+	@$(MAKE) verify-checks
+	@$(MAKE) verify-ui
+	@$(MAKE) verify-deploy

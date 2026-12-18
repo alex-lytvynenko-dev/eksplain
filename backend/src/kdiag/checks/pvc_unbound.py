@@ -1,12 +1,12 @@
-"""pvc.unbound — detects PVCs stuck Pending (DECISIONS D15).
+"""pvc.unbound — detects PVCs stuck Pending.
 
-Detection (D15):
+Detection:
   - Skip any PVC with no `storageClassName` resolvable in the snapshot (can't
     determine binding mode reliably; soft-degrade, not a false negative we can fix
     without guessing at the cluster's default StorageClass annotation, which isn't
     currently collected).
   - Skip any PVC whose StorageClass provisioner is `ebs.csi.aws.com` — that's
-    `eks.ebs_csi`'s job (Phase 3b), never duplicate the finding here.
+    `eks.ebs_csi`'s job, never duplicate the finding here.
   - Otherwise, a PVC is a candidate only once it has been `Pending` for at least
     `settings.pvc_grace_period_s` (default 120s, `KDIAG_PVC_GRACE_PERIOD_S`).
   - For `Immediate`-mode (or unspecified/other) binding, being Pending past the
@@ -50,7 +50,7 @@ class PvcUnboundCheck:
             if storage_class is None:
                 continue
             if storage_class.provisioner == _EBS_CSI_PROVISIONER:
-                continue  # eks.ebs_csi's job (Phase 3b), avoid a duplicate finding
+                continue  # eks.ebs_csi's job, avoid a duplicate finding
             if pvc.creation_timestamp is None:
                 continue
             age = now - pvc.creation_timestamp

@@ -1,7 +1,7 @@
 """Talks to AWS (boto3 `eks`/`ec2` clients, via moto's `endpoint_url` now, real AWS
 later by configuration only — project constraint) and builds an `AwsSnapshot`.
 
-Phase 2's three checks (pod.crashloop/pod.oomkilled/pod.pending.resources) are purely
+The pod-level checks (pod.crashloop/pod.oomkilled/pod.pending.resources) are purely
 k8s-side and don't use this collector at all. This is deliberately a thin "does it
 connect" implementation — `describe_cluster` + nodegroups + subnets — wired so Phase
 3's EKS checks (eks.version, eks.cni.ip_exhaustion, eks.auth, eks.irsa,
@@ -10,7 +10,7 @@ from scratch.
 
 If the AWS endpoint is unreachable, misconfigured, or any call raises, the whole
 snapshot collection returns None (logged as a warning) — the runner treats `None` as
-"AWS unreachable" and still completes the k8s-only checks (PLAN.md §3).
+"AWS unreachable" and still completes the k8s-only checks.
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ logger = structlog.get_logger(__name__)
 EKS_CLUSTER_NAME = "demo"
 """The mock environment (deploy/moto_seed.py) seeds exactly one EKS cluster, "demo".
 A future real-AWS deployment would make this configurable; kept as a constant here
-since nothing in SPEC requires multi-cluster support in Phase 2/3."""
+since multi-cluster support isn't needed yet."""
 
 
 def _session() -> boto3.session.Session:
@@ -97,12 +97,12 @@ def _role_name_from_arn(arn: str) -> str:
 
 
 def _lookup_iam_roles(iam: Any, arns: list[str]) -> dict[str, IamRoleInfo]:
-    """Per-ARN `iam.get_role` existence lookup (not a bulk list — Phase 3's
+    """Per-ARN `iam.get_role` existence lookup (not a bulk list — the
     `eks.irsa`/`eks.auth` checks need to know about specific ARNs referenced by k8s
     objects, which the AWS side can't enumerate on its own). Any error — a real
     `NoSuchEntity` ClientError, any other AWS error, or an unexpected exception — is
     treated as "role not found" rather than raised, per the project's soft-degrade
-    convention (DECISIONS D9): a lookup failure must never abort the whole AWS
+    convention: a lookup failure must never abort the whole AWS
     snapshot, and callers (eks.irsa) can't usefully distinguish "doesn't exist" from
     "couldn't check" anyway, so folding them together is the simplest safe choice.
     Deduped by caller; a role is looked up once even if several objects reference it."""

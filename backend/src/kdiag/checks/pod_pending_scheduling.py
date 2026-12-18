@@ -3,12 +3,11 @@
 
 Detection: pod `phase == "Pending"` AND a `Warning`/`FailedScheduling` event for that
 pod whose message does NOT match `pod.pending.resources`'s "Insufficient cpu/memory"
-pattern (imported directly from that module so the two checks never diverge — see
-DECISIONS D16). Among the remaining (non-resource) events:
+pattern (imported directly from that module so the two checks never diverge). Among the remaining (non-resource) events:
   - if any message matches a known taint/affinity/nodeSelector wording pattern, the
     finding's probable cause names that constraint;
   - otherwise the event still fires this check as an "unclassified scheduling
-    failure" (DECISIONS D16) so a real failure is never silently dropped just
+    failure" so a real failure is never silently dropped just
     because its wording doesn't match a known pattern.
 """
 
@@ -57,7 +56,7 @@ class PodPendingSchedulingCheck:
 
     def run(self, snapshot: Snapshot) -> list[Finding]:
         findings: list[Finding] = []
-        # REVIEW.md R12: index events by (namespace, pod name) once per scan instead
+        # index events by (namespace, pod name) once per scan instead
         # of re-scanning the full event list per candidate pod.
         events_by_pod = index_events_by_pod(snapshot.cluster.events)
         for pod in snapshot.cluster.pods:

@@ -21,7 +21,7 @@ def test_loadbalancer_service_with_no_ingress_past_grace_period_detected() -> No
 
 
 def test_loadbalancer_with_ingress_and_clusterip_service_not_flagged() -> None:
-    """DECISIONS D14: the controller-present/working negative case is unit-fixture-only."""
+    """the controller-present/working negative case is unit-fixture-only."""
     cluster = load_cluster_snapshot("eks_lb_controller_clean")
     findings = check.run(Snapshot(cluster=cluster))
 

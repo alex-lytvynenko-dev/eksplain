@@ -1,8 +1,8 @@
 """All `/api/*` endpoints except `/api/events` (see `api/sse.py`).
 
-Mount order note (see PLAN.md §4 / main.py): this router — and FastAPI's own
+Mount order note: this router — and FastAPI's own
 `/docs`/`/openapi.json` — must be included *before* any future static-SPA catch-all
-mount. Phase 4/5 will mount the built frontend's static files after this router so a
+mount. `main.py` mounts the built frontend's static files after this router so a
 `/`-level catch-all never shadows `/api/*`, `/docs`, or `/openapi.json`.
 """
 
@@ -20,7 +20,7 @@ from kdiag.runner import store
 
 router = APIRouter(prefix="/api")
 
-# DECISIONS D13: score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low)).
+# score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low)).
 # `info` findings don't deduct.
 _SEVERITY_WEIGHTS: dict[Severity, int] = {
     Severity.CRITICAL: 25,
@@ -83,13 +83,13 @@ class CheckMeta(BaseModel):
 
 @router.get("/health", response_model=HealthResponse)
 async def get_health(response: Response) -> HealthResponse:
-    # REVIEW.md R8: fail readiness/liveness (503) once k8s has been unreachable for
+    # fail readiness/liveness (503) once k8s has been unreachable for
     # `settings.k8s_unreachable_threshold` consecutive scan attempts, instead of
     # always returning 200 regardless of the body's k8s_reachable/aws_reachable
     # flags (which the Helm chart's plain httpGet probes never inspect). A single
     # transient failure doesn't trip this -- avoids flapping the Deployment on a
     # one-off scan hiccup. AWS being unreachable stays a 200 (partial-degrade, not
-    # a liveness failure, per PLAN.md §3) -- an AWS/moto outage must not restart-loop
+    # a liveness failure) -- an AWS/moto outage must not restart-loop
     # a pod that's still correctly serving k8s-only diagnostics.
     k8s_unreachable = store.k8s_consecutive_failures >= settings.k8s_unreachable_threshold
     if k8s_unreachable:

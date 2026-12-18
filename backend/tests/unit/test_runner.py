@@ -78,7 +78,7 @@ async def test_scan_completes_and_isolates_a_failing_check(
 async def test_aws_unreachable_finding_emitted_when_aws_endpoint_configured_but_fails(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """REVIEW.md R9: if AWS was actually configured/attempted this scan and
+    """if AWS was actually configured/attempted this scan and
     collection came back None, emit the info-severity eks.aws_unreachable finding
     instead of silently producing zero EKS findings."""
     from kdiag.config import settings

@@ -19,8 +19,8 @@ def load_cluster_snapshot(name: str) -> ClusterSnapshot:
 
 
 def load_aws_snapshot(name: str) -> AwsSnapshot:
-    """Phase 3b's EKS checks are the first to need an AwsSnapshot fixture (Phase
-    2/3a checks are purely k8s-side)."""
+    """Load an AwsSnapshot fixture (only the EKS checks need one; the rest are
+    purely k8s-side)."""
     path = FIXTURES_DIR / f"{name}.json"
     data = json.loads(path.read_text())
     return AwsSnapshot.model_validate(data)

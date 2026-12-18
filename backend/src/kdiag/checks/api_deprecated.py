@@ -1,6 +1,6 @@
 """api.deprecated — detects deprecated API versions still being served.
 
-Two detection paths (DECISIONS D21):
+Two detection paths:
 
 1. **CRD-based (live-tested)**: inspects CustomResourceDefinitions in the cluster
    for any served version with `deprecated: true` (`apiextensions.k8s.io/v1`
@@ -18,9 +18,8 @@ Two detection paths (DECISIONS D21):
    served-but-deprecated on an older minor version. Wiring it in live would require
    generic cluster-wide object discovery (listing every resource type via API
    discovery, not just the fixed list `k8s_collector.py` currently targets) — out of
-   scope for Phase 3a. Covered by `tests/unit/test_api_deprecated.py`'s table-shape
-   assertions, not by a live scenario (same split as `eks.ebs_csi`/`eks.lb_controller`
-   in DECISIONS D14).
+   scope for now. Covered by `tests/unit/test_api_deprecated.py`'s table-shape
+   assertions, not by a live scenario (same split as `eks.ebs_csi`/`eks.lb_controller`).
 
 Category: `workload` (reused rather than adding a new `Category` enum member — a
 cluster-wide API-surface warning doesn't cleanly fit any more specific existing

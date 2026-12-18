@@ -9,18 +9,17 @@ short relative to `pvc.unbound`'s 120s default, see `docs/checks.md`) since the
 Service was created. `evidence.controller_present` records whether an
 aws-load-balancer-controller-ish Deployment exists (name-substring match, same style
 as `eks_ebs_csi.py`) for diagnostic context — it does not gate whether the finding
-fires: in this mock environment (k3s with ServiceLB disabled, DECISIONS D6, and no
-real cloud-provider integration, D7) a `type: LoadBalancer` Service never gets an
+fires: in this mock environment (k3s with ServiceLB disabled and no
+real cloud-provider integration) a `type: LoadBalancer` Service never gets an
 external IP from anything, controller or not, so gating on controller-absence would
 under-detect the same real-AWS symptom one more layer away from the controller's own
 CrashLoop/error state.
 
-Ingress resources are explicitly out of scope — SPEC lists "Ingress/Service type
-LoadBalancer" together, but no Ingress support exists in `k8s_snapshot.py`/
+Ingress resources are explicitly out of scope for now: no Ingress support exists in `k8s_snapshot.py`/
 `k8s_collector.py` yet and adding it is a larger, separate change; Service-type-
 LoadBalancer is the primary, simpler signal and is what the live scenario exercises.
 
-Per DECISIONS D14, this check's negative/"controller present and working" case is
+this check's negative/"controller present and working" case is
 unit-tested only — see `eks_ebs_csi.py`'s docstring for the same reasoning.
 """
 

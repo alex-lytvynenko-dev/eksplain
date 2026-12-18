@@ -1,10 +1,9 @@
-"""Synthetic load test (SPEC Phase 6 requirement, REVIEW.md section 5 "Memory on
-1000+ pods"): generates a 1000+ pod `ClusterSnapshot` with a realistic, non-sparse
+"""Synthetic load test : generates a 1000+ pod `ClusterSnapshot` with a realistic, non-sparse
 event list and asserts the full 19-check runner (`for check in CHECKS:
 check.run(snapshot)`, same iteration pattern `runner.py::_execute` uses) completes
 within a generous but meaningful time budget.
 
-Event-list realism (REVIEW.md R12's own recommendation, see `generate_snapshot.py`):
+Event-list realism:
 ~10% of pods are Pending/restarting with 2-5 correlated events each, plus baseline
 Scheduled+Pulled events for every healthy pod -- specifically so this test would
 actually fail if `pod.pending.resources`/`pod.pending.scheduling`/`pod.probes`
@@ -12,7 +11,7 @@ regressed back to an unindexed O(candidate_pods x total_events) scan, rather tha
 passing trivially against a sparse, unrepresentative event list.
 
 Time budget (3 seconds): chosen as "generous but meaningful", not a tight perf SLA.
-With the R12 event-index fix in place, ~1200 pods x ~2700 events x 19 checks runs
+With per-scan event indexing, ~1200 pods x ~2700 events x 19 checks runs
 well under 1 second in-process on ordinary dev/CI hardware (no I/O, pure in-memory
 Pydantic model traversal) -- 3s leaves roughly 5-10x headroom for slower CI
 machines while still being tight enough that a reintroduced O(pods x events) nested
@@ -47,8 +46,8 @@ def test_check_runner_completes_within_budget_on_1000plus_pods() -> None:
 
     # Sanity-check the fixture itself is actually the scale this test claims to
     # exercise -- a generator bug silently shrinking pod/event counts would make
-    # this test pass for the wrong reason (REVIEW.md R12's "sparse event list"
-    # warning applies just as much to a broken generator as a hand-written one).
+    # this test pass for the wrong reason (the "sparse event list"
+    # concern applies just as much to a broken generator as a hand-written one).
     assert len(cluster.pods) >= _MIN_POD_COUNT
     assert len(cluster.events) >= _MIN_EVENT_COUNT
 
@@ -64,7 +63,7 @@ def test_check_runner_completes_within_budget_on_1000plus_pods() -> None:
         f"check runner took {elapsed:.2f}s for {len(cluster.pods)} pods / "
         f"{len(cluster.events)} events (budget {_TIME_BUDGET_S}s) -- likely an "
         "O(candidate_pods x total_events) regression in one of the per-pod "
-        "event-correlation checks (REVIEW.md R12)"
+        "event-correlation checks"
     )
 
     # The generated abnormal pods (~10% of pod_count) should actually be caught,

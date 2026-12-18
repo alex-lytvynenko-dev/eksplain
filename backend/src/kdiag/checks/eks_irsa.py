@@ -13,8 +13,8 @@ or AWS was unreachable) this soft-degrades to "no finding" rather than guessing 
 missing lookup result is not treated as "role missing".
 
 Trust-policy inspection (does the role's trust policy actually allow this cluster's
-OIDC provider to assume it) is explicitly out of scope, per SPEC's "a missing role
-is the primary signal" — not over-built here.
+OIDC provider to assume it) is explicitly out of scope: a missing role
+is the primary signal.
 """
 
 from __future__ import annotations

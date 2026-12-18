@@ -2,9 +2,9 @@
 
 Detection: pod `phase == "Pending"` AND a `FailedScheduling` Warning event (for that
 pod) whose message contains "Insufficient cpu" or "Insufficient memory"
-(case-insensitive substring match). Phase 3 adds the taint/affinity sibling check
+(case-insensitive substring match). The taint/affinity sibling check
 (`pod.pending.scheduling`) and the "unclassified scheduling failure" fallback for
-`FailedScheduling` messages matching neither known pattern (DECISIONS D16) — not in
+`FailedScheduling` messages matching neither known pattern — not in
 scope here.
 """
 
@@ -39,7 +39,7 @@ class PodPendingResourcesCheck:
 
     def run(self, snapshot: Snapshot) -> list[Finding]:
         findings: list[Finding] = []
-        # REVIEW.md R12: index events by (namespace, pod name) once per scan instead
+        # index events by (namespace, pod name) once per scan instead
         # of re-scanning the full event list per candidate pod.
         events_by_pod = index_events_by_pod(snapshot.cluster.events)
         for pod in snapshot.cluster.pods:

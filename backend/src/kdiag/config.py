@@ -15,30 +15,29 @@ class Settings(BaseSettings):
     aws_endpoint_url: str | None = None
     aws_region: str = "us-east-1"
 
-    # CORS (dev mode: Vite on the Mac talking to the backend dev server, DECISIONS D12)
+    # CORS (dev mode: Vite on the Mac talking to the backend dev server)
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
     # pvc.unbound: grace period (seconds) a PVC may sit Pending before it's a
-    # candidate fault (DECISIONS D15). KDIAG_PVC_GRACE_PERIOD_S.
+    # candidate fault. KDIAG_PVC_GRACE_PERIOD_S.
     pvc_grace_period_s: int = 120
 
     # eks.cni.ip_exhaustion: a subnet is a candidate fault once its
-    # AvailableIpAddressCount drops below this (DECISIONS D22). KDIAG_SUBNET_LOW_IP_THRESHOLD.
+    # AvailableIpAddressCount drops below this. KDIAG_SUBNET_LOW_IP_THRESHOLD.
     subnet_low_ip_threshold: int = 20
 
     # eks.lb_controller: grace period (seconds) a type: LoadBalancer Service may sit
-    # with no status.loadBalancer.ingress before it's a candidate fault (DECISIONS
-    # D22). KDIAG_LB_GRACE_PERIOD_S.
+    # with no status.loadBalancer.ingress before it's a candidate fault. KDIAG_LB_GRACE_PERIOD_S.
     lb_grace_period_s: int = 60
 
-    # pod.probes (REVIEW.md R1): how recent a Warning/Unhealthy liveness event must
+    # pod.probes: how recent a Warning/Unhealthy liveness event must
     # be -- relative to the newest event timestamp seen anywhere in the same scan's
     # snapshot, not wall-clock `now()` (keeps the check pure/fixture-stable) -- to
     # still count as evidence of an ongoing probe failure. Older events are treated
     # as stale and ignored. KDIAG_PROBE_EVENT_RECENCY_S.
     probe_event_recency_s: int = 900
 
-    # /api/health (REVIEW.md R8): number of consecutive failed k8s collection
+    # /api/health: number of consecutive failed k8s collection
     # attempts before GET /api/health starts returning 503 (so the Helm chart's
     # readiness/liveness probes can actually detect and act on it), rather than
     # flapping to unhealthy on a single transient scan failure. KDIAG_K8S_UNREACHABLE_THRESHOLD.
@@ -47,8 +46,8 @@ class Settings(BaseSettings):
     # App metadata
     version: str = "0.1.0"
 
-    # Phase 5: path to the built frontend's static assets (Vite's `dist/`,
-    # renamed `frontend-dist/` inside the Docker build context per DECISIONS D17).
+    # Path to the built frontend's static assets (Vite's `dist/`,
+    # renamed `frontend-dist/` inside the Docker build context).
     # Relative paths are resolved against the process's current working directory
     # at startup. If the directory doesn't exist (e.g. `uvicorn --reload` run
     # directly from `backend/` in dev mode, as Phases 2-4 did, with no frontend

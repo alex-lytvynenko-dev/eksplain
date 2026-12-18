@@ -8,7 +8,7 @@ import { Overview } from './pages/Overview'
 
 export function App() {
   // Mounted once at the root so every page shares one EventSource connection and
-  // benefits from live cache invalidation (SPEC §5: "Live update via SSE").
+  // benefits from live cache invalidation.
   useSSE()
 
   return (

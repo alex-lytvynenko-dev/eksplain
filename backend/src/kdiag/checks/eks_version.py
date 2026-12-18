@@ -1,6 +1,6 @@
 """eks.version — detects an EKS cluster control-plane version past (or near) end of
 standard support, and add-ons whose seeded version is incompatible with the cluster's
-minor version (DECISIONS D22).
+minor version.
 
 Two independent signals, both read from `AwsSnapshot.cluster` (no k8s-side data
 needed):
@@ -13,13 +13,13 @@ needed):
    the table isn't meant to be exhaustive back to EKS's oldest ever-supported
    version, only common, recent-enough ones.
 2. **Add-on version vs. a static per-minor-version compatibility table**
-   (`ADDON_MIN_COMPATIBLE_VERSION` below): per DECISIONS D18, add-on versions are
+   (`ADDON_MIN_COMPATIBLE_VERSION` below). Add-on versions are
    read from `AwsSnapshot.cluster.tags` (`kdiag.io/addon-<name>-version`), not a real
    `DescribeAddon` call (moto doesn't implement the addon API). An add-on whose
    seeded version is older than the documented minimum compatible version for the
    cluster's minor version is flagged `high`.
 
-One Finding per issue (DECISIONS D22): the cluster-version signal and each
+One Finding per issue: the cluster-version signal and each
 incompatible add-on get their own Finding/resource, rather than being rolled into a
 single Finding with multiple evidence entries — simpler resource identity per issue,
 and lets the frontend/health-score treat each independently.
@@ -36,7 +36,7 @@ CHECK_ID = "eks.version"
 DOCS_LINK = "docs/checks.md#eksversion"
 _NEAR_EOL_WINDOW_DAYS = 90
 
-# Documented assumption, NOT canonical AWS data (DECISIONS D22): approximate EKS
+# Documented assumption, NOT canonical AWS data: approximate EKS
 # standard-support end dates per minor version, modelled on AWS's public ~14-month
 # standard-support window per minor version (illustrative dates for this mock
 # environment, not sourced from AWS's actual published EOL calendar).
@@ -54,7 +54,7 @@ EKS_STANDARD_SUPPORT_END: dict[str, date] = {
     "1.33": date(2026, 10, 30),
 }
 
-# Documented assumption, NOT canonical AWS compatibility data (DECISIONS D22): the
+# Documented assumption, NOT canonical AWS compatibility data: the
 # minimum add-on version considered compatible with a given cluster minor version.
 # Modelled loosely on the real vpc-cni/coredns/kube-proxy release cadence, not an
 # authoritative AWS compatibility matrix.

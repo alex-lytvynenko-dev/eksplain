@@ -11,7 +11,7 @@ Assumes someone already applied the scenario manifests (`make scenarios` /
 `deploy/scenarios_apply.sh apply`) AND that a kdiag backend process is already
 running and reachable (default `http://localhost:8000`, override with
 `KDIAG_API_BASE_URL`) pointed at the same cluster. This script does **not** start
-the backend itself — see `deploy/verify_phase_2.sh`, which does both in order.
+the backend itself — see `deploy/verify_backend.sh`, which does both in order.
 
 Some faults (CrashLoopBackOff, OOMKilled) take the kubelet some wall-clock time to
 manifest after a manifest is first applied, so this retries the scan a bounded
@@ -62,11 +62,11 @@ def _load_expectations() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
 
     Most `scenarios/*/expected.json` name a `check_id` + `resource` to match against
     a finding (see `_matches`). `scenarios/_clean_baseline/` is special: it has no
-    corresponding check_id (it's the false-positive guard, SPEC Phase 3 gate), so its
+    corresponding check_id (it's the false-positive guard), so its
     expected.json instead carries `{"clean_baseline": true, "namespace": "..."}` and
     is asserted differently (see `_clean_baseline_violations`) — this loader routes
     it to a separate list rather than the normal per-check matching loop. Likewise,
-    a check with no scenario directory at all (e.g. `node.notready` — DECISIONS D20,
+    a check with no scenario directory at all (e.g. `node.notready`,
     unit-fixture-only, no live scenario) simply never appears here; nothing assumes
     every check_id under `backend/src/kdiag/checks/` has a matching scenario dir.
     """
@@ -135,7 +135,7 @@ def _matches(finding: dict[str, Any], expectation: dict[str, Any]) -> bool:
 def _clean_baseline_violations(
     findings: list[dict[str, Any]], baseline_entries: list[dict[str, Any]]
 ) -> list[dict[str, Any]]:
-    """False-positive guard (SPEC Phase 3 gate): no `critical` or `high` severity
+    """False-positive guard: no `critical` or `high` severity
     finding may reference a resource inside any clean-baseline namespace."""
     baseline_namespaces = {entry["namespace"] for entry in baseline_entries}
     violations = []

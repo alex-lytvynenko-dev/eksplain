@@ -95,8 +95,7 @@ def ensure_vpc_and_subnets() -> dict[str, str]:
 def ensure_cluster(nodegroup_role_arn: str, subnet_ids: list[str]) -> None:
     # NOTE: moto 5.2.7's EKS backend does not implement the addon APIs at all
     # (CreateAddon/DescribeAddon/ListAddons all 404 even on a fresh cluster -- verified directly
-    # against this VM's moto server during Phase 1 provisioning, not a version we pin around; see
-    # DECISIONS.md D18). Addon "version" data is therefore carried as plain cluster tags
+    # against the VM's moto server). Addon "version" data is therefore carried as plain cluster tags
     # (`kdiag.io/addon-<name>-version`) that aws_collector.py reads instead of calling the
     # (unsupported) DescribeAddon API. This is a deliberate fallback, not a bug. Tags are applied
     # via tag-resource unconditionally (idempotent) regardless of whether the cluster already

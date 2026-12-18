@@ -23,7 +23,7 @@ class Severity(StrEnum):
 
 
 # Ordering from most to least severe, used for e2e "at least this severe" assertions
-# and for the health-score weighting (DECISIONS D13).
+# and for the health-score weighting.
 SEVERITY_ORDER: list[Severity] = [
     Severity.CRITICAL,
     Severity.HIGH,

@@ -2,7 +2,7 @@
 # versions, where the older one is marked deprecated: true (a real, generic
 # CustomResourceDefinition.spec.versions[].deprecated feature) — reproducible on any
 # k8s version via a normal `kubectl apply`, unlike legacy built-in GVKs which are
-# fully REMOVED by now rather than just deprecated-but-working (see DECISIONS D21).
+# fully REMOVED by now rather than just deprecated-but-working.
 apiVersion: v1
 kind: Namespace
 metadata:

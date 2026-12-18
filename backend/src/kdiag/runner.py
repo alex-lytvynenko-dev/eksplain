@@ -3,12 +3,11 @@ primitive consumed by `api/sse.py`.
 
 Scheduling: a plain `asyncio.create_task` loop on a configurable interval
 (`KDIAG_SCAN_INTERVAL_SECONDS`, default 60s) guarded by an `asyncio.Lock` so the
-periodic loop and a `POST /api/scan` request can never run overlapping scans
-(DECISIONS D8).
+periodic loop and a `POST /api/scan` request can never run overlapping scans.
 
 `ScanStore.trigger_scan()` starts a scan (or, if one is already running, returns its
 status) and returns immediately — it does not await the collectors/checks, so
-`POST /api/scan` can respond with `202 {scan_id, started_at}` right away per SPEC §4.
+`POST /api/scan` can respond with `202 {scan_id, started_at}` right away.
 `ScanStore.run_scan()` triggers *and* awaits completion; used by the background loop
 and by tests that need a deterministic finished state.
 """
@@ -42,7 +41,7 @@ AWS_UNREACHABLE_DOCS_LINK = "docs/checks.md#eksaws_unreachable"
 
 
 def _build_aws_unreachable_finding() -> Finding:
-    """PLAN.md §3 / REVIEW.md R9: an info-severity Finding emitted (instead of
+    """an info-severity Finding emitted (instead of
     silently emitting zero EKS findings, which is indistinguishable from "no EKS
     issues") when AWS collection was actually attempted this scan (`KDIAG_AWS_ENDPOINT_URL`
     is configured) but failed. Deliberately NOT emitted when AWS was never configured
@@ -94,7 +93,7 @@ class ScanStatus:
 class ScanStore:
     """Holds the latest scan's findings, status, and the raw snapshots needed by
     `GET /api/cluster`. One scan's results fully replace the previous one — no
-    history is kept (SPEC only requires "latest", per DECISIONS D8)."""
+    history is kept."""
 
     def __init__(self) -> None:
         self.findings: list[Finding] = []
@@ -102,7 +101,7 @@ class ScanStore:
         self.k8s_reachable: bool = False
         self.aws_reachable: bool = False
         self.k8s_consecutive_failures: int = 0
-        """REVIEW.md R8: consecutive failed k8s collection attempts, reset to 0 on
+        """consecutive failed k8s collection attempts, reset to 0 on
         any success. `GET /api/health` returns 503 once this reaches
         `settings.k8s_unreachable_threshold`, so a single transient scan failure
         doesn't flap the Deployment's readiness/liveness probes."""
@@ -195,7 +194,7 @@ class ScanStore:
 
         findings: list[Finding] = []
 
-        # REVIEW.md R9: AWS was configured (an attempt was expected) but this scan's
+        # AWS was configured (an attempt was expected) but this scan's
         # collection came back empty -- surface that as an info finding rather than
         # silently emitting zero EKS findings (indistinguishable from "no EKS issues").
         # Never fires if AWS was never configured at all (settings.aws_endpoint_url
@@ -207,7 +206,7 @@ class ScanStore:
             snapshot = Snapshot(cluster=cluster_snapshot, aws=aws_snapshot)
 
             def _run_checks() -> list[Finding]:
-                # REVIEW.md R11: checks are pure/non-I/O, but still synchronous
+                # checks are pure/non-I/O, but still synchronous
                 # CPU-bound work -- run them off the event loop thread (matching the
                 # pattern already used for the two collector calls above) so a slow
                 # check degrades scan latency without stalling concurrent SSE/HTTP
@@ -218,8 +217,7 @@ class ScanStore:
                         results.extend(check.run(snapshot))
                     except Exception:
                         # One bad check must not abort the whole scan or drop the
-                        # other checks' findings for this pass (Phase 2
-                        # spec).
+                        # other checks' findings for this pass.
                         logger.error(
                             "check_failed", check_id=getattr(check, "id", "?"), exc_info=True
                         )
