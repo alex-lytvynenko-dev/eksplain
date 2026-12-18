@@ -101,7 +101,7 @@ print(f'[verify-phase-5] {len(populated)}/{len(items)} pod.crashloop finding(s) 
 "
 
 echo "[verify-phase-5] step 5/6: RBAC can-i check (must be read-only)"
-CAN_I_DELETE="$(kubectl auth can-i --as=system:serviceaccount:${NAMESPACE}:${NAMESPACE} delete pods -A)"
+CAN_I_DELETE="$(kubectl auth can-i --as=system:serviceaccount:${NAMESPACE}:${NAMESPACE} delete pods -A 2>&1 || true)"
 echo "[verify-phase-5] kubectl auth can-i --as=system:serviceaccount:${NAMESPACE}:${NAMESPACE} delete pods -A -> '${CAN_I_DELETE}'"
 if [[ "${CAN_I_DELETE}" != "no" ]]; then
   echo "[verify-phase-5] FAILED: expected 'no', got '${CAN_I_DELETE}'" >&2
