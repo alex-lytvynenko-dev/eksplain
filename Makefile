@@ -122,12 +122,19 @@ verify-phase-7: | $(LOGDIR)
 	@$(MAKE) scenarios-clean
 	@$(MAKE) verify-all 2>&1 | tee $(LOGDIR)/verify-phase-7.$(TS).log
 
+# NOTE: deliberately runs each phase's own self-contained gate (verify-phase-N),
+# not the raw `scenarios`/`e2e` targets directly. Those two don't start a backend
+# or clean up after themselves; chaining them bare left scenario mutations
+# (eks.nodegroup's node relabel, eks.auth's aws-auth patch) applied-but-uncleaned
+# when the next phase's own apply cycle ran on top, so a later cleanup.sh would
+# capture-and-"restore" the already-broken state as if it were correct,
+# permanently corrupting the mock environment's baseline (discovered live during
+# Phase 7 verification, fixed here rather than left for the next run to hit).
 .PHONY: verify-all
 verify-all:
 	@$(MAKE) lint
 	@$(MAKE) typecheck
 	@$(MAKE) test
-	@$(MAKE) scenarios
-	@$(MAKE) e2e
+	@$(MAKE) verify-phase-3
 	@$(MAKE) verify-phase-4
 	@$(MAKE) verify-phase-5
