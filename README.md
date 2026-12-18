@@ -6,6 +6,75 @@ The backend is read-only against the cluster. It collects a snapshot, runs pure 
 
 AWS calls go through boto3 with a configurable endpoint, so the same code can talk to a moto mock or to a real account.
 
+## Architecture
+
+```
+Collector (k8s client / boto3) -> Pydantic Snapshot -> Checks (pure functions) -> Finding list
+                                                                                       |
+                                                                                       v
+                                                      ScanStore (in-memory) -> REST API + SSE -> Dashboard
+```
+
+- **Collectors** (`backend/src/kdiag/collectors/`) are the only code that talks to the Kubernetes API
+  or AWS. `k8s_collector.py` uses the official sync `kubernetes` client (paginated `list_*` calls,
+  `limit`/`_continue`), run off the event loop via `run_in_threadpool`. `aws_collector.py` uses boto3
+  against a configurable `endpoint_url` — point it at moto for the mock environment, or leave it unset
+  for the real AWS credential chain. Either collector failing degrades gracefully (`None`/soft-fail);
+  neither can crash a scan or block the other.
+- **Checks** (`backend/src/kdiag/checks/`) are pure functions: `Snapshot -> list[Finding]`. They never
+  call an API directly, which is what makes them trivially unit-testable with static fixtures and
+  safe to run inside a thread pool alongside each other.
+- **Runner** (`runner.py`) orchestrates one scan: collect both snapshots, run every registered check,
+  merge findings into an in-memory `ScanStore`, and fan them out over SSE. A background loop re-scans
+  on an interval (`KDIAG_SCAN_INTERVAL_SECONDS`); `POST /api/scan` triggers one immediately.
+- **API** (`api/routes.py`, `api/sse.py`) is a thin, stateless read layer over the `ScanStore` — see
+  `docs/api.md` for the full endpoint reference.
+- **RBAC**: the Helm chart's `ClusterRole` only ever grants `get`/`list`/`watch` (plus `get` on
+  `pods/log`) — no write verb exists anywhere in the chart. kdiag cannot modify the cluster it
+  inspects.
+
+## Adding a new check
+
+1. Decide the `check_id` (e.g. `pod.something`), its `Category`, and default `Severity`
+   (`backend/src/kdiag/models.py`).
+2. Add whatever raw data it needs to `collectors/k8s_snapshot.py`/`aws_snapshot.py` (the Pydantic
+   snapshot models) and populate it in `collectors/k8s_collector.py`/`aws_collector.py` — keep list
+   calls paginated and wrap anything that can fail in a soft-degrade (log + return `None`/`[]`, never
+   raise out of the collector).
+3. Write `backend/src/kdiag/checks/<name>.py`: a pure function matching the `Check` protocol in
+   `checks/base.py` (`id`, `title`, `category`, `run(snapshot) -> list[Finding]`). No API calls here —
+   if you find yourself wanting one, it belongs in a collector instead.
+4. Register it in `checks/registry.py`'s `CHECKS` list.
+5. Add a positive and a negative/clean fixture under `backend/tests/fixtures/` and a test in
+   `backend/tests/unit/` asserting both.
+6. Document the detection logic, evidence shape, and remediation in `docs/checks.md`.
+7. Add a live scenario under `scenarios/<check_id>/` (a `manifest.yaml` + `expected.json`, or an
+   `apply.sh`/`cleanup.sh` pair for anything that mutates shared cluster state rather than creating
+   its own namespace — see `scenarios/dns.coredns/` for an example) so `make scenarios` /
+   `tests/e2e/check_scenarios.py` exercise it against a real cluster, not just fixtures.
+
+## Pointing at a real EKS cluster
+
+kdiag's AWS access is entirely behind a configurable `endpoint_url` — the mock environment and a real
+account use the exact same code path, swapped by configuration only:
+
+1. Point `KUBECONFIG` at the real cluster (or run kdiag in-cluster with the Helm chart, which uses the
+   pod's own ServiceAccount token automatically).
+2. Unset `KDIAG_AWS_ENDPOINT_URL` (or don't set it) so boto3 falls back to its normal credential chain
+   (IRSA, an instance profile, `~/.aws/credentials`, env vars — whatever's appropriate for where kdiag
+   runs) instead of moto.
+3. Set `KDIAG_AWS_REGION`/`AWS_DEFAULT_REGION` to the cluster's real region, and point the Helm
+   chart's `aws.endpointUrl`/`aws.existingSecret` values at nothing (unset) / a real credentials
+   Secret respectively — see `deploy/helm/kdiag/values.yaml`'s comments.
+4. Grant the identity kdiag runs as **read-only** IAM permissions for `eks:Describe*`/`eks:List*`,
+   `ec2:DescribeSubnets`, and `iam:GetRole` — the exact calls `aws_collector.py` makes. Nothing in
+   this project ever calls a write/mutating AWS API.
+5. The Kubernetes-side RBAC (the Helm chart's `ClusterRole`) is already real-cluster-ready as-is —
+   it's the same read-only role used against the mock environment.
+
+No code changes are required for any of the above — this is enforced by `aws_collector.py` building a
+plain `boto3.session.Session()` and never special-casing the mock endpoint.
+
 ## Checks
 
 Generic Kubernetes checks include crash loops, OOMKilled, image pull failures, pending pods, unbound PVCs, failing probes, NotReady nodes, services with no endpoints, CoreDNS, missing resource requests, and deprecated APIs.
