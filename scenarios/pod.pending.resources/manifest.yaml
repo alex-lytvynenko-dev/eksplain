@@ -1,0 +1,24 @@
+# Scenario for check pod.pending.resources: a pod requesting an amount of CPU no
+# node in the mock cluster could ever satisfy, so it stays Pending with a
+# FailedScheduling "Insufficient cpu" event.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kdiag-scenario-pod-pending-resources
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pending-resources-demo
+  namespace: kdiag-scenario-pod-pending-resources
+  labels:
+    app: pending-resources-demo
+spec:
+  containers:
+    - name: main
+      image: busybox:1.36
+      command: ["sh", "-c", "sleep 3600"]
+      resources:
+        requests:
+          cpu: "1000"
+          memory: 16Mi

@@ -1,0 +1,8 @@
+{
+  "check_id": "api.deprecated",
+  "resource": {
+    "kind": "CustomResourceDefinition",
+    "name": "kdiagwidgets.kdiag.io"
+  },
+  "min_severity": "medium"
+}

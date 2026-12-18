@@ -1,0 +1,17 @@
+# Scenario for check svc.noendpoints: a Service whose selector matches no pod.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kdiag-scenario-svc-noendpoints
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: noendpoints-demo
+  namespace: kdiag-scenario-svc-noendpoints
+spec:
+  selector:
+    app: nonexistent-xyz
+  ports:
+    - port: 80
+      targetPort: 80

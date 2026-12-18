@@ -1,0 +1,71 @@
+# Default values for the kdiag chart.
+# `aws.endpointUrl` MUST be overridden at install time with the VM's own IP
+# (moto runs as a systemd service bound to 0.0.0.0:5005 on the VM host, outside
+# k3s — from inside a pod on that same VM's k3s node, the reachable address is the
+# VM's node IP, not localhost/127.0.0.1). `make deploy` resolves this via
+# `ssh -G server | awk '/^hostname /{print $2}'` and passes it with --set.
+# imagePullPolicy IfNotPresent so k3s never tries to pull kdiag:local from a
+# registry (DECISIONS D2) — it must already be present via
+# `deploy/build_and_import.sh`'s `k3s ctr images import`.
+image:
+  repository: kdiag
+  tag: local
+  pullPolicy: IfNotPresent
+
+replicaCount: 1
+
+serviceAccount:
+  name: kdiag
+
+service:
+  type: NodePort
+  port: 8000
+  # Fixed NodePort (within k8s's default 30000-32767 range) so the Phase 5 gate
+  # script and any human verifying "dashboard reachable from the Mac" can rely on
+  # a stable http://<VM_IP>:<nodePort> URL across repeated `make deploy` runs,
+  # rather than parsing a randomly-allocated port out of `kubectl get svc` each time.
+  nodePort: 30080
+
+aws:
+  # Reachable-from-in-cluster moto endpoint. No default that would silently point
+  # at the wrong host — Makefile's `deploy` target always overrides this with the
+  # VM's real IP via --set. Kept here (rather than omitted) so `helm template`/
+  # `helm lint` don't fail on a missing required value, and so the intent is
+  # documented inline.
+  endpointUrl: "http://CHANGE-ME-SET-VM-IP:5005"
+  region: us-east-1
+  # moto's standalone server accepts any non-empty access key/secret (no real
+  # credential validation) — matches the fixed "kdiag"/"kdiag" pair already used by
+  # deploy/verify_phase_4.sh and deploy/verify_phase_2.sh for the same reason.
+  accessKeyId: kdiag
+  secretAccessKey: kdiag
+
+scan:
+  intervalSeconds: 60
+
+# Same-origin in-cluster deployment (frontend+API served by the same FastAPI
+# process per DECISIONS D3) doesn't need cross-origin CORS, but the setting stays
+# configurable (DECISIONS D12) in case someone points a separately-hosted frontend
+# at this backend. Empty = KDIAG_CORS_ORIGINS unset = backend's pydantic-settings
+# default (dev-mode localhost:5173 origins) stays inert in-cluster since no
+# browser calls it cross-origin here, so no functional difference either way.
+cors:
+  origins: []
+
+resources:
+  # 256Mi was observed live to OOMKill the pod under real load: the collector's
+  # CRD/custom-resource discovery walks every served version of every CRD in the
+  # cluster (k3s itself ships ~15-20 built-in CRDs — gateway API, helm.cattle.io,
+  # k3s.cattle.io, plus this project's own Karpenter-imitation and
+  # api.deprecated-scenario CRDs), and with all ~13 scenario namespaces applied at
+  # once (full tests/e2e/check_scenarios.py sweep) memory climbed to ~243Mi before
+  # the 256Mi limit killed it (`lastState.terminated.reason: OOMKilled`,
+  # confirmed live via `kubectl get pod -o json`, not assumed). 512Mi comfortably
+  # covers the observed peak with headroom; still small relative to the VM's
+  # ~3.7GB available (DECISIONS D11).
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi

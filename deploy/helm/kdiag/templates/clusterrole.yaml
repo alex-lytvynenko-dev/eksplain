@@ -1,0 +1,48 @@
+# Read-only ClusterRole (project constraint: get/list/watch only, no write
+# verbs anywhere). Resource list per DECISIONS D9 — the exact set of resource
+# types the collectors touch, plus `pods/log` (`get` only, distinct RBAC resource
+# from `pods`, deliberately added per Phase 0 plan review finding so the
+# crashloop/oomkilled log-excerpt evidence doesn't silently 403 only once this
+# Phase 5 in-cluster gate runs it under the real ServiceAccount token for the
+# first time). `watch` is granted but currently unused by any collector (D8: pure
+# poll-based scan loop) — kept as a harmless read-only over-grant per D9, not
+# because any code path requires it today.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ .Values.serviceAccount.name }}
+  labels:
+    app.kubernetes.io/name: kdiag
+    app.kubernetes.io/instance: {{ .Release.Name }}
+rules:
+  - apiGroups: [""]
+    resources:
+      - pods
+      - nodes
+      - services
+      - endpoints
+      - events
+      - persistentvolumeclaims
+      - persistentvolumes
+      - configmaps
+      - serviceaccounts
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+  - apiGroups: ["discovery.k8s.io"]
+    resources: ["endpointslices"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["storage.k8s.io"]
+    resources: ["storageclasses"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources:
+      - deployments
+      - daemonsets
+      - replicasets
+      - statefulsets
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apiextensions.k8s.io"]
+    resources: ["customresourcedefinitions"]
+    verbs: ["get", "list", "watch"]

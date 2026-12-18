@@ -1,0 +1,41 @@
+{
+  "k8s_version": "v1.27.0",
+  "collected_at": "2026-01-01T00:00:00Z",
+  "nodes": [],
+  "pods": [
+    {
+      "name": "bad-image-pod",
+      "namespace": "default",
+      "uid": "pod-uid-ip-1",
+      "phase": "Pending",
+      "node_name": "node-1",
+      "labels": {"app": "bad-image"},
+      "owner_kind": "ReplicaSet",
+      "owner_name": "bad-image-rs",
+      "containers": [
+        {
+          "name": "main",
+          "ready": false,
+          "restart_count": 0,
+          "image": "example.com/does-not-exist:latest",
+          "state": {
+            "waiting_reason": "ImagePullBackOff",
+            "waiting_message": "Back-off pulling image \"example.com/does-not-exist:latest\""
+          },
+          "last_state": {}
+        }
+      ],
+      "start_time": null,
+      "creation_timestamp": "2026-01-01T00:00:00Z"
+    }
+  ],
+  "services": [],
+  "endpoints": [],
+  "pvcs": [],
+  "storage_classes": [],
+  "configmaps": [],
+  "service_accounts": [],
+  "workloads": [],
+  "events": [],
+  "karpenter_crds_present": false
+}

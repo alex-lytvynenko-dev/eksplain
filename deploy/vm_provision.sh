@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Idempotent VM provisioning for kdiag mock environment.
+# Installs: docker, uv, moto server (systemd), k3s (single node, traefik/servicelb disabled).
+set -euo pipefail
+
+export DEBIAN_FRONTEND=noninteractive
+
+echo "== packages =="
+sudo apt-get update -y
+sudo apt-get install -y docker.io curl ca-certificates jq
+
+echo "== docker =="
+sudo systemctl enable --now docker
+sudo usermod -aG docker "$USER" || true
+
+echo "== uv =="
+if ! command -v uv >/dev/null 2>&1; then
+  curl -LsSf https://astral.sh/uv/install.sh | sh
+fi
+export PATH="$HOME/.local/bin:$PATH"
+
+echo "== moto server (systemd) =="
+uv tool install 'moto[server]' --python 3.12 >/tmp/uv_tool_install_moto.log 2>&1 || \
+  uv tool upgrade moto >/tmp/uv_tool_install_moto.log 2>&1 || true
+MOTO_BIN="$HOME/.local/bin/moto_server"
+if [ ! -x "$MOTO_BIN" ]; then
+  echo "moto_server not found at $MOTO_BIN after uv tool install" >&2
+  cat /tmp/uv_tool_install_moto.log >&2 || true
+  exit 1
+fi
+
+sudo tee /etc/systemd/system/kdiag-moto.service >/dev/null <<EOF
+[Unit]
+Description=kdiag mock AWS (moto server)
+After=network.target
+
+[Service]
+Type=simple
+User=$USER
+ExecStart=$MOTO_BIN -H 0.0.0.0 -p 5005
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
+EOF
+sudo systemctl daemon-reload
+sudo systemctl enable --now kdiag-moto
+sleep 2
+sudo systemctl is-active --quiet kdiag-moto
+
+echo "== k3s =="
+if ! systemctl is-active --quiet k3s 2>/dev/null; then
+  VM_IP=$(hostname -I | awk '{print $1}')
+  curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="server --tls-san ${VM_IP} --write-kubeconfig-mode 644 --disable traefik --disable servicelb" sh -
+else
+  echo "k3s already active, skipping install"
+fi
+
+echo "== wait for node Ready =="
+# kubectl wait fails fast ("no matching resources found") if zero nodes exist yet, instead of
+# waiting for them to appear -- so poll for node existence first, then wait for Ready.
+for i in $(seq 1 60); do
+  if [ "$(sudo k3s kubectl get nodes --no-headers 2>/dev/null | wc -l)" -gt 0 ]; then
+    break
+  fi
+  sleep 3
+done
+sudo k3s kubectl wait --for=condition=Ready node --all --timeout=180s
+
+echo "== resource snapshot =="
+free -m
+df -h /
+sudo k3s kubectl top nodes 2>/dev/null || true
+
+echo "== vm_provision: done =="

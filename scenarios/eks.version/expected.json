@@ -1,0 +1,8 @@
+{
+  "check_id": "eks.version",
+  "resource": {
+    "kind": "EksCluster",
+    "name": "demo"
+  },
+  "min_severity": "high"
+}

@@ -1,0 +1,48 @@
+{
+  "k8s_version": "v1.27.0",
+  "collected_at": "2026-01-01T00:00:00Z",
+  "nodes": [],
+  "pods": [
+    {
+      "name": "coredns-healthy1",
+      "namespace": "kube-system",
+      "uid": "pod-uid-coredns-2",
+      "phase": "Running",
+      "node_name": "node-1",
+      "labels": {"k8s-app": "kube-dns"},
+      "owner_kind": "ReplicaSet",
+      "owner_name": "coredns-healthy",
+      "containers": [
+        {
+          "name": "coredns",
+          "ready": true,
+          "restart_count": 0,
+          "image": "coredns/coredns:1.11.1",
+          "state": {"running_started_at": "2026-01-01T00:00:05Z"},
+          "last_state": {}
+        }
+      ],
+      "start_time": "2026-01-01T00:00:05Z",
+      "creation_timestamp": "2026-01-01T00:00:00Z"
+    }
+  ],
+  "services": [],
+  "endpoints": [],
+  "pvcs": [],
+  "storage_classes": [],
+  "configmaps": [],
+  "service_accounts": [],
+  "workloads": [
+    {
+      "kind": "Deployment",
+      "name": "coredns",
+      "namespace": "kube-system",
+      "desired_replicas": 1,
+      "ready_replicas": 1,
+      "available_replicas": 1,
+      "containers": []
+    }
+  ],
+  "events": [],
+  "karpenter_crds_present": false
+}

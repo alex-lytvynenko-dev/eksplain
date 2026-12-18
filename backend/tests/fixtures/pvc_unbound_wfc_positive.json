@@ -1,0 +1,44 @@
+{
+  "k8s_version": "v1.27.0",
+  "collected_at": "2026-01-01T00:00:00Z",
+  "nodes": [],
+  "pods": [
+    {
+      "name": "consumer-pod",
+      "namespace": "default",
+      "uid": "pod-uid-wfc-1",
+      "phase": "Pending",
+      "node_name": null,
+      "labels": {},
+      "owner_kind": null,
+      "owner_name": null,
+      "containers": [],
+      "start_time": null,
+      "creation_timestamp": "2020-01-01T00:00:00Z",
+      "pvc_claim_names": ["wfc-pvc"]
+    }
+  ],
+  "services": [],
+  "endpoints": [],
+  "pvcs": [
+    {
+      "name": "wfc-pvc",
+      "namespace": "default",
+      "phase": "Pending",
+      "storage_class": "local-path",
+      "creation_timestamp": "2020-01-01T00:00:00Z"
+    }
+  ],
+  "storage_classes": [
+    {
+      "name": "local-path",
+      "provisioner": "rancher.io/local-path",
+      "volume_binding_mode": "WaitForFirstConsumer"
+    }
+  ],
+  "configmaps": [],
+  "service_accounts": [],
+  "workloads": [],
+  "events": [],
+  "karpenter_crds_present": false
+}

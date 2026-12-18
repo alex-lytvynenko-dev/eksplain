@@ -1,0 +1,26 @@
+# Scenario for check pod.crashloop: a container whose entrypoint exits 1 shortly
+# after starting, in its own namespace so cleanup is a simple `kubectl delete ns`.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kdiag-scenario-pod-crashloop
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: crashloop-demo
+  namespace: kdiag-scenario-pod-crashloop
+  labels:
+    app: crashloop-demo
+spec:
+  restartPolicy: Always
+  containers:
+    - name: main
+      image: busybox:1.36
+      command: ["sh", "-c", "echo boom; sleep 2; exit 1"]
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+        limits:
+          memory: 32Mi

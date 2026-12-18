@@ -1,0 +1,45 @@
+# Scenario for check api.deprecated: a CRD we define ourselves with two served
+# versions, where the older one is marked deprecated: true (a real, generic
+# CustomResourceDefinition.spec.versions[].deprecated feature) — reproducible on any
+# k8s version via a normal `kubectl apply`, unlike legacy built-in GVKs which are
+# fully REMOVED by now rather than just deprecated-but-working (see DECISIONS D21).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kdiag-scenario-api-deprecated
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: kdiagwidgets.kdiag.io
+spec:
+  group: kdiag.io
+  scope: Namespaced
+  names:
+    plural: kdiagwidgets
+    singular: kdiagwidget
+    kind: KdiagWidget
+    listKind: KdiagWidgetList
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: false
+      deprecated: true
+      deprecationWarning: "kdiag.io/v1alpha1 KdiagWidget is deprecated; use kdiag.io/v1"
+      schema:
+        openAPIV3Schema:
+          type: object
+          x-kubernetes-preserve-unknown-fields: true
+    - name: v1
+      served: true
+      storage: true
+      deprecated: false
+      schema:
+        openAPIV3Schema:
+          type: object
+          x-kubernetes-preserve-unknown-fields: true
+# The example KdiagWidget CR instance is NOT in this manifest: a CRD applied in the
+# same `kubectl apply -f` call as a CR of its own kind isn't guaranteed to be
+# Established in time for the CR to validate against it (verified live — failed
+# with "no matches for kind" the first time this was tried against the VM). See
+# apply.sh, which waits for `--for condition=Established` before applying the CR.

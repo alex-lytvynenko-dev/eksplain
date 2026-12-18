@@ -1,0 +1,71 @@
+{
+  "k8s_version": "v1.27.0",
+  "collected_at": "2026-01-01T00:00:00Z",
+  "nodes": [],
+  "pods": [
+    {
+      "name": "restarted-no-probe-event",
+      "namespace": "default",
+      "uid": "pod-uid-probe-2",
+      "phase": "Running",
+      "node_name": "node-1",
+      "labels": {"app": "restarted-fine"},
+      "owner_kind": "ReplicaSet",
+      "owner_name": "restarted-fine-rs",
+      "containers": [
+        {
+          "name": "main",
+          "ready": true,
+          "restart_count": 3,
+          "image": "busybox:1.36",
+          "state": {"running_started_at": "2026-01-01T00:05:00Z"},
+          "last_state": {}
+        }
+      ],
+      "start_time": "2026-01-01T00:00:00Z",
+      "creation_timestamp": "2026-01-01T00:00:00Z"
+    },
+    {
+      "name": "low-restart-with-event",
+      "namespace": "default",
+      "uid": "pod-uid-probe-3",
+      "phase": "Running",
+      "node_name": "node-1",
+      "labels": {"app": "low-restart"},
+      "owner_kind": "ReplicaSet",
+      "owner_name": "low-restart-rs",
+      "containers": [
+        {
+          "name": "main",
+          "ready": true,
+          "restart_count": 1,
+          "image": "busybox:1.36",
+          "state": {"running_started_at": "2026-01-01T00:05:00Z"},
+          "last_state": {}
+        }
+      ],
+      "start_time": "2026-01-01T00:00:00Z",
+      "creation_timestamp": "2026-01-01T00:00:00Z"
+    }
+  ],
+  "services": [],
+  "endpoints": [],
+  "pvcs": [],
+  "storage_classes": [],
+  "configmaps": [],
+  "service_accounts": [],
+  "workloads": [],
+  "events": [
+    {
+      "namespace": "default",
+      "reason": "Unhealthy",
+      "type": "Warning",
+      "message": "Liveness probe failed: HTTP probe failed with statuscode: 500",
+      "involved_kind": "Pod",
+      "involved_name": "low-restart-with-event",
+      "count": 1,
+      "last_timestamp": "2026-01-01T00:05:00Z"
+    }
+  ],
+  "karpenter_crds_present": false
+}

@@ -1,0 +1,9 @@
+{
+  "check_id": "eks.irsa",
+  "resource": {
+    "kind": "ServiceAccount",
+    "namespace": "default",
+    "name": "bad-irsa-sa"
+  },
+  "min_severity": "high"
+}

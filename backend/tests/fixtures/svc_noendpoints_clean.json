@@ -1,0 +1,32 @@
+{
+  "k8s_version": "v1.27.0",
+  "collected_at": "2026-01-01T00:00:00Z",
+  "nodes": [],
+  "pods": [],
+  "services": [
+    {
+      "name": "healthy-svc",
+      "namespace": "default",
+      "type": "ClusterIP",
+      "selector": {"app": "healthy"},
+      "cluster_ip": "10.0.0.6"
+    },
+    {
+      "name": "headless-svc",
+      "namespace": "default",
+      "type": "ClusterIP",
+      "selector": {},
+      "cluster_ip": "None"
+    }
+  ],
+  "endpoints": [
+    {"name": "healthy-svc", "namespace": "default", "address_count": 2}
+  ],
+  "pvcs": [],
+  "storage_classes": [],
+  "configmaps": [],
+  "service_accounts": [],
+  "workloads": [],
+  "events": [],
+  "karpenter_crds_present": false
+}

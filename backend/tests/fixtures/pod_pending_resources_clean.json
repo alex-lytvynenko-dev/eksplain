@@ -1,0 +1,40 @@
+{
+  "k8s_version": "v1.27.0",
+  "collected_at": "2026-01-01T00:00:00Z",
+  "nodes": [],
+  "pods": [
+    {
+      "name": "pending-for-taint-reasons",
+      "namespace": "default",
+      "uid": "pod-uid-6",
+      "phase": "Pending",
+      "node_name": null,
+      "labels": {"app": "tainted-pod"},
+      "owner_kind": "ReplicaSet",
+      "owner_name": "tainted-pod-rs",
+      "containers": [],
+      "start_time": null,
+      "creation_timestamp": "2026-01-01T00:00:00Z"
+    }
+  ],
+  "services": [],
+  "endpoints": [],
+  "pvcs": [],
+  "storage_classes": [],
+  "configmaps": [],
+  "service_accounts": [],
+  "workloads": [],
+  "events": [
+    {
+      "namespace": "default",
+      "reason": "FailedScheduling",
+      "type": "Warning",
+      "message": "0/2 nodes are available: 2 node(s) had untolerated taint {dedicated: gpu}.",
+      "involved_kind": "Pod",
+      "involved_name": "pending-for-taint-reasons",
+      "count": 2,
+      "last_timestamp": "2026-01-01T00:01:00Z"
+    }
+  ],
+  "karpenter_crds_present": false
+}

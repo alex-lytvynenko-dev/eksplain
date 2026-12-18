@@ -1,0 +1,22 @@
+# Scenario for check pod.imagepull: a pod referencing an image that cannot ever be
+# pulled (bogus registry host), so it sits in ImagePullBackOff/ErrImagePull.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kdiag-scenario-pod-imagepull
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: imagepull-demo
+  namespace: kdiag-scenario-pod-imagepull
+  labels:
+    app: imagepull-demo
+spec:
+  containers:
+    - name: main
+      image: kdiag-nonexistent-registry.invalid/does-not-exist:latest
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi

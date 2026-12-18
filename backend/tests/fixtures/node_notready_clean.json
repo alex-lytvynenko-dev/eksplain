@@ -1,0 +1,25 @@
+{
+  "k8s_version": "v1.27.0",
+  "collected_at": "2026-01-01T00:00:00Z",
+  "nodes": [
+    {
+      "name": "node-healthy-1",
+      "uid": "node-uid-3",
+      "labels": {},
+      "conditions": {"Ready": "True", "MemoryPressure": "False", "DiskPressure": "False", "PIDPressure": "False"},
+      "instance_type": "m5.large",
+      "capacity": {},
+      "allocatable": {}
+    }
+  ],
+  "pods": [],
+  "services": [],
+  "endpoints": [],
+  "pvcs": [],
+  "storage_classes": [],
+  "configmaps": [],
+  "service_accounts": [],
+  "workloads": [],
+  "events": [],
+  "karpenter_crds_present": false
+}

@@ -1,0 +1,105 @@
+# False-positive guard baseline (SPEC Phase 3 gate: "asserts no critical findings on
+# a clean baseline namespace"). Everything here is deliberately healthy:
+#   - a Deployment (2 replicas) with proper cpu/memory requests+limits and a working
+#     liveness+readiness probe that actually passes (nginx serving "/" on :80)
+#   - a ClusterIP Service whose selector matches the Deployment's pods, so it has
+#     real ready endpoints (guards svc.noendpoints)
+#   - a PVC using the cluster's default local-path StorageClass (WaitForFirstConsumer
+#     mode) consumed by a Pod in this same manifest, so it actually binds (guards
+#     pvc.unbound's D15 WaitForFirstConsumer handling never false-positiving on a
+#     completely normal setup)
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kdiag-scenario-clean-baseline
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: clean-baseline-app
+  namespace: kdiag-scenario-clean-baseline
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: clean-baseline-app
+  template:
+    metadata:
+      labels:
+        app: clean-baseline-app
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: clean-baseline-svc
+  namespace: kdiag-scenario-clean-baseline
+spec:
+  selector:
+    app: clean-baseline-app
+  ports:
+    - port: 80
+      targetPort: 80
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: clean-baseline-pvc
+  namespace: kdiag-scenario-clean-baseline
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: clean-baseline-pvc-consumer
+  namespace: kdiag-scenario-clean-baseline
+  labels:
+    app: clean-baseline-pvc-consumer
+spec:
+  containers:
+    - name: main
+      image: busybox:1.36
+      command: ["sh", "-c", "sleep 3600"]
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+        limits:
+          cpu: 50m
+          memory: 32Mi
+      volumeMounts:
+        - name: data
+          mountPath: /data
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: clean-baseline-pvc

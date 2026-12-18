@@ -1,0 +1,26 @@
+# Scenario for check pod.oomkilled: a container with a very low memory limit whose
+# process grows an in-memory string without bound until the kernel OOM-kills it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kdiag-scenario-pod-oomkilled
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: oomkilled-demo
+  namespace: kdiag-scenario-pod-oomkilled
+  labels:
+    app: oomkilled-demo
+spec:
+  restartPolicy: Always
+  containers:
+    - name: main
+      image: busybox:1.36
+      command: ["sh", "-c", "x=A; while true; do x=\"$x$x\"; done"]
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+        limits:
+          memory: 32Mi

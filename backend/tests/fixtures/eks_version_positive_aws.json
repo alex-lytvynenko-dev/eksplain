@@ -1,0 +1,17 @@
+{
+  "cluster": {
+    "name": "demo",
+    "version": "1.27",
+    "status": "ACTIVE",
+    "arn": "arn:aws:eks:us-east-1:123456789012:cluster/demo",
+    "tags": {
+      "kdiag.io/addon-vpc-cni-version": "v1.12.0-eksbuild.1",
+      "kdiag.io/addon-coredns-version": "v1.10.1-eksbuild.1",
+      "kdiag.io/addon-kube-proxy-version": "v1.27.1-eksbuild.1"
+    }
+  },
+  "nodegroups": [],
+  "subnets": [],
+  "iam_roles": {},
+  "collected_at": "2026-01-01T00:00:00Z"
+}

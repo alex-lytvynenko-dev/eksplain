@@ -1,0 +1,39 @@
+{
+  "k8s_version": "v1.27.0",
+  "collected_at": "2026-01-01T00:00:00Z",
+  "nodes": [],
+  "pods": [
+    {
+      "name": "coredns-abc123",
+      "namespace": "kube-system",
+      "uid": "pod-uid-coredns-1",
+      "phase": "Pending",
+      "node_name": null,
+      "labels": {"k8s-app": "kube-dns"},
+      "owner_kind": "ReplicaSet",
+      "owner_name": "coredns-abc",
+      "containers": [],
+      "start_time": null,
+      "creation_timestamp": "2026-01-01T00:00:00Z"
+    }
+  ],
+  "services": [],
+  "endpoints": [],
+  "pvcs": [],
+  "storage_classes": [],
+  "configmaps": [],
+  "service_accounts": [],
+  "workloads": [
+    {
+      "kind": "Deployment",
+      "name": "coredns",
+      "namespace": "kube-system",
+      "desired_replicas": 1,
+      "ready_replicas": 0,
+      "available_replicas": 0,
+      "containers": []
+    }
+  ],
+  "events": [],
+  "karpenter_crds_present": false
+}

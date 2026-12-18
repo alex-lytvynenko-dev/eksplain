@@ -1,0 +1,40 @@
+{
+  "k8s_version": "v1.37.0",
+  "collected_at": "2026-01-01T00:00:00Z",
+  "nodes": [],
+  "pods": [],
+  "services": [],
+  "endpoints": [],
+  "pvcs": [],
+  "storage_classes": [],
+  "configmaps": [],
+  "service_accounts": [],
+  "workloads": [],
+  "events": [],
+  "crds": [
+    {
+      "name": "widgets.kdiag.io",
+      "group": "kdiag.io",
+      "kind": "Widget",
+      "plural": "widgets",
+      "scope": "Namespaced",
+      "versions": [
+        {
+          "name": "v1alpha1",
+          "served": true,
+          "deprecated": true,
+          "deprecation_warning": "kdiag.io/v1alpha1 Widget is deprecated; use kdiag.io/v1",
+          "example_instance_count": 2
+        },
+        {
+          "name": "v1",
+          "served": true,
+          "deprecated": false,
+          "deprecation_warning": null,
+          "example_instance_count": 5
+        }
+      ]
+    }
+  ],
+  "karpenter_crds_present": false
+}

@@ -1,0 +1,9 @@
+{
+  "check_id": "pod.oomkilled",
+  "resource": {
+    "kind": "Pod",
+    "namespace": "kdiag-scenario-pod-oomkilled",
+    "name": "oomkilled-demo"
+  },
+  "min_severity": "high"
+}

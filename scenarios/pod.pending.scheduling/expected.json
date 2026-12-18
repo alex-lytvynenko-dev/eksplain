@@ -1,0 +1,9 @@
+{
+  "check_id": "pod.pending.scheduling",
+  "resource": {
+    "kind": "Pod",
+    "namespace": "kdiag-scenario-pod-pending-scheduling",
+    "name": "pending-scheduling-demo"
+  },
+  "min_severity": "medium"
+}

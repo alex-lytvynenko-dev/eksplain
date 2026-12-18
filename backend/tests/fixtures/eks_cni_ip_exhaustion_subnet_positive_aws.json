@@ -1,0 +1,14 @@
+{
+  "cluster": null,
+  "nodegroups": [],
+  "subnets": [
+    {
+      "subnet_id": "subnet-mock-c",
+      "cidr_block": "10.0.3.0/28",
+      "availability_zone": "us-east-1c",
+      "available_ip_address_count": 11
+    }
+  ],
+  "iam_roles": {},
+  "collected_at": "2026-01-01T00:00:00Z"
+}

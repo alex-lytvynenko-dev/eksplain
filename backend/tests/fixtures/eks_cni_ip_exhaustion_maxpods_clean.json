@@ -1,0 +1,100 @@
+{
+  "k8s_version": "v1.27.0",
+  "collected_at": "2026-01-01T00:00:00Z",
+  "nodes": [
+    {
+      "name": "node-1",
+      "uid": "node-uid-1",
+      "labels": {
+        "node.kubernetes.io/instance-type": "m5.large"
+      },
+      "conditions": {
+        "Ready": "True"
+      },
+      "instance_type": "m5.large",
+      "capacity": {},
+      "allocatable": {}
+    }
+  ],
+  "pods": [
+    {
+      "name": "pod-0",
+      "namespace": "default",
+      "uid": "pod-uid-0",
+      "phase": "Running",
+      "node_name": "node-1",
+      "labels": {},
+      "owner_kind": null,
+      "owner_name": null,
+      "containers": [],
+      "start_time": null,
+      "creation_timestamp": "2026-01-01T00:00:00Z",
+      "pvc_claim_names": []
+    },
+    {
+      "name": "pod-1",
+      "namespace": "default",
+      "uid": "pod-uid-1",
+      "phase": "Running",
+      "node_name": "node-1",
+      "labels": {},
+      "owner_kind": null,
+      "owner_name": null,
+      "containers": [],
+      "start_time": null,
+      "creation_timestamp": "2026-01-01T00:00:00Z",
+      "pvc_claim_names": []
+    },
+    {
+      "name": "pod-2",
+      "namespace": "default",
+      "uid": "pod-uid-2",
+      "phase": "Running",
+      "node_name": "node-1",
+      "labels": {},
+      "owner_kind": null,
+      "owner_name": null,
+      "containers": [],
+      "start_time": null,
+      "creation_timestamp": "2026-01-01T00:00:00Z",
+      "pvc_claim_names": []
+    },
+    {
+      "name": "pod-3",
+      "namespace": "default",
+      "uid": "pod-uid-3",
+      "phase": "Running",
+      "node_name": "node-1",
+      "labels": {},
+      "owner_kind": null,
+      "owner_name": null,
+      "containers": [],
+      "start_time": null,
+      "creation_timestamp": "2026-01-01T00:00:00Z",
+      "pvc_claim_names": []
+    },
+    {
+      "name": "pod-4",
+      "namespace": "default",
+      "uid": "pod-uid-4",
+      "phase": "Running",
+      "node_name": "node-1",
+      "labels": {},
+      "owner_kind": null,
+      "owner_name": null,
+      "containers": [],
+      "start_time": null,
+      "creation_timestamp": "2026-01-01T00:00:00Z",
+      "pvc_claim_names": []
+    }
+  ],
+  "services": [],
+  "endpoints": [],
+  "pvcs": [],
+  "storage_classes": [],
+  "configmaps": [],
+  "service_accounts": [],
+  "workloads": [],
+  "events": [],
+  "karpenter_crds_present": false
+}

@@ -1,0 +1,46 @@
+# kdiag backend image — built ON THE VM (never on the Mac), arm64, per
+# DECISIONS D2/D3/D17.
+#
+# Build context is `~/kdiag-build/` on the VM (populated by
+# deploy/build_and_import.sh via rsync), containing:
+#   backend/           - this repo's backend/ (pyproject.toml, uv.lock, src/)
+#   frontend-dist/      - frontend/dist/ renamed on the rsync destination side
+#   deploy/, Dockerfile.backend
+#
+# python:3.12-slim is official multi-arch (amd64 + arm64/v8) — no separate arm64
+# variant tag needed, the manifest list resolves correctly on the VM's aarch64 host.
+# No Node/multi-stage frontend build inside the image: the frontend is pre-built on
+# the Mac (D3/D17) and simply COPYed in as static files the backend serves.
+FROM python:3.12-slim
+
+# curl+ca-certificates only, to fetch the uv installer; removed from the apt list
+# afterward to keep the image small.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN curl -LsSf https://astral.sh/uv/install.sh | sh
+ENV PATH="/root/.local/bin:${PATH}"
+
+WORKDIR /app/backend
+
+# Copy dependency manifests first so `uv sync` is cached independently of source
+# changes (standard Docker layer-caching practice — repeated `make deploy` runs
+# during this project only need to re-run `uv sync` when pyproject.toml/uv.lock
+# actually changed, not on every code edit).
+COPY backend/pyproject.toml backend/uv.lock /app/backend/
+RUN uv sync --locked --no-dev --no-install-project
+
+COPY backend/src /app/backend/src
+RUN uv sync --locked --no-dev
+
+# Pre-built frontend static assets (frontend/dist/ on the Mac, rsynced to
+# frontend-dist/ in the build context per DECISIONS D17).
+COPY frontend-dist/ /app/frontend-dist/
+
+ENV KDIAG_FRONTEND_DIST_PATH=/app/frontend-dist
+ENV PATH="/app/backend/.venv/bin:${PATH}"
+
+EXPOSE 8000
+
+CMD ["uvicorn", "kdiag.main:app", "--host", "0.0.0.0", "--port", "8000"]

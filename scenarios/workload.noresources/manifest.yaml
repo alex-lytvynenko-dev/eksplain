@@ -1,0 +1,26 @@
+# Scenario for check workload.noresources: a Deployment whose container specifies no
+# resources block at all (missing both requests and limits).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kdiag-scenario-workload-noresources
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: noresources-demo
+  namespace: kdiag-scenario-workload-noresources
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: noresources-demo
+  template:
+    metadata:
+      labels:
+        app: noresources-demo
+    spec:
+      containers:
+        - name: main
+          image: busybox:1.36
+          command: ["sh", "-c", "sleep 3600"]

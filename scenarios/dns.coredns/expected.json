@@ -1,0 +1,9 @@
+{
+  "check_id": "dns.coredns",
+  "resource": {
+    "kind": "Deployment",
+    "namespace": "kube-system",
+    "name": "coredns"
+  },
+  "min_severity": "critical"
+}

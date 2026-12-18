@@ -1,0 +1,9 @@
+{
+  "check_id": "eks.auth",
+  "resource": {
+    "kind": "ConfigMap",
+    "namespace": "kube-system",
+    "name": "aws-auth"
+  },
+  "min_severity": "critical"
+}

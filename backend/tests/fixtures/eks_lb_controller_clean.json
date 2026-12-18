@@ -1,0 +1,34 @@
+{
+  "k8s_version": "v1.27.0",
+  "collected_at": "2026-01-01T00:00:00Z",
+  "nodes": [],
+  "pods": [],
+  "services": [
+    {
+      "name": "lb-demo-ok",
+      "namespace": "default",
+      "type": "LoadBalancer",
+      "selector": {"app": "lb-demo-ok"},
+      "cluster_ip": "10.43.0.101",
+      "creation_timestamp": "2020-01-01T00:00:00Z",
+      "load_balancer_ingress_count": 1
+    },
+    {
+      "name": "clusterip-svc",
+      "namespace": "default",
+      "type": "ClusterIP",
+      "selector": {"app": "something"},
+      "cluster_ip": "10.43.0.102",
+      "creation_timestamp": "2020-01-01T00:00:00Z",
+      "load_balancer_ingress_count": 0
+    }
+  ],
+  "endpoints": [],
+  "pvcs": [],
+  "storage_classes": [],
+  "configmaps": [],
+  "service_accounts": [],
+  "workloads": [],
+  "events": [],
+  "karpenter_crds_present": false
+}

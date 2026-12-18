@@ -1,0 +1,7 @@
+{
+  "check_id": "eks.nodegroup",
+  "resource": {
+    "kind": "Node"
+  },
+  "min_severity": "medium"
+}

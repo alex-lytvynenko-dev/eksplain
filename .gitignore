@@ -1,0 +1,33 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
+
+# Node / frontend
+node_modules/
+dist/
+playwright-report/
+test-results/
+coverage/
+
+# Local env and credentials
+.env
+.env.*
+!frontend/.env.development
+!frontend/.env.production
+kubeconfig*
+*.kubeconfig
+
+# OS and editors
+.DS_Store
+.idea/
+.vscode/
+*.log
+logs/
+

@@ -1,0 +1,48 @@
+# Scenario for check eks.ebs_csi: a PVC requesting the real gp2 StorageClass
+# (provisioner ebs.csi.aws.com, WaitForFirstConsumer) plus a Pod that mounts it (gp2/
+# gp3 are WaitForFirstConsumer, so the PVC won't even attempt binding without a
+# consumer pod scheduled). No EBS CSI controller is deployed anywhere in this mock
+# environment (permanent fixture state), so this PVC sits Pending forever --
+# eks.ebs_csi's job to flag, not pvc.unbound's (D15 already skips ebs.csi.aws.com
+# provisioners there).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kdiag-scenario-eks-ebs-csi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ebs-pvc-demo
+  namespace: kdiag-scenario-eks-ebs-csi
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: gp2
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ebs-consumer-demo
+  namespace: kdiag-scenario-eks-ebs-csi
+spec:
+  containers:
+    - name: main
+      image: busybox:1.36
+      command: ["sh", "-c", "sleep 3600"]
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+        limits:
+          cpu: 50m
+          memory: 32Mi
+      volumeMounts:
+        - name: data
+          mountPath: /data
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: ebs-pvc-demo

@@ -1,0 +1,38 @@
+{
+  "k8s_version": "v1.27.0",
+  "collected_at": "2026-01-01T00:00:00Z",
+  "nodes": [],
+  "pods": [
+    {
+      "name": "healthy-pod",
+      "namespace": "default",
+      "uid": "pod-uid-ip-2",
+      "phase": "Running",
+      "node_name": "node-1",
+      "labels": {"app": "healthy"},
+      "owner_kind": "ReplicaSet",
+      "owner_name": "healthy-rs",
+      "containers": [
+        {
+          "name": "main",
+          "ready": true,
+          "restart_count": 0,
+          "image": "busybox:1.36",
+          "state": {"running_started_at": "2026-01-01T00:00:05Z"},
+          "last_state": {}
+        }
+      ],
+      "start_time": "2026-01-01T00:00:05Z",
+      "creation_timestamp": "2026-01-01T00:00:00Z"
+    }
+  ],
+  "services": [],
+  "endpoints": [],
+  "pvcs": [],
+  "storage_classes": [],
+  "configmaps": [],
+  "service_accounts": [],
+  "workloads": [],
+  "events": [],
+  "karpenter_crds_present": false
+}

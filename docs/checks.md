@@ -1,0 +1,569 @@
+# kdiag check reference
+
+One section per check: what it detects, the exact detection logic, evidence shape,
+severity, and remediation guidance. This file is started in Phase 2 (the three checks
+below) and extended in Phase 3 with the remaining generic and EKS-specific checks.
+
+Health score formula (DECISIONS D13), computed by `GET /api/cluster`:
+
+```
+score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
+```
+
+`info`-severity findings do not deduct from the score.
+
+---
+
+## pod.crashloop
+
+- **Title**: Pod in CrashLoopBackOff
+- **Category**: `workload`
+- **Severity**: `high`
+- **Detection**: a container's current status has `state.waiting.reason ==
+  "CrashLoopBackOff"`.
+- **Evidence**:
+  - `container`: container name
+  - `restart_count`: current restart count
+  - `last_exit_code`: exit code of the last terminated instance of the container, if
+    known
+  - `last_terminated_reason`: reason string from `lastState.terminated.reason`, if
+    known
+  - `log_excerpt`: last ~20 lines of the previous terminated container's log,
+    fetched via `read_namespaced_pod_log(..., previous=True, tail_lines=20)`. May be
+    `None` if there was no previous container instance, or the log fetch failed
+    (403/404/other API error) — this is a soft-degrade, not a scan failure
+    (DECISIONS D9).
+- **Probable cause**: the container is repeatedly crashing and being restarted by
+  the kubelet.
+- **Remediation**: inspect the log excerpt and last exit code/reason. Common causes:
+  application startup error, missing config/secret, failing dependency, bad
+  image/entrypoint. Use `kubectl logs <pod> -c <container> --previous` and
+  `kubectl describe pod <pod>`.
+- **Scenario**: `scenarios/pod.crashloop/` — a container whose entrypoint exits 1
+  immediately, in namespace `kdiag-scenario-pod-crashloop`.
+
+## pod.oomkilled
+
+- **Title**: Container OOMKilled
+- **Category**: `workload`
+- **Severity**: `high`
+- **Detection**: a container's `lastState.terminated.reason == "OOMKilled"`
+  (checked independently of the container's *current* state/phase — a container can
+  have been OOMKilled and already restarted into a healthy `Running` state, and this
+  check still flags the fault since it already occurred and may recur).
+- **Evidence**:
+  - `container`: container name
+  - `exit_code`: terminated exit code (137 for a SIGKILL-based OOM kill)
+  - `restart_count`: current restart count
+- **Probable cause**: the container exceeded its memory limit and was killed by the
+  kernel OOM killer.
+- **Remediation**: raise the memory limit if actual usage is legitimate, or
+  investigate a possible memory leak. Compare the configured limit
+  (`kubectl describe pod <pod>`) against observed usage
+  (`kubectl top pod <pod> --containers`).
+- **Scenario**: `scenarios/pod.oomkilled/` — a container with a very low memory
+  limit and a workload that deliberately allocates past it, in namespace
+  `kdiag-scenario-pod-oomkilled`.
+
+## pod.pending.resources
+
+- **Title**: Pod Pending — insufficient CPU/memory
+- **Category**: `scheduling`
+- **Severity**: `medium`
+- **Detection**: pod `phase == "Pending"` AND at least one `Warning`/`FailedScheduling`
+  event for that pod whose message contains the case-insensitive substring
+  `"insufficient cpu"` or `"insufficient memory"`.
+- **Evidence**:
+  - `event_messages`: list of matching event messages (raw scheduler text, e.g.
+    `"0/2 nodes are available: 2 Insufficient cpu."`)
+  - `event_count`: sum of the matching events' `count` field (how many times the
+    scheduler retried and hit the same wall)
+- **Probable cause**: no node currently has enough free CPU or memory to satisfy the
+  pod's resource requests.
+- **Remediation**: scale the cluster/nodegroup, reduce the pod's resource requests,
+  or free capacity on existing nodes. `kubectl describe pod <pod>` shows the exact
+  resource and amount that was short.
+- **Not in scope for this check** (Phase 3, DECISIONS D16): a `FailedScheduling`
+  event whose message does not match the cpu/memory substrings above (e.g. taint,
+  affinity, or node-selector mismatches) is handled by the sibling check
+  `pod.pending.scheduling`, including an "unclassified scheduling failure" fallback
+  for messages matching neither known pattern, so a real failure is never silently
+  dropped.
+- **Scenario**: `scenarios/pod.pending.resources/` — a pod requesting an
+  unsatisfiable amount of CPU (e.g. `cpu: 1000`), in namespace
+  `kdiag-scenario-pod-pending-resources`.
+
+## pod.imagepull
+
+- **Title**: Pod image pull failing
+- **Category**: `workload`
+- **Severity**: `high`
+- **Detection**: a container's current status has `state.waiting.reason` in
+  `{"ImagePullBackOff", "ErrImagePull"}`.
+- **Evidence**:
+  - `container`: container name
+  - `image`: the image reference the container is trying to pull
+  - `waiting_reason`: `ImagePullBackOff` or `ErrImagePull`
+  - `waiting_message`: the kubelet's waiting message (usually names the registry
+    error — not found, unauthorized, manifest unknown, etc.)
+- **Probable cause**: the container cannot pull its image.
+- **Remediation**: check the image name/tag for typos, confirm the image exists in
+  the registry, and verify `imagePullSecrets`/registry credentials. `kubectl describe
+  pod <pod>` shows the full pull error.
+- **Scenario**: `scenarios/pod.imagepull/` — a pod referencing an image on a bogus,
+  unresolvable registry host, in namespace `kdiag-scenario-pod-imagepull`.
+
+## pod.pending.scheduling
+
+- **Title**: Pod Pending — scheduling constraint
+- **Category**: `scheduling`
+- **Severity**: `medium`
+- **Detection**: pod `phase == "Pending"` AND at least one `Warning`/
+  `FailedScheduling` event for that pod whose message does **not** match
+  `pod.pending.resources`'s "Insufficient cpu/memory" pattern (the exact same
+  private helper, `_is_insufficient_resources_event`, is imported directly from
+  `pod_pending_resources.py` so the two checks can never diverge in how they
+  classify a message — DECISIONS D16). Among the remaining (non-resource) events:
+  - if any message matches a known taint/affinity/nodeSelector wording pattern
+    (`didn't match pod's node affinity/selector`, `didn't match node selector`,
+    `had untolerated taint`, `node(s) didn't match`, etc.), the finding names that
+    constraint (`evidence.classified == true`);
+  - otherwise it still fires this check as an **unclassified scheduling failure**
+    (`evidence.classified == false`, with the raw message(s) in
+    `evidence.unclassified_event_messages`) so a real failure is never silently
+    dropped just because its wording doesn't match a known pattern (DECISIONS D16).
+- **Evidence**:
+  - `event_messages`: all non-resource `FailedScheduling` messages for the pod
+  - `event_count`: sum of their `count` fields
+  - `classified`: whether a known constraint pattern matched
+  - `unclassified_event_messages`: present only when `classified == false`
+- **Probable cause**: a taint toleration, node affinity/selector, or pod
+  (anti-)affinity rule the scheduler couldn't satisfy on any node — or, in the
+  unclassified case, an unrecognized `FailedScheduling` reason (see the raw message).
+- **Remediation**: `kubectl describe pod <pod>` for the exact failing predicate; add
+  a toleration, relax the nodeSelector/affinity, or add matching nodes.
+- **Scenario**: `scenarios/pod.pending.scheduling/` — a pod with a `nodeSelector`
+  matching no node in the mock cluster, in namespace
+  `kdiag-scenario-pod-pending-scheduling`.
+
+## pvc.unbound
+
+- **Title**: PersistentVolumeClaim stuck Pending
+- **Category**: `storage`
+- **Severity**: `high`
+- **Detection** (DECISIONS D15, full detail there):
+  - Skipped entirely if the PVC's `storageClassName` isn't resolvable in the
+    snapshot, or if that StorageClass's provisioner is `ebs.csi.aws.com` (left to
+    `eks.ebs_csi` in Phase 3b, avoiding a duplicate finding on the same resource).
+  - Otherwise a candidate only once `phase == "Pending"` for at least
+    `settings.pvc_grace_period_s` (default 120s, `KDIAG_PVC_GRACE_PERIOD_S`) since
+    creation.
+  - `Immediate`-mode (or unspecified) StorageClasses: Pending past the grace period
+    is sufficient on its own.
+  - `WaitForFirstConsumer`-mode StorageClasses: additionally requires a
+    Pending/unscheduled consumer Pod in the same namespace that references the PVC
+    by name in its volumes — otherwise Pending-before-a-consumer-exists is normal
+    (e.g. k3s's default `local-path` class) and not flagged.
+- **Evidence**:
+  - `storage_class`, `volume_binding_mode`, `provisioner`
+  - `age_seconds`, `grace_period_seconds`
+  - `pending_consumer_pod`: the blocking consumer pod's name (WaitForFirstConsumer
+    case only), else `null`
+- **Probable cause**: no provisioner is satisfying this StorageClass.
+- **Remediation**: confirm the StorageClass's provisioner is installed/healthy and
+  underlying capacity/quota is available. `kubectl describe pvc <pvc>` shows
+  provisioning events.
+- **Scenario**: `scenarios/pvc.unbound/` — our own StorageClass
+  (`kdiag-broken-immediate`, provisioner `example.com/no-such-provisioner`,
+  `volumeBindingMode: Immediate`, distinct from the real gp2/gp3 classes so there's
+  no ambiguity against `eks.ebs_csi`) and a PVC requesting it, in namespace
+  `kdiag-scenario-pvc-unbound`. The StorageClass is cluster-scoped, so
+  `scenarios/pvc.unbound/cleanup.sh` deletes it explicitly (a namespace delete alone
+  wouldn't).
+
+## pod.probes
+
+- **Title**: Pod failing liveness probe repeatedly
+- **Category**: `workload`
+- **Severity**: `medium`
+- **Detection**: container `restart_count >= 2` AND at least one `Warning`/
+  `Unhealthy` event for that pod whose message mentions a liveness probe failure
+  (substring `"liveness probe failed"`, case-insensitive).
+- **Threshold choice — why `restartCount >= 2`, not PLAN.md's "default 5"**:
+  kubelet's restart backoff is exponential (10s/20s/40s/80s/160s/300s-max)
+  *regardless of why* the container restarted, and Phase 2's `pod.crashloop`
+  scenario already needed ~5 minutes of wall-clock budget to reach even 1-2
+  restarts (`tests/e2e/check_scenarios.py`'s ~5-minute retry budget). A restart-count
+  threshold of 5 could need 10+ minutes to converge live. Requiring `restartCount >=
+  2` **and** a corroborating `Unhealthy`/liveness event keeps the check specific (an
+  isolated low restart count with no probe-failure event is more likely a plain
+  crash, already covered by `pod.crashloop`) while staying convergent within the
+  existing e2e budget.
+- **Evidence**:
+  - `containers`: `[{name, restart_count}, ...]` for containers at/above threshold
+  - `event_messages`, `event_count`: matching Unhealthy/liveness event messages
+- **Probable cause**: the pod's liveness probe keeps failing, so the kubelet
+  repeatedly restarts the container.
+- **Remediation**: check the probe definition (path/port/command,
+  timeoutSeconds/initialDelaySeconds) against actual startup behaviour, and check
+  application logs. `kubectl describe pod <pod>` shows recent probe events.
+- **Scenario**: `scenarios/pod.probes/` — a container with `exec: ["false"]` as its
+  liveness probe (`periodSeconds: 2, failureThreshold: 1`), in namespace
+  `kdiag-scenario-pod-probes`.
+
+## node.notready
+
+- **Title**: Node NotReady or under resource pressure
+- **Category**: `node`
+- **Severity**: `critical`
+- **Detection**: node condition `Ready != "True"`, OR any of
+  `MemoryPressure`/`DiskPressure`/`PIDPressure == "True"`.
+- **Evidence**: `ready_condition`, `pressure_conditions` (only the `True` ones),
+  `all_conditions` (the full map).
+- **Probable cause**: kubelet/container-runtime unhealthy, or genuine resource
+  exhaustion on the node.
+- **Remediation**: `kubectl describe node <node>`, check node system logs; free
+  memory/disk/PIDs or replace/resize the node for pressure conditions.
+- **No live e2e scenario** (DECISIONS D20): the VM's k3s cluster is a single node
+  hosting the whole mock environment under test — forcing it NotReady would be
+  destructive. Unit-fixture-only (`tests/unit/test_node_notready.py`); no
+  `scenarios/node.notready/` directory exists.
+
+## svc.noendpoints
+
+- **Title**: Service has no ready endpoints
+- **Category**: `networking`
+- **Severity**: `high`
+- **Detection**: a Service with a non-empty `spec.selector` (excludes
+  headless/externalName/selector-less Services) whose Endpoints object has zero
+  ready addresses (or no Endpoints object at all).
+- **Evidence**: `selector`, `address_count`, `endpoints_object_present`.
+- **Probable cause**: no running, ready Pod matches the Service's selector.
+- **Remediation**: confirm a matching Deployment/Pod exists and is Ready
+  (`kubectl get pods -l <selector> -n <namespace>`), and that labels match exactly.
+- **Scenario**: `scenarios/svc.noendpoints/` — a Service with
+  `selector: {app: nonexistent-xyz}`, in namespace
+  `kdiag-scenario-svc-noendpoints`.
+
+## dns.coredns
+
+- **Title**: CoreDNS unhealthy
+- **Category**: `networking`
+- **Severity**: `critical`
+- **Detection**: kube-system `coredns` Deployment `status.availableReplicas == 0`
+  (or the Deployment is missing entirely — equally fatal to cluster DNS), OR any
+  coredns pod (matched by label `k8s-app=kube-dns`, falling back to a `coredns-`
+  name prefix) is in CrashLoopBackOff.
+- **Evidence**: `deployment_present`, `available_replicas`, `desired_replicas`,
+  `crashlooping_pods` (when applicable).
+- **Probable cause**: in-cluster DNS resolution is broken or degraded.
+- **Remediation**: `kubectl -n kube-system get deploy coredns` /
+  `logs -l k8s-app=kube-dns --previous`. Common causes: bad Corefile ConfigMap,
+  resource limits too low, or scaled to 0.
+- **Scenario**: `scenarios/dns.coredns/` — **mutates real shared cluster state**
+  rather than an isolated namespace: `apply.sh` captures the real
+  `kube-system/coredns` Deployment's current replica count to
+  `/tmp/kdiag-coredns-original-replicas`, then scales it to 0; `cleanup.sh` restores
+  the captured count (defaulting to 1 if the capture file is missing) and polls
+  `kubectl wait --for=condition=Available` before exiting, so the cluster's DNS is
+  never left broken for whatever runs after it. `deploy/scenarios_apply.sh` was
+  generalized to run `apply.sh`/`cleanup.sh` when a scenario directory defines them.
+
+## workload.noresources
+
+- **Title**: Workload container has no resource requests or limits
+- **Category**: `workload`
+- **Severity**: `low`
+- **Detection**: for each Deployment/DaemonSet/StatefulSet, any container in its pod
+  template spec with an empty `resources.requests` **and** an empty
+  `resources.limits` (both entirely unset — a container missing only one of the two
+  is not flagged). Collected once per workload from the pod template spec (not
+  derived from pod status), so this rolls up to **one Finding per workload**, not one
+  per pod replica.
+- **Evidence**: `containers_missing_resources` (list of container names),
+  `container_count`.
+- **Probable cause**: unpredictable scheduling/QoS behaviour from unset
+  requests/limits.
+- **Remediation**: add `resources.requests`/`resources.limits` sized from observed
+  usage (`kubectl top pod --containers`).
+- **Scenario**: `scenarios/workload.noresources/` — a 2-replica Deployment whose
+  container specifies no `resources` block at all, in namespace
+  `kdiag-scenario-workload-noresources`.
+
+## api.deprecated
+
+- **Title**: Deprecated API version still served
+- **Category**: `workload` (reused rather than adding a new `Category` enum member —
+  see the module docstring in `api_deprecated.py` for the reasoning).
+- **Severity**: `medium`
+- **Detection** — two paths (DECISIONS D21):
+  1. **CRD-based, live-tested**: any CustomResourceDefinition in the cluster with a
+     served version marked `deprecated: true`
+     (`apiextensions.k8s.io/v1 CustomResourceDefinition.spec.versions[].deprecated` /
+     `.deprecationWarning` — a real, generic CRD feature). This is the only path
+     wired into `run()`.
+  2. **Static built-in GVK table, unit-tested only**: `KNOWN_DEPRECATED_BUILTIN_GVKS`
+     in `api_deprecated.py` is a `dict[(apiVersion, kind), note]` scaffold for future
+     best-effort coverage against a real EKS cluster. **Not** wired into `run()` or
+     exercised live — most legacy deprecated GVKs (`extensions/v1beta1`,
+     `batch/v1beta1 CronJob`, `policy/v1beta1 PodDisruptionBudget`, etc.) are fully
+     REMOVED on current k8s minors, so `kubectl apply`-ing one would just fail with
+     "no matches for kind," proving nothing live. Wiring this table into real
+     detection would need generic cluster-wide object discovery (listing every
+     resource type, not just the fixed set `k8s_collector.py` targets today) — out
+     of scope for Phase 3a. Same unit-only/live split as `eks.ebs_csi`/
+     `eks.lb_controller` (DECISIONS D14).
+- **Evidence** (CRD path): `crd`, `group`, `kind`, `deprecated_version`,
+  `deprecation_warning`, `served_versions`, `example_instance_count` (best-effort
+  count of CR instances using that version — `null` if it couldn't be determined,
+  not necessarily zero; collector soft-degrades per D9).
+- **Probable cause**: the CRD still serves a version marked deprecated.
+- **Remediation**: migrate clients/manifests to a newer served version, then stop
+  serving the deprecated one.
+- **Scenario**: `scenarios/api.deprecated/` — `manifest.yaml` creates a CRD we define
+  ourselves (`kdiagwidgets.kdiag.io`) with two served versions, the older
+  (`v1alpha1`) marked `deprecated: true`. `apply.sh` then waits for the CRD to reach
+  `condition=Established` and applies one example `KdiagWidget` CR instance using the
+  deprecated version — split out of the manifest because a CRD and a CR of its own
+  kind applied in the same `kubectl apply -f` call aren't guaranteed to be ready
+  together (verified live: applying both at once failed with "no matches for kind").
+  The CRD is cluster-scoped, so `scenarios/api.deprecated/cleanup.sh` deletes it
+  explicitly (also removing the CR instance).
+
+## eks.version
+
+- **Title**: EKS cluster or add-on version issue
+- **Category**: `eks_control_plane`
+- **Detection** (DECISIONS D22) — two independent signals, both read from
+  `AwsSnapshot.cluster` (no k8s-side data needed):
+  1. **Cluster version vs. a static EOL/near-EOL table**
+     (`EKS_STANDARD_SUPPORT_END` in `eks_version.py` — a documented assumption,
+     *not* canonical AWS data: modelled on AWS's real ~14-month standard-support
+     window per minor version, with illustrative dates). Past the documented end
+     date => `high` ("past standard support"); within 90 days of it => `medium`
+     ("approaching end of standard support"); a minor version not in the table is
+     skipped (no finding), by design — the table isn't exhaustive.
+  2. **Add-on version vs. a static per-minor-version compatibility table**
+     (`ADDON_MIN_COMPATIBLE_VERSION` — also a documented assumption, not an
+     authoritative AWS compatibility matrix). Per DECISIONS D18, add-on versions
+     are read from `AwsSnapshot.cluster.tags`
+     (`kdiag.io/addon-<name>-version`), not a real `DescribeAddon` call (moto
+     doesn't implement the addon API). An add-on older than the documented
+     minimum for the cluster's minor version => `high`.
+  - One Finding per issue (not rolled up): the cluster-version signal and each
+    incompatible add-on get their own Finding/resource.
+- **Evidence**:
+  - Cluster-version finding: `cluster_version`, `standard_support_end`,
+    `days_remaining`, `past_standard_support`
+  - Add-on finding: `addon`, `addon_version`, `min_compatible_version`,
+    `cluster_version`
+- **Probable cause**: the cluster/add-on hasn't been upgraded in line with AWS's
+  (or this mock environment's documented, illustrative) support/compatibility
+  windows.
+- **Remediation**: plan an EKS version upgrade (`eksctl upgrade cluster` /
+  `UpdateClusterVersion`); upgrade the named add-on to at least the documented
+  minimum version.
+- **Scenario**: `scenarios/eks.version/` — expectation-only (no `manifest.yaml`/
+  `apply.sh`): the mock environment's EKS cluster `demo` is seeded at version
+  `1.27` (deliberately past this check's EOL table) with `vpc-cni` tagged at an
+  outdated version — both already true from the permanent baseline, no live setup
+  needed.
+
+## eks.cni.ip_exhaustion
+
+- **Title**: VPC CNI IP address exhaustion risk
+- **Category**: `eks_networking`
+- **Severity**: `high`
+- **Detection** — two independent trigger conditions, either sufficient on its own:
+  1. **Subnet free-IP exhaustion**: a subnet's `AvailableIpAddressCount`
+     (`AwsSnapshot.subnets`) below `settings.subnet_low_ip_threshold` (default
+     `20`, `KDIAG_SUBNET_LOW_IP_THRESHOLD`). Live-tested against the baseline's
+     deliberately near-exhausted `kdiag-subnet-c` (/28, `AvailableIpAddressCount`
+     starts at 11).
+  2. **Pods-per-node exceeding the instance type's max-pods**: pods currently
+     scheduled on a node (any non-terminal phase) vs. a static
+     `MAX_PODS_BY_INSTANCE_TYPE` table keyed by the node's
+     `node.kubernetes.io/instance-type` label (documented assumption — modelled
+     on AWS's published `eni-max-pods.txt` figures, not guaranteed exact for
+     every type, DECISIONS D22). Unit-fixture-tested only — scheduling 29+ real
+     pods onto the VM's single shared k3s node to trigger this live would risk
+     resource exhaustion on a host every other scenario also depends on.
+- **Evidence**:
+  - Subnet finding: `available_ip_address_count`, `threshold`,
+    `availability_zone`, `cidr_block`
+  - Node finding: `instance_type`, `pod_count`, `max_pods`
+- **Probable cause**: the subnet is running out of free IPs for new
+  pods/nodes, or a node's pod density has outgrown its ENI/IP capacity for its
+  instance type.
+- **Remediation**: add a larger/additional subnet or free unused ENIs/IPs; for
+  per-node exhaustion, scale out, use a larger instance type, or enable VPC CNI
+  prefix delegation.
+- **Scenario**: `scenarios/eks.cni.ip_exhaustion/` — expectation-only for the
+  subnet signal (already true from the permanent baseline, `kdiag-subnet-c`);
+  resource `name` is intentionally omitted in `expected.json` (wildcard — see
+  `tests/e2e/check_scenarios.py`'s generalized `_matches`) since moto generates
+  the subnet's actual `subnet_id` non-deterministically. The max-pods signal has
+  no live scenario (`tests/unit/test_eks_cni_ip_exhaustion.py` only).
+
+## eks.auth
+
+- **Title**: aws-auth ConfigMap misconfigured
+- **Category**: `eks_auth`
+- **Severity**: `critical`
+- **Detection**:
+  - `kube-system/aws-auth` missing entirely => finding.
+  - Its `data.mapRoles` fails to parse as YAML, or parses to something other
+    than a list => finding ("malformed").
+  - It parses fine but is missing a `rolearn` entry for any of the EKS
+    cluster's currently `ACTIVE` managed nodegroups' IAM role ARNs
+    (cross-checked against `AwsSnapshot.nodegroups`) => finding ("missing node
+    role mapping"). A non-ACTIVE nodegroup is excluded from this cross-check —
+    that's `eks.nodegroup`'s concern, not this check's.
+  - One Finding per scan referencing the ConfigMap itself (not one per missing
+    role) — all missing-role ARNs are listed in `evidence.missing_role_arns`.
+  - EKS access entries (AWS's newer alternative to aws-auth) are not modelled by
+    moto and out of scope here (PLAN.md §5 notes this as a future extension
+    point).
+- **Evidence**: `missing_role_arns`, `mapped_role_arns`, `required_role_arns` (or
+  `raw_map_roles`/`parse_error` for the malformed-YAML path).
+- **Probable cause**: a nodegroup's node role was never mapped (or the whole
+  ConfigMap was replaced/corrupted), so its nodes cannot join the cluster.
+- **Remediation**: restore `mapRoles` to include an entry for every managed
+  nodegroup's IAM role (`rolearn`, `username: system:node:{{EC2PrivateDNSName}}`,
+  `groups: [system:bootstrappers, system:nodes]`).
+- **Scenario**: `scenarios/eks.auth/` — **mutates real shared cluster state**,
+  same pattern as `dns.coredns`: `apply.sh` captures the real aws-auth
+  ConfigMap's `mapRoles` to a file, then patches it to `"[]"`; `cleanup.sh`
+  rebuilds the ConfigMap from the captured file via `kubectl create
+  --from-file ... --dry-run=client -o yaml | kubectl apply -f -` (never a JSON
+  merge-patch string, so the restored multi-line YAML content never needs
+  escaping), falling back to the known-good baseline content if the capture
+  file is missing.
+
+## eks.irsa
+
+- **Title**: IRSA ServiceAccount references a missing IAM role
+- **Category**: `eks_auth`
+- **Severity**: `high`
+- **Detection**: a ServiceAccount annotated `eks.amazonaws.com/role-arn`
+  (`kdiag.collectors.k8s_snapshot.IRSA_ROLE_ARN_ANNOTATION`) whose IAM role lookup
+  result in `AwsSnapshot.iam_roles` says `exists: false`. If the ARN was never
+  looked up at all (missing from `iam_roles`), this soft-degrades to "no finding"
+  rather than guessing. Trust-policy inspection is out of scope — a missing role
+  is the primary signal per SPEC.
+- **Evidence**: `role_arn`.
+- **Probable cause**: the annotated IAM role doesn't exist, so pods using this
+  ServiceAccount can't assume an AWS identity.
+- **Remediation**: create the missing IAM role (with a trust policy for this
+  cluster's OIDC provider), or fix the annotation.
+- **Scenario**: `scenarios/eks.irsa/` — expectation-only: the mock environment's
+  `default/bad-irsa-sa` ServiceAccount is permanently seeded annotated with a
+  role ARN (`kdiag-demo-missing-role`) that is deliberately never created —
+  already true from the baseline. `default/good-irsa-sa` (role exists) is the
+  live negative case, asserted by the unit tests rather than
+  `check_scenarios.py` (which only asserts expected *positive* findings).
+
+## eks.nodegroup
+
+- **Title**: Managed nodegroup health issue
+- **Category**: `eks_control_plane`
+- **Severity**: `medium`
+- **Detection** — two independent trigger conditions:
+  1. **Nodegroup status != ACTIVE** (`AwsSnapshot.nodegroups[].status`).
+     Unit-fixture-tested only — both of the mock environment's nodegroups are
+     ACTIVE at baseline and moto doesn't offer a supported way to force a
+     different status.
+  2. **Node label inconsistent with nodegroup**: a node's
+     `eks.amazonaws.com/nodegroup` label value doesn't match the `name` of any
+     nodegroup EKS actually reports (`AwsSnapshot.nodegroups`). Live-tested.
+- **Evidence**:
+  - Nodegroup-status finding: `status`, `role_arn`
+  - Node-label finding: `node_nodegroup_label`, `known_nodegroup_names`
+- **Probable cause**: a stuck nodegroup update/scaling failure, or a node that
+  joined without a matching real managed nodegroup (stale label, or
+  self-managed node mislabelled as EKS-managed).
+- **Remediation**: for a non-ACTIVE nodegroup, check its recent activity in the
+  EKS console/`describe-nodegroup`; for a label mismatch, investigate how the
+  node joined and correct or remove it.
+- **Scenario**: `scenarios/eks.nodegroup/` — relabels the k3s node's
+  `eks.amazonaws.com/nodegroup` to `ng-ghost-nonexistent` (`apply.sh`, node name
+  discovered dynamically via `kubectl get nodes -o jsonpath=...`, never
+  hardcoded); `cleanup.sh` restores the captured original value
+  (`ng-standard-1`). `expected.json`'s resource `name` is intentionally omitted
+  (wildcard) since the node's hostname isn't known ahead of time.
+
+## eks.ebs_csi
+
+- **Title**: EBS CSI driver missing for in-use StorageClass
+- **Category**: `eks_addons`
+- **Severity**: `high`
+- **Detection**: a PVC using a StorageClass whose provisioner is
+  `ebs.csi.aws.com` (gp2/gp3-style) while no EBS-CSI-driver-ish Deployment or Pod
+  exists anywhere in the cluster. Controller-presence heuristic (DECISIONS D22):
+  a case-insensitive `"ebs-csi"` substring match against either a workload's
+  name or a pod's name — not an exact `ebs-csi-controller` equality, so the
+  driver's real Helm-chart naming variations aren't missed. A `Bound` PVC is
+  never flagged (if it's already bound, nothing is actually broken).
+- **Evidence**: `storage_class`, `provisioner`, `phase`,
+  `ebs_csi_controller_present` (always `false` when this fires).
+- **Probable cause**: the AWS EBS CSI driver add-on was never installed, so no
+  controller exists to provision the PVC's volume.
+- **Remediation**: install the AWS EBS CSI driver add-on (`eksctl create addon
+  --name aws-ebs-csi-driver` or its Helm chart) and ensure its controller
+  Deployment is Running.
+- **Overlap with `pvc.unbound`** (DECISIONS D15): `pvc.unbound` already skips
+  any PVC whose StorageClass provisioner is `ebs.csi.aws.com`, specifically so
+  this check owns that case exclusively.
+- **Negative case** (DECISIONS D14): unit-fixture-only, not exercised live — the
+  VM genuinely has no EBS CSI driver deployed anywhere (permanent fixture
+  state), so there's nothing to stand up as a live "present and healthy"
+  controller without faking one that provisions nothing anyway.
+- **Scenario**: `scenarios/eks.ebs_csi/` — a PVC requesting the real `gp2`
+  StorageClass plus a Pod that mounts it (required: `gp2`/`gp3` are
+  `WaitForFirstConsumer`, so the PVC won't even attempt binding without a
+  consumer pod scheduled), in namespace `kdiag-scenario-eks-ebs-csi`.
+
+## eks.lb_controller
+
+- **Title**: LoadBalancer Service never provisioned an external address
+- **Category**: `eks_addons`
+- **Severity**: `medium`
+- **Detection**: a `type: LoadBalancer` Service with
+  `status.loadBalancer.ingress` empty for at least `settings.lb_grace_period_s`
+  (default `60`s, `KDIAG_LB_GRACE_PERIOD_S` — shorter than `pvc.unbound`'s 120s
+  default, chosen to keep the live e2e scenario converging quickly) since the
+  Service was created. `evidence.controller_present` records whether an
+  `aws-load-balancer-controller`-ish Deployment exists (same name-substring
+  heuristic style as `eks.ebs_csi`) for diagnostic context, but does **not**
+  gate whether the finding fires: in this mock environment (k3s ServiceLB
+  disabled, DECISIONS D6; no real cloud-provider integration, D7) a
+  `type: LoadBalancer` Service never gets an external IP from anything,
+  controller or not, so gating on controller-absence would under-detect the
+  same real-AWS symptom one layer further from the controller's own error
+  state. Ingress resources are out of scope (not yet collected by
+  `k8s_collector.py`) — Service type LoadBalancer is the primary, live-tested
+  signal.
+- **Evidence**: `controller_present`, `age_seconds`, `grace_period_seconds`.
+- **Probable cause**: no `aws-load-balancer-controller` is deployed to
+  provision a load balancer, or one is deployed but erroring (check its logs).
+- **Remediation**: install/fix the AWS Load Balancer Controller add-on and
+  check `kubectl describe svc` events plus the controller's logs for
+  provisioning errors (IAM permissions, subnet tags, quota).
+- **Negative case** (DECISIONS D14): unit-fixture-only, same reasoning as
+  `eks.ebs_csi`.
+- **Scenario**: `scenarios/eks.lb_controller/` — a `type: LoadBalancer` Service
+  with no backing pods (not needed — it will never get an external address
+  regardless), in namespace `kdiag-scenario-eks-lb-controller`.
+
+## `_clean_baseline` (false-positive guard, not a check)
+
+`scenarios/_clean_baseline/` is the SPEC Phase 3 gate's "asserts no critical
+findings on a clean baseline namespace": a 2-replica Deployment with proper
+cpu/memory requests+limits and a passing liveness+readiness probe (nginx serving
+`/`), a ClusterIP Service whose selector matches it (real ready endpoints), and a
+PVC on the cluster's default `local-path` StorageClass (`WaitForFirstConsumer`)
+consumed by a Pod in the same manifest (so it actually binds — proving `pvc.unbound`
+doesn't false-positive on a normal WaitForFirstConsumer setup). Its `expected.json`
+has no `check_id`; instead `{"clean_baseline": true, "namespace": "..."}`, asserted
+by `tests/e2e/check_scenarios.py` as "no `critical`/`high` finding references a
+resource in this namespace," not matched against a specific finding.

@@ -1,0 +1,39 @@
+{
+  "k8s_version": "v1.27.0",
+  "collected_at": "2026-01-01T00:00:00Z",
+  "nodes": [],
+  "pods": [],
+  "services": [],
+  "endpoints": [],
+  "pvcs": [
+    {
+      "name": "ebs-pvc-demo",
+      "namespace": "kdiag-scenario-eks-ebs-csi",
+      "phase": "Pending",
+      "storage_class": "gp2",
+      "creation_timestamp": "2026-01-01T00:00:00Z"
+    }
+  ],
+  "storage_classes": [
+    {
+      "name": "gp2",
+      "provisioner": "ebs.csi.aws.com",
+      "volume_binding_mode": "WaitForFirstConsumer"
+    }
+  ],
+  "configmaps": [],
+  "service_accounts": [],
+  "workloads": [
+    {
+      "kind": "Deployment",
+      "name": "ebs-csi-controller",
+      "namespace": "kube-system",
+      "desired_replicas": 2,
+      "ready_replicas": 2,
+      "available_replicas": 2,
+      "containers": []
+    }
+  ],
+  "events": [],
+  "karpenter_crds_present": false
+}

@@ -1,0 +1,29 @@
+{
+  "k8s_version": "v1.27.0",
+  "collected_at": "2026-01-01T00:00:00Z",
+  "nodes": [],
+  "pods": [],
+  "services": [],
+  "endpoints": [],
+  "pvcs": [
+    {
+      "name": "broken-pvc",
+      "namespace": "default",
+      "phase": "Pending",
+      "storage_class": "kdiag-broken-immediate",
+      "creation_timestamp": "2020-01-01T00:00:00Z"
+    }
+  ],
+  "storage_classes": [
+    {
+      "name": "kdiag-broken-immediate",
+      "provisioner": "example.com/no-such-provisioner",
+      "volume_binding_mode": "Immediate"
+    }
+  ],
+  "configmaps": [],
+  "service_accounts": [],
+  "workloads": [],
+  "events": [],
+  "karpenter_crds_present": false
+}

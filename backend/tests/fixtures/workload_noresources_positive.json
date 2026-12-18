@@ -1,0 +1,27 @@
+{
+  "k8s_version": "v1.27.0",
+  "collected_at": "2026-01-01T00:00:00Z",
+  "nodes": [],
+  "pods": [],
+  "services": [],
+  "endpoints": [],
+  "pvcs": [],
+  "storage_classes": [],
+  "configmaps": [],
+  "service_accounts": [],
+  "workloads": [
+    {
+      "kind": "Deployment",
+      "name": "no-resources-deploy",
+      "namespace": "default",
+      "desired_replicas": 5,
+      "ready_replicas": 5,
+      "available_replicas": 5,
+      "containers": [
+        {"name": "main", "has_requests": false, "has_limits": false}
+      ]
+    }
+  ],
+  "events": [],
+  "karpenter_crds_present": false
+}

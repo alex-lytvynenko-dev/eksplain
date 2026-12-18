@@ -1,0 +1,7 @@
+{
+  "check_id": "eks.cni.ip_exhaustion",
+  "resource": {
+    "kind": "Subnet"
+  },
+  "min_severity": "high"
+}

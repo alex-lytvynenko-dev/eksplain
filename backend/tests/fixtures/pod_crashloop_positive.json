@@ -1,0 +1,46 @@
+{
+  "k8s_version": "v1.27.0",
+  "collected_at": "2026-01-01T00:00:00Z",
+  "nodes": [],
+  "pods": [
+    {
+      "name": "flaky-app-abc123",
+      "namespace": "default",
+      "uid": "pod-uid-1",
+      "phase": "Running",
+      "node_name": "node-1",
+      "labels": {"app": "flaky-app"},
+      "owner_kind": "ReplicaSet",
+      "owner_name": "flaky-app-abc",
+      "containers": [
+        {
+          "name": "main",
+          "ready": false,
+          "restart_count": 7,
+          "image": "busybox:1.36",
+          "state": {
+            "waiting_reason": "CrashLoopBackOff",
+            "waiting_message": "back-off 5m0s restarting failed container"
+          },
+          "last_state": {
+            "terminated_reason": "Error",
+            "terminated_exit_code": 1,
+            "terminated_message": null
+          },
+          "log_excerpt": "panic: boom\nexit status 1"
+        }
+      ],
+      "start_time": "2026-01-01T00:00:00Z",
+      "creation_timestamp": "2026-01-01T00:00:00Z"
+    }
+  ],
+  "services": [],
+  "endpoints": [],
+  "pvcs": [],
+  "storage_classes": [],
+  "configmaps": [],
+  "service_accounts": [],
+  "workloads": [],
+  "events": [],
+  "karpenter_crds_present": false
+}

@@ -1,0 +1,25 @@
+{
+  "k8s_version": "v1.27.0",
+  "collected_at": "2026-01-01T00:00:00Z",
+  "nodes": [],
+  "pods": [],
+  "services": [
+    {
+      "name": "lb-demo",
+      "namespace": "kdiag-scenario-eks-lb-controller",
+      "type": "LoadBalancer",
+      "selector": {"app": "lb-demo-nonexistent"},
+      "cluster_ip": "10.43.0.100",
+      "creation_timestamp": "2020-01-01T00:00:00Z",
+      "load_balancer_ingress_count": 0
+    }
+  ],
+  "endpoints": [],
+  "pvcs": [],
+  "storage_classes": [],
+  "configmaps": [],
+  "service_accounts": [],
+  "workloads": [],
+  "events": [],
+  "karpenter_crds_present": false
+}
