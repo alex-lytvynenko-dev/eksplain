@@ -84,6 +84,7 @@ async def test_aws_unreachable_finding_emitted_when_aws_endpoint_configured_but_
     from eksplain.config import settings
 
     monkeypatch.setattr(settings, "aws_endpoint_url", "http://example.invalid:5005")
+    monkeypatch.setattr(settings, "aws_enabled", None)
     monkeypatch.setattr(runner_module, "collect_cluster_snapshot", _fake_cluster_snapshot)
     monkeypatch.setattr(runner_module, "collect_aws_snapshot", lambda *args, **kwargs: None)
     monkeypatch.setattr(runner_module, "CHECKS", [])
@@ -104,6 +105,49 @@ async def test_aws_unreachable_finding_not_emitted_when_aws_never_configured(
     from eksplain.config import settings
 
     monkeypatch.setattr(settings, "aws_endpoint_url", None)
+    monkeypatch.setattr(settings, "aws_enabled", None)
+    monkeypatch.setattr(runner_module, "collect_cluster_snapshot", _fake_cluster_snapshot)
+    monkeypatch.setattr(runner_module, "collect_aws_snapshot", lambda *args, **kwargs: None)
+    monkeypatch.setattr(runner_module, "CHECKS", [])
+
+    store = ScanStore()
+    status = await store.run_scan()
+
+    assert status.findings_count == 0
+
+
+async def test_aws_unreachable_finding_emitted_for_real_aws_without_endpoint(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Real AWS: EKSPLAIN_AWS_ENABLED=true with no endpoint URL is still an attempted
+    collection, so a failure must surface as eks.aws_unreachable."""
+    from eksplain.config import settings
+
+    monkeypatch.setattr(settings, "aws_endpoint_url", None)
+    monkeypatch.setattr(settings, "aws_enabled", True)
+    monkeypatch.setattr(settings, "eks_cluster_name", "prod-cluster")
+    monkeypatch.setattr(runner_module, "collect_cluster_snapshot", _fake_cluster_snapshot)
+    monkeypatch.setattr(runner_module, "collect_aws_snapshot", lambda *args, **kwargs: None)
+    monkeypatch.setattr(runner_module, "CHECKS", [])
+
+    store = ScanStore()
+    await store.run_scan()
+
+    assert len(store.findings) == 1
+    finding = store.findings[0]
+    assert finding.check_id == "eks.aws_unreachable"
+    assert finding.evidence["aws_endpoint_url"] is None
+    assert finding.evidence["eks_cluster_name"] == "prod-cluster"
+
+
+async def test_aws_unreachable_finding_not_emitted_when_aws_explicitly_disabled(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """EKSPLAIN_AWS_ENABLED=false wins over a configured endpoint URL."""
+    from eksplain.config import settings
+
+    monkeypatch.setattr(settings, "aws_endpoint_url", "http://example.invalid:5005")
+    monkeypatch.setattr(settings, "aws_enabled", False)
     monkeypatch.setattr(runner_module, "collect_cluster_snapshot", _fake_cluster_snapshot)
     monkeypatch.setattr(runner_module, "collect_aws_snapshot", lambda *args, **kwargs: None)
     monkeypatch.setattr(runner_module, "CHECKS", [])

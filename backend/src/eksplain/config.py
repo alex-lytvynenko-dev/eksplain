@@ -12,8 +12,18 @@ class Settings(BaseSettings):
     scan_interval_seconds: int = 60
 
     # AWS / moto
+    # EKSPLAIN_AWS_ENABLED: whether to collect AWS/EKS data at all. Unset (None)
+    # keeps the original behaviour: collect only when an endpoint URL is set (the
+    # moto lab). `true` collects against boto3's default per-service AWS endpoints
+    # when no endpoint URL is set (real AWS). `false` turns AWS collection off.
+    aws_enabled: bool | None = None
+    # EKSPLAIN_AWS_ENDPOINT_URL: one endpoint for every AWS client (a moto server).
+    # Leave unset (or empty) for real AWS, where each service has its own host.
     aws_endpoint_url: str | None = None
     aws_region: str = "us-east-1"
+    # EKSPLAIN_EKS_CLUSTER_NAME: the EKS cluster the AWS collector describes. The
+    # default matches the cluster the moto lab seeds (deploy/moto_seed.py).
+    eks_cluster_name: str = "demo"
 
     # CORS (dev mode: Vite on the Mac talking to the backend dev server)
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
@@ -54,6 +64,21 @@ class Settings(BaseSettings):
     # build present), `main.py` skips mounting it entirely rather than failing.
     # EKSPLAIN_FRONTEND_DIST_PATH.
     frontend_dist_path: str = "frontend-dist"
+
+    @property
+    def aws_endpoint(self) -> str | None:
+        """The endpoint URL to pass to boto3, or None for AWS's default endpoints.
+        An empty string (e.g. a Helm value set to "") counts as unset."""
+        return self.aws_endpoint_url or None
+
+    @property
+    def aws_collection_enabled(self) -> bool:
+        """Whether a scan should attempt AWS/EKS collection. An explicit
+        EKSPLAIN_AWS_ENABLED wins; otherwise collection runs only when an endpoint
+        URL is configured (backward compatible with the moto-only behaviour)."""
+        if self.aws_enabled is not None:
+            return self.aws_enabled
+        return self.aws_endpoint is not None
 
 
 settings = Settings()
