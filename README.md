@@ -47,7 +47,7 @@ uv sync --all-extras
 uv run uvicorn kdiag.main:app --reload --app-dir src --port 8000
 ```
 
-OpenAPI is at `http://localhost:8000/docs`.
+The endpoint reference is in [docs/api.md](docs/api.md). Interactive OpenAPI is at `http://localhost:8000/docs`.
 
 Dashboard, from `frontend/`:
 
