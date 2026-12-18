@@ -31,6 +31,19 @@ class Settings(BaseSettings):
     # D22). KDIAG_LB_GRACE_PERIOD_S.
     lb_grace_period_s: int = 60
 
+    # pod.probes (REVIEW.md R1): how recent a Warning/Unhealthy liveness event must
+    # be -- relative to the newest event timestamp seen anywhere in the same scan's
+    # snapshot, not wall-clock `now()` (keeps the check pure/fixture-stable) -- to
+    # still count as evidence of an ongoing probe failure. Older events are treated
+    # as stale and ignored. KDIAG_PROBE_EVENT_RECENCY_S.
+    probe_event_recency_s: int = 900
+
+    # /api/health (REVIEW.md R8): number of consecutive failed k8s collection
+    # attempts before GET /api/health starts returning 503 (so the Helm chart's
+    # readiness/liveness probes can actually detect and act on it), rather than
+    # flapping to unhealthy on a single transient scan failure. KDIAG_K8S_UNREACHABLE_THRESHOLD.
+    k8s_unreachable_threshold: int = 2
+
     # App metadata
     version: str = "0.1.0"
 

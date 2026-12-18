@@ -29,10 +29,19 @@ spec:
           env:
             - name: KDIAG_AWS_ENDPOINT_URL
               value: {{ .Values.aws.endpointUrl | quote }}
+            # REVIEW.md R15: sourced from a Secret (secretKeyRef), never a plaintext
+            # `value:` -- see templates/secret.yaml for the mock-mode default, or
+            # set `aws.existingSecret` to point at a pre-existing Secret instead.
             - name: AWS_ACCESS_KEY_ID
-              value: {{ .Values.aws.accessKeyId | quote }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.aws.existingSecret | default (printf "%s-aws-credentials" .Values.serviceAccount.name) }}
+                  key: access-key-id
             - name: AWS_SECRET_ACCESS_KEY
-              value: {{ .Values.aws.secretAccessKey | quote }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.aws.existingSecret | default (printf "%s-aws-credentials" .Values.serviceAccount.name) }}
+                  key: secret-access-key
             - name: AWS_DEFAULT_REGION
               value: {{ .Values.aws.region | quote }}
             - name: KDIAG_AWS_REGION

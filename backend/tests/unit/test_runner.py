@@ -75,6 +75,45 @@ async def test_scan_completes_and_isolates_a_failing_check(
     assert store.aws_reachable is False
 
 
+async def test_aws_unreachable_finding_emitted_when_aws_endpoint_configured_but_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """REVIEW.md R9: if AWS was actually configured/attempted this scan and
+    collection came back None, emit the info-severity eks.aws_unreachable finding
+    instead of silently producing zero EKS findings."""
+    from kdiag.config import settings
+
+    monkeypatch.setattr(settings, "aws_endpoint_url", "http://example.invalid:5005")
+    monkeypatch.setattr(runner_module, "collect_cluster_snapshot", _fake_cluster_snapshot)
+    monkeypatch.setattr(runner_module, "collect_aws_snapshot", lambda *args, **kwargs: None)
+    monkeypatch.setattr(runner_module, "CHECKS", [])
+
+    store = ScanStore()
+    status = await store.run_scan()
+
+    assert status.findings_count == 1
+    assert store.findings[0].check_id == "eks.aws_unreachable"
+    assert store.findings[0].severity == Severity.INFO
+
+
+async def test_aws_unreachable_finding_not_emitted_when_aws_never_configured(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A k8s-only deployment (no KDIAG_AWS_ENDPOINT_URL at all) must not get a
+    finding every single scan forever -- that's a deliberate choice, not a failure."""
+    from kdiag.config import settings
+
+    monkeypatch.setattr(settings, "aws_endpoint_url", None)
+    monkeypatch.setattr(runner_module, "collect_cluster_snapshot", _fake_cluster_snapshot)
+    monkeypatch.setattr(runner_module, "collect_aws_snapshot", lambda *args, **kwargs: None)
+    monkeypatch.setattr(runner_module, "CHECKS", [])
+
+    store = ScanStore()
+    status = await store.run_scan()
+
+    assert status.findings_count == 0
+
+
 async def test_overlapping_trigger_returns_in_flight_status(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -188,7 +188,24 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
 - **Severity**: `medium`
 - **Detection**: container `restart_count >= 2` AND at least one `Warning`/
   `Unhealthy` event for that pod whose message mentions a liveness probe failure
-  (substring `"liveness probe failed"`, case-insensitive).
+  (substring `"liveness probe failed"`, case-insensitive) AND that event is
+  "recent" (see below).
+- **Event recency window (REVIEW.md R1)**: Kubernetes Events have a cluster-wide
+  TTL (~1h by default) and `restart_count` never decreases, so without a recency
+  bound a single transient probe blip would keep firing this check for up to ~1h
+  after the problem self-healed — a false positive that persists long after the
+  real condition has cleared, worse than a one-off miss since it looks like an
+  ongoing problem on the dashboard. Rather than depending on wall-clock
+  `datetime.now()` (which would make this check impure and break fixed-timestamp
+  test fixtures as real time passes), "recent" is judged relative to the **newest
+  `last_timestamp` seen anywhere else in the same scan's event list** — a
+  reference point intrinsic to the snapshot itself, not the wall clock. A
+  liveness/Unhealthy event within `settings.probe_event_recency_s` (default
+  `900`s / 15 min, `KDIAG_PROBE_EVENT_RECENCY_S`) of that reference still counts;
+  older events are treated as stale and ignored. If nothing in the snapshot has a
+  timestamp at all, there is nothing to judge staleness against, so this
+  soft-degrades to the pre-R1 (unbounded) behaviour rather than assuming every
+  event is stale.
 - **Threshold choice — why `restartCount >= 2`, not PLAN.md's "default 5"**:
   kubelet's restart backoff is exponential (10s/20s/40s/80s/160s/300s-max)
   *regardless of why* the container restarted, and Phase 2's `pod.crashloop`
@@ -282,6 +299,11 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   per pod replica.
 - **Evidence**: `containers_missing_resources` (list of container names),
   `container_count`.
+- **Out of scope (REVIEW.md R4)**: a container with *one* of requests/limits set
+  but not the other (e.g. a request with no memory limit — a real,
+  noisy-neighbor/overcommit risk on EKS) produces no finding anywhere in the
+  19-check set; only the both-unset case is flagged, by design, to avoid noise on
+  partially-configured containers.
 - **Probable cause**: unpredictable scheduling/QoS behaviour from unset
   requests/limits.
 - **Remediation**: add `resources.requests`/`resources.limits` sized from observed
@@ -317,6 +339,20 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   `deprecation_warning`, `served_versions`, `example_instance_count` (best-effort
   count of CR instances using that version — `null` if it couldn't be determined,
   not necessarily zero; collector soft-degrades per D9).
+- **Known limitation — `example_instance_count` (REVIEW.md R7)**: populating this
+  field requires a `list_cluster_custom_object` call against the CRD's own
+  `apiGroups: [<crd's group>]` — RBAC this chart cannot grant ahead of time for an
+  arbitrary, cluster-specific CRD group in a generic Helm chart (`clusterrole.yaml`
+  only grants rights on the CRD *definitions* themselves, via
+  `apiextensions.k8s.io/customresourcedefinitions`, not the custom resources those
+  definitions describe). In practice this means `example_instance_count` is `null`
+  on essentially every real/in-cluster deployment with any RBAC-governed CRD
+  (Karpenter, cert-manager, most ingress controllers, etc.) — including this
+  project's own mock environment's `api.deprecated` scenario, once run in-cluster
+  rather than against an admin kubeconfig. It is a best-effort, frequently-`null`
+  diagnostic hint, never a value the check's own firing logic depends on. Kept
+  (rather than dropped) since it costs nothing extra when it does resolve and
+  degrades safely (never crashes a scan, per D9) when it doesn't.
 - **Probable cause**: the CRD still serves a version marked deprecated.
 - **Remediation**: migrate clients/manifests to a newer served version, then stop
   serving the deprecated one.
@@ -424,6 +460,10 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   - EKS access entries (AWS's newer alternative to aws-auth) are not modelled by
     moto and out of scope here (PLAN.md §5 notes this as a future extension
     point).
+  - **Out of scope (REVIEW.md R3)**: only `mapRoles` (nodegroup role mappings) is
+    validated — `mapUsers` (human IAM-user access) is never inspected, so a
+    corrupted/emptied `mapUsers` entry produces no finding at all. Deliberate,
+    matching SPEC's "missing node role" scope, not an oversight.
 - **Evidence**: `missing_role_arns`, `mapped_role_arns`, `required_role_arns` (or
   `raw_map_roles`/`parse_error` for the malformed-YAML path).
 - **Probable cause**: a nodegroup's node role was never mapped (or the whole
@@ -554,6 +594,46 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
 - **Scenario**: `scenarios/eks.lb_controller/` — a `type: LoadBalancer` Service
   with no backing pods (not needed — it will never get an external address
   regardless), in namespace `kdiag-scenario-eks-lb-controller`.
+
+## eks.aws_unreachable
+
+- **Title**: AWS/EKS data unreachable this scan
+- **Category**: `eks_control_plane`
+- **Severity**: `info` (never deducts from the health score, DECISIONS D13)
+- **Not one of the 19 registered checks** — emitted directly by `runner.py::_execute`
+  rather than a `checks/*.py` module, since it's a signal about *collection*
+  failing, not something derivable from a `Snapshot` that was already successfully
+  built (PLAN.md §3, REVIEW.md R9).
+- **Detection/trigger condition**: `settings.aws_endpoint_url` is configured
+  (non-empty — i.e. AWS collection was actually attempted this scan) AND
+  `collect_aws_snapshot()` returned `None` (endpoint unreachable, a boto3 call
+  raised, or any other soft-degraded AWS failure — see `aws_collector.py`'s own
+  broad `except` clauses). Deliberately **not** emitted when
+  `settings.aws_endpoint_url` was never set at all — that is a legitimate,
+  deliberate k8s-only deployment choice, not a failure, and firing this on every
+  single scan forever in that case would just be noise.
+- **Why this exists**: before this was implemented, an unreachable AWS/moto
+  endpoint caused all 7 `eks.*` checks to silently return zero findings each
+  (`if snapshot.aws is None: return []`) — indistinguishable from the dashboard's
+  point of view from "this cluster genuinely has no EKS issues." This finding
+  makes that failure mode visible in the normal findings table/API with no
+  frontend changes required.
+- **Evidence**: `aws_endpoint_url` (the configured endpoint that failed).
+- **Probable cause**: the configured AWS/moto endpoint is unreachable, or
+  credentials/permissions are invalid.
+- **Remediation**: confirm the endpoint is reachable from inside the cluster and
+  that credentials are valid; this finding clears automatically on the next scan
+  once AWS collection succeeds again.
+- **Frontend**: `Overview.tsx` also renders a standalone amber notice banner when
+  `GET /api/health`'s `k8s_reachable` or `aws_reachable` is `false`, independent of
+  this finding — relying solely on a findings-table entry was judged too easy to
+  miss for the primary "the dashboard itself can't see anything" failure mode
+  (REVIEW.md R9).
+- **No live scenario**: exercised manually by pointing `KDIAG_AWS_ENDPOINT_URL` at
+  an unreachable port (see PROGRESS.md's Phase 6 section for the manual
+  verification note); covered by unit tests in `tests/unit/test_runner.py`
+  (`test_aws_unreachable_finding_emitted_when_aws_endpoint_configured_but_fails` /
+  `..._not_emitted_when_aws_never_configured`).
 
 ## `_clean_baseline` (false-positive guard, not a check)
 

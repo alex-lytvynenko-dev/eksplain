@@ -26,3 +26,15 @@ def test_restart_without_liveness_event_and_low_restart_count_not_flagged() -> N
     findings = check.run(Snapshot(cluster=cluster))
 
     assert findings == []
+
+
+def test_stale_liveness_event_not_flagged() -> None:
+    """REVIEW.md R1: a pod with restart_count >= 2 and an Unhealthy/liveness event
+    that is far older (here, 30 minutes, beyond the default 15-minute window) than
+    the newest event timestamp anywhere else in the snapshot must not be flagged —
+    the probe blip has already self-healed and the stale event shouldn't keep
+    reporting an ongoing problem."""
+    cluster = load_cluster_snapshot("pod_probes_stale")
+    findings = check.run(Snapshot(cluster=cluster))
+
+    assert findings == []

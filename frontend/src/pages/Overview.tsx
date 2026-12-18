@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { getCluster, getFindings } from '../api/client'
+import { getCluster, getFindings, getHealth } from '../api/client'
 import { queryKeys } from '../api/queryKeys'
 import type { Category } from '../api/types'
 import { SEVERITY_ORDER } from '../api/types'
@@ -25,6 +25,7 @@ function countBy<T extends string>(values: T[]): Partial<Record<T, number>> {
 
 export function Overview() {
   const clusterQuery = useQuery({ queryKey: queryKeys.cluster, queryFn: getCluster })
+  const healthQuery = useQuery({ queryKey: queryKeys.health, queryFn: getHealth })
   const findingsQuery = useQuery({
     queryKey: queryKeys.findings(OVERVIEW_FINDINGS_QUERY),
     queryFn: () => getFindings(OVERVIEW_FINDINGS_QUERY),
@@ -37,8 +38,26 @@ export function Overview() {
     (a, b) => (byCategory[b as Category] ?? 0) - (byCategory[a as Category] ?? 0),
   ) as Category[]
 
+  // REVIEW.md R9: surface k8s_reachable/aws_reachable visibly rather than relying
+  // solely on the eks.aws_unreachable finding (easy to miss) or a deceptively
+  // reassuring health score that doesn't reflect "we couldn't see 7 of 19 checks'
+  // worth of state this scan".
+  const health = healthQuery.data
+  const k8sUnreachable = health?.k8s_reachable === false
+  const awsUnreachable = health?.aws_reachable === false
+
   return (
     <div className="flex flex-col gap-6">
+      {(k8sUnreachable || awsUnreachable) && (
+        <div
+          data-testid="degraded-notice"
+          className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200"
+        >
+          {k8sUnreachable
+            ? 'Kubernetes cluster unreachable — findings may be stale and this scan could not complete.'
+            : 'AWS/EKS checks skipped — the configured AWS endpoint was unreachable this scan. Kubernetes-only findings are still up to date.'}
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
         {clusterQuery.isLoading ? (
           <div className="text-slate-500">Loading cluster summary…</div>

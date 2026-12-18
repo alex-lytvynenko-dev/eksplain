@@ -1,0 +1,21 @@
+# Binds the kdiag ServiceAccount (in the release namespace) to the kube-system-scoped
+# aws-auth-reader Role above (REVIEW.md R5). A RoleBinding's subjects can reference a
+# ServiceAccount from a different namespace than the Role/RoleBinding itself, so this
+# correctly grants the cross-namespace, single-object read without widening the
+# cluster-wide ClusterRole.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ .Values.serviceAccount.name }}-aws-auth-reader
+  namespace: kube-system
+  labels:
+    app.kubernetes.io/name: kdiag
+    app.kubernetes.io/instance: {{ .Release.Name }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ .Values.serviceAccount.name }}-aws-auth-reader
+subjects:
+  - kind: ServiceAccount
+    name: {{ .Values.serviceAccount.name }}
+    namespace: {{ .Release.Namespace }}

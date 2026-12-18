@@ -51,6 +51,30 @@ def test_health_endpoint(client: TestClient) -> None:
     assert "aws_reachable" in body
 
 
+def test_health_endpoint_returns_503_after_consecutive_k8s_failures(client: TestClient) -> None:
+    """REVIEW.md R8: /api/health must fail readiness/liveness once k8s has been
+    unreachable for 2+ consecutive scan attempts, not just report it in the body."""
+    from kdiag.runner import store
+
+    # A single failure must not trip it (avoid flapping on one transient hiccup).
+    store.k8s_consecutive_failures = 1
+    resp = client.get("/api/health")
+    assert resp.status_code == 200
+    assert resp.json()["status"] == "ok"
+
+    store.k8s_consecutive_failures = 2
+    resp = client.get("/api/health")
+    assert resp.status_code == 503
+    assert resp.json()["status"] == "unreachable"
+
+    # aws_reachable=False alone (k8s fine) must stay a 200 -- partial AWS degrade,
+    # not a liveness failure (PLAN.md §3).
+    store.k8s_consecutive_failures = 0
+    store.aws_reachable = False
+    resp = client.get("/api/health")
+    assert resp.status_code == 200
+
+
 def test_scan_trigger_and_findings_flow(client: TestClient) -> None:
     resp = client.post("/api/scan")
     assert resp.status_code == 202

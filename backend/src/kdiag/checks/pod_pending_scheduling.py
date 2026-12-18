@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from kdiag.checks.base import Snapshot
+from kdiag.checks.base import Snapshot, index_events_by_pod
 from kdiag.checks.pod_pending_resources import _is_insufficient_resources_event
 from kdiag.collectors.k8s_snapshot import EventInfo
 from kdiag.models import Category, Finding, ResourceRef, Severity
@@ -57,12 +57,15 @@ class PodPendingSchedulingCheck:
 
     def run(self, snapshot: Snapshot) -> list[Finding]:
         findings: list[Finding] = []
+        # REVIEW.md R12: index events by (namespace, pod name) once per scan instead
+        # of re-scanning the full event list per candidate pod.
+        events_by_pod = index_events_by_pod(snapshot.cluster.events)
         for pod in snapshot.cluster.pods:
             if pod.phase != "Pending":
                 continue
             failed_scheduling_events = [
                 event
-                for event in snapshot.cluster.events
+                for event in events_by_pod.get((pod.namespace, pod.name), [])
                 if _is_failed_scheduling_event(event, pod.name, pod.namespace)
             ]
             # Events matching the Insufficient cpu/memory pattern belong to the

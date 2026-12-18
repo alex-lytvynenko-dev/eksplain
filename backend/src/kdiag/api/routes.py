@@ -82,9 +82,20 @@ class CheckMeta(BaseModel):
 
 
 @router.get("/health", response_model=HealthResponse)
-async def get_health() -> HealthResponse:
+async def get_health(response: Response) -> HealthResponse:
+    # REVIEW.md R8: fail readiness/liveness (503) once k8s has been unreachable for
+    # `settings.k8s_unreachable_threshold` consecutive scan attempts, instead of
+    # always returning 200 regardless of the body's k8s_reachable/aws_reachable
+    # flags (which the Helm chart's plain httpGet probes never inspect). A single
+    # transient failure doesn't trip this -- avoids flapping the Deployment on a
+    # one-off scan hiccup. AWS being unreachable stays a 200 (partial-degrade, not
+    # a liveness failure, per PLAN.md §3) -- an AWS/moto outage must not restart-loop
+    # a pod that's still correctly serving k8s-only diagnostics.
+    k8s_unreachable = store.k8s_consecutive_failures >= settings.k8s_unreachable_threshold
+    if k8s_unreachable:
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     return HealthResponse(
-        status="ok",
+        status="unreachable" if k8s_unreachable else "ok",
         version=settings.version,
         last_scan_at=store.status.finished_at,
         k8s_reachable=store.k8s_reachable,

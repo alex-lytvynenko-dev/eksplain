@@ -7,6 +7,14 @@
 # first time). `watch` is granted but currently unused by any collector (D8: pure
 # poll-based scan loop) — kept as a harmless read-only over-grant per D9, not
 # because any code path requires it today.
+#
+# REVIEW.md R5: `configmaps` is deliberately NOT in this cluster-wide list.
+# `_fetch_aws_auth` only ever reads one specific object
+# (`kube-system/aws-auth`) — see `templates/role.yaml`/`rolebinding.yaml` for the
+# namespaced, resourceNames-restricted grant that actually backs that call. A
+# cluster-wide get/list/watch on every ConfigMap in every namespace would have been
+# a much broader over-grant than the code's own stated intent, with no RBAC-side
+# guardrail stopping a future bug from reading ConfigMaps it shouldn't.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -24,7 +32,6 @@ rules:
       - events
       - persistentvolumeclaims
       - persistentvolumes
-      - configmaps
       - serviceaccounts
     verbs: ["get", "list", "watch"]
   - apiGroups: [""]

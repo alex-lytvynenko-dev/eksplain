@@ -33,9 +33,46 @@ from kdiag.collectors.aws_snapshot import AwsSnapshot
 from kdiag.collectors.k8s_collector import collect_cluster_snapshot
 from kdiag.collectors.k8s_snapshot import IRSA_ROLE_ARN_ANNOTATION, ClusterSnapshot
 from kdiag.config import settings
-from kdiag.models import Finding
+from kdiag.models import Category, Finding, ResourceRef, Severity
 
 logger = structlog.get_logger(__name__)
+
+AWS_UNREACHABLE_CHECK_ID = "eks.aws_unreachable"
+AWS_UNREACHABLE_DOCS_LINK = "docs/checks.md#eksaws_unreachable"
+
+
+def _build_aws_unreachable_finding() -> Finding:
+    """PLAN.md §3 / REVIEW.md R9: an info-severity Finding emitted (instead of
+    silently emitting zero EKS findings, which is indistinguishable from "no EKS
+    issues") when AWS collection was actually attempted this scan (`KDIAG_AWS_ENDPOINT_URL`
+    is configured) but failed. Deliberately NOT emitted when AWS was never configured
+    at all (`settings.aws_endpoint_url` unset) -- that's a deliberate k8s-only
+    deployment choice, not a failure, and would spam a finding on every single scan
+    forever otherwise."""
+    resource = ResourceRef(kind="AwsSnapshot", name="aws")
+    return Finding(
+        id=Finding.make_id(AWS_UNREACHABLE_CHECK_ID, resource),
+        check_id=AWS_UNREACHABLE_CHECK_ID,
+        title="AWS/EKS data unreachable this scan",
+        severity=Severity.INFO,
+        category=Category.EKS_CONTROL_PLANE,
+        resource=resource,
+        evidence={"aws_endpoint_url": settings.aws_endpoint_url},
+        probable_cause=(
+            "KDIAG_AWS_ENDPOINT_URL is configured, but this scan's AWS/EKS collection "
+            "attempt failed (endpoint unreachable, or a boto3 call errored -- see the "
+            "'aws_snapshot_failed'/'aws_snapshot_failed_unexpected' warning log for the "
+            "underlying exception). All eks.* checks were skipped this scan; k8s-only "
+            "checks still ran normally."
+        ),
+        remediation=(
+            "Confirm the configured AWS/moto endpoint is reachable from inside the "
+            "cluster and that credentials are valid. This finding clears automatically "
+            "on the next scan once AWS collection succeeds again."
+        ),
+        docs_link=AWS_UNREACHABLE_DOCS_LINK,
+        timestamp=datetime.now(UTC),
+    )
 
 
 class ScanState(StrEnum):
@@ -64,6 +101,11 @@ class ScanStore:
         self.status: ScanStatus = ScanStatus()
         self.k8s_reachable: bool = False
         self.aws_reachable: bool = False
+        self.k8s_consecutive_failures: int = 0
+        """REVIEW.md R8: consecutive failed k8s collection attempts, reset to 0 on
+        any success. `GET /api/health` returns 503 once this reaches
+        `settings.k8s_unreachable_threshold`, so a single transient scan failure
+        doesn't flap the Deployment's readiness/liveness probes."""
         self.last_cluster_snapshot: ClusterSnapshot | None = None
         self.last_aws_snapshot: AwsSnapshot | None = None
         self._lock = asyncio.Lock()
@@ -123,9 +165,11 @@ class ScanStore:
         try:
             cluster_snapshot = await run_in_threadpool(collect_cluster_snapshot)
             self.k8s_reachable = True
+            self.k8s_consecutive_failures = 0
             self.last_cluster_snapshot = cluster_snapshot
         except Exception as exc:
             self.k8s_reachable = False
+            self.k8s_consecutive_failures += 1
             error = f"k8s collection failed: {exc}"
             logger.error("k8s_collection_failed", exc_info=True)
 
@@ -150,15 +194,38 @@ class ScanStore:
             logger.warning("aws_collection_failed", exc_info=True)
 
         findings: list[Finding] = []
+
+        # REVIEW.md R9: AWS was configured (an attempt was expected) but this scan's
+        # collection came back empty -- surface that as an info finding rather than
+        # silently emitting zero EKS findings (indistinguishable from "no EKS issues").
+        # Never fires if AWS was never configured at all (settings.aws_endpoint_url
+        # unset) -- that's a deliberate k8s-only deployment, not a failure.
+        if settings.aws_endpoint_url and aws_snapshot is None:
+            findings.append(_build_aws_unreachable_finding())
+
         if cluster_snapshot is not None:
             snapshot = Snapshot(cluster=cluster_snapshot, aws=aws_snapshot)
-            for check in CHECKS:
-                try:
-                    findings.extend(check.run(snapshot))
-                except Exception:
-                    # One bad check must not abort the whole scan or drop the other
-                    # checks' findings for this pass (Phase 2 spec).
-                    logger.error("check_failed", check_id=getattr(check, "id", "?"), exc_info=True)
+
+            def _run_checks() -> list[Finding]:
+                # REVIEW.md R11: checks are pure/non-I/O, but still synchronous
+                # CPU-bound work -- run them off the event loop thread (matching the
+                # pattern already used for the two collector calls above) so a slow
+                # check degrades scan latency without stalling concurrent SSE/HTTP
+                # requests being served on the loop.
+                results: list[Finding] = []
+                for check in CHECKS:
+                    try:
+                        results.extend(check.run(snapshot))
+                    except Exception:
+                        # One bad check must not abort the whole scan or drop the
+                        # other checks' findings for this pass (Phase 2
+                        # spec).
+                        logger.error(
+                            "check_failed", check_id=getattr(check, "id", "?"), exc_info=True
+                        )
+                return results
+
+            findings.extend(await run_in_threadpool(_run_checks))
 
         self.findings = findings
         finished_at = datetime.now(UTC)
