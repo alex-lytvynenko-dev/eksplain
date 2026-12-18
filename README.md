@@ -154,3 +154,9 @@ make scenarios
 ```
 
 `make scenarios-clean` removes the scenario workloads.
+
+## License
+
+Copyright 2026 Oleksiy Lytvynenko.
+
+Licensed under the [Apache License, Version 2.0](LICENSE). See [NOTICE](NOTICE).
