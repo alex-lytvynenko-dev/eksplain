@@ -13,8 +13,8 @@
   "events": [],
   "crds": [
     {
-      "name": "widgets.kdiag.io",
-      "group": "kdiag.io",
+      "name": "widgets.eksplain.io",
+      "group": "eksplain.io",
       "kind": "Widget",
       "plural": "widgets",
       "scope": "Namespaced",
@@ -23,7 +23,7 @@
           "name": "v1alpha1",
           "served": true,
           "deprecated": true,
-          "deprecation_warning": "kdiag.io/v1alpha1 Widget is deprecated; use kdiag.io/v1",
+          "deprecation_warning": "eksplain.io/v1alpha1 Widget is deprecated; use eksplain.io/v1",
           "example_instance_count": 2
         },
         {

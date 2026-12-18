@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # Deployment verification, run from the Mac:
 #   - `make deploy` succeeds (build on VM, import into k3s, helm upgrade --install)
-#   - kdiag pod reaches Ready
+#   - eksplain pod reaches Ready
 #   - dashboard reachable from the Mac at http://<VM_IP>:<NodePort> (root path
 #     serves the SPA's index.html; /api/health responds through the same origin)
 #   - tests/e2e/check_scenarios.py passes against the IN-CLUSTER backend (full
 #     scenario sweep via deploy/scenarios_apply.sh, same as verify-checks, just
-#     pointed at the NodePort URL instead of localhost:8000 via KDIAG_API_BASE_URL,
+#     pointed at the NodePort URL instead of localhost:8000 via EKSPLAIN_API_BASE_URL,
 #     which check_scenarios.py already supports)
 #   - a crashloop/oomkilled finding's evidence.log_excerpt is actually populated
 #     in-cluster (confirms the `pods/log` RBAC grant works under
 #     the real ServiceAccount token, not just on the Mac's admin kubeconfig)
-#   - `kubectl auth can-i --as=system:serviceaccount:kdiag:kdiag delete pods -A`
+#   - `kubectl auth can-i --as=system:serviceaccount:eksplain:eksplain delete pods -A`
 #     returns exactly "no"
 #   - scenarios cleaned up afterward
 #
@@ -20,10 +20,10 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VM_HOST="${1:-server}"
-NAMESPACE="kdiag"
+NAMESPACE="eksplain"
 NODE_PORT="30080"
 
-export KUBECONFIG="${KUBECONFIG:-$HOME/.kube/kdiag-config}"
+export KUBECONFIG="${KUBECONFIG:-$HOME/.kube/eksplain-config}"
 
 echo "[verify-deploy] resolving VM IP"
 VM_IP=$(ssh -G "${VM_HOST}" | awk '/^hostname /{print $2}')
@@ -47,16 +47,16 @@ trap cleanup EXIT
 echo "[verify-deploy] step 1/6: make deploy"
 (cd "${ROOT_DIR}" && make deploy)
 
-echo "[verify-deploy] step 2/6: kdiag pod reaches Ready"
-kubectl -n "${NAMESPACE}" rollout status deployment/kdiag --timeout=180s
+echo "[verify-deploy] step 2/6: eksplain pod reaches Ready"
+kubectl -n "${NAMESPACE}" rollout status deployment/eksplain --timeout=180s
 kubectl -n "${NAMESPACE}" get pods -o wide
-READY_COUNT="$(kubectl -n "${NAMESPACE}" get pods -l app.kubernetes.io/name=kdiag \
+READY_COUNT="$(kubectl -n "${NAMESPACE}" get pods -l app.kubernetes.io/name=eksplain \
   -o jsonpath='{.items[*].status.containerStatuses[0].ready}' | tr ' ' '\n' | grep -c true || true)"
 if [[ "${READY_COUNT}" -lt 1 ]]; then
-  echo "[verify-deploy] FAILED: no kdiag pod reports ready=true" >&2
+  echo "[verify-deploy] FAILED: no eksplain pod reports ready=true" >&2
   exit 1
 fi
-echo "[verify-deploy] kdiag pod Ready confirmed"
+echo "[verify-deploy] eksplain pod Ready confirmed"
 
 echo "[verify-deploy] step 3/6: dashboard reachable from the Mac at ${BASE_URL}"
 ROOT_BODY="$(curl -fsS "${BASE_URL}/")"
@@ -84,7 +84,7 @@ SCENARIOS_APPLIED=1
 
 (
   cd "${ROOT_DIR}/backend"
-  KDIAG_API_BASE_URL="${BASE_URL}" uv run python ../tests/e2e/check_scenarios.py
+  EKSPLAIN_API_BASE_URL="${BASE_URL}" uv run python ../tests/e2e/check_scenarios.py
 )
 echo "[verify-deploy] check_scenarios.py PASSED against the in-cluster deployment"
 

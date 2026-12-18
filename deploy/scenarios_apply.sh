@@ -5,8 +5,8 @@
 # Two scenario shapes:
 #   1. manifest.yaml (+ optional moto_fragment.py) — the default shape.
 #      Each manifest includes its own Namespace object as the first document (named
-#      kdiag-scenario-<check-id-with-dashes>) so `kubectl apply -f` alone is
-#      sufficient on apply, and the generic kdiag-scenario-* namespace-prefix delete
+#      eksplain-scenario-<check-id-with-dashes>) so `kubectl apply -f` alone is
+#      sufficient on apply, and the generic eksplain-scenario-* namespace-prefix delete
 #      alone is sufficient on clean.
 #   2. apply.sh (+ optional cleanup.sh) — for scenarios that mutate shared,
 #      cluster-wide state instead of (or in addition to) creating a namespace (e.g.
@@ -16,7 +16,7 @@
 #      has an apply.sh, it is run for `apply` (instead of/in addition to any
 #      manifest.yaml in the same directory — a scenario may have both). If it has a
 #      cleanup.sh, that is run on `clean`, in addition to the default
-#      kdiag-scenario-* namespace-prefix delete (never instead of it) — namespace
+#      eksplain-scenario-* namespace-prefix delete (never instead of it) — namespace
 #      cleanup is cheap/idempotent to always run, and cleanup.sh only needs to
 #      handle whatever the namespace delete would miss.
 #
@@ -24,7 +24,7 @@
 #   scenarios_apply.sh apply   # kubectl apply every scenarios/*/manifest.yaml,
 #                               # run every scenarios/*/apply.sh,
 #                               # + run every scenarios/*/moto_fragment.py if present
-#   scenarios_apply.sh clean   # delete every kdiag-scenario-* namespace (idempotent)
+#   scenarios_apply.sh clean   # delete every eksplain-scenario-* namespace (idempotent)
 #                               # + run every scenarios/*/cleanup.sh if present
 set -euo pipefail
 
@@ -46,7 +46,7 @@ if [[ "${MODE}" == "clean" ]]; then
   # cleanup.sh scripts run FIRST, before the (potentially slow — see below)
   # namespace sweep. dns.coredns's cleanup.sh restores shared, cluster-wide DNS;
   # it must not sit blocked behind a multi-minute sequential namespace deletion
-  # queue (observed live: 11 kdiag-scenario-* namespaces with --wait=true deletes
+  # queue (observed live: 11 eksplain-scenario-* namespaces with --wait=true deletes
   # processed one at a time took several minutes, which would otherwise leave
   # cluster DNS down for that whole time for no reason — nothing about restoring
   # coredns depends on any scenario namespace being gone first).
@@ -60,12 +60,12 @@ if [[ "${MODE}" == "clean" ]]; then
     bash "${cleanup_script}"
   done
 
-  echo "[scenarios] deleting all kdiag-scenario-* namespaces (idempotent)"
+  echo "[scenarios] deleting all eksplain-scenario-* namespaces (idempotent)"
   # Avoid `mapfile`/`readarray` (bash 4+) — the Mac ships bash 3.2 by default.
   ns_list="$(kubectl get namespaces -o name 2>/dev/null \
-    | sed -n 's#^namespace/\(kdiag-scenario-.*\)$#\1#p' || true)"
+    | sed -n 's#^namespace/\(eksplain-scenario-.*\)$#\1#p' || true)"
   if [[ -z "${ns_list}" ]]; then
-    echo "[scenarios] no kdiag-scenario-* namespaces found, nothing to do"
+    echo "[scenarios] no eksplain-scenario-* namespaces found, nothing to do"
   else
     # Issue every delete in parallel (backgrounded) rather than sequentially
     # waiting on each one in turn — a single slow namespace (e.g. one with a

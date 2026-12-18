@@ -6,26 +6,26 @@
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: kdiag-scenario-api-deprecated
+  name: eksplain-scenario-api-deprecated
 ---
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
-  name: kdiagwidgets.kdiag.io
+  name: eksplainwidgets.eksplain.io
 spec:
-  group: kdiag.io
+  group: eksplain.io
   scope: Namespaced
   names:
-    plural: kdiagwidgets
-    singular: kdiagwidget
-    kind: KdiagWidget
-    listKind: KdiagWidgetList
+    plural: eksplainwidgets
+    singular: eksplainwidget
+    kind: EksplainWidget
+    listKind: EksplainWidgetList
   versions:
     - name: v1alpha1
       served: true
       storage: false
       deprecated: true
-      deprecationWarning: "kdiag.io/v1alpha1 KdiagWidget is deprecated; use kdiag.io/v1"
+      deprecationWarning: "eksplain.io/v1alpha1 EksplainWidget is deprecated; use eksplain.io/v1"
       schema:
         openAPIV3Schema:
           type: object
@@ -38,7 +38,7 @@ spec:
         openAPIV3Schema:
           type: object
           x-kubernetes-preserve-unknown-fields: true
-# The example KdiagWidget CR instance is NOT in this manifest: a CRD applied in the
+# The example EksplainWidget CR instance is NOT in this manifest: a CRD applied in the
 # same `kubectl apply -f` call as a CR of its own kind isn't guaranteed to be
 # Established in time for the CR to validate against it (verified live — failed
 # with "no matches for kind" the first time this was tried against the VM). See

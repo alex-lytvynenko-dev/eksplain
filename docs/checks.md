@@ -1,4 +1,4 @@
-# kdiag check reference
+# eksplain check reference
 
 One section per check: what it detects, the exact detection logic, evidence shape,
 severity, and remediation guidance. Generic Kubernetes checks come first, followed by the EKS-specific ones.
@@ -38,7 +38,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   image/entrypoint. Use `kubectl logs <pod> -c <container> --previous` and
   `kubectl describe pod <pod>`.
 - **Scenario**: `scenarios/pod.crashloop/` — a container whose entrypoint exits 1
-  immediately, in namespace `kdiag-scenario-pod-crashloop`.
+  immediately, in namespace `eksplain-scenario-pod-crashloop`.
 
 ## pod.oomkilled
 
@@ -61,7 +61,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   (`kubectl top pod <pod> --containers`).
 - **Scenario**: `scenarios/pod.oomkilled/` — a container with a very low memory
   limit and a workload that deliberately allocates past it, in namespace
-  `kdiag-scenario-pod-oomkilled`.
+  `eksplain-scenario-pod-oomkilled`.
 
 ## pod.pending.resources
 
@@ -89,7 +89,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   dropped.
 - **Scenario**: `scenarios/pod.pending.resources/` — a pod requesting an
   unsatisfiable amount of CPU (e.g. `cpu: 1000`), in namespace
-  `kdiag-scenario-pod-pending-resources`.
+  `eksplain-scenario-pod-pending-resources`.
 
 ## pod.imagepull
 
@@ -109,7 +109,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   the registry, and verify `imagePullSecrets`/registry credentials. `kubectl describe
   pod <pod>` shows the full pull error.
 - **Scenario**: `scenarios/pod.imagepull/` — a pod referencing an image on a bogus,
-  unresolvable registry host, in namespace `kdiag-scenario-pod-imagepull`.
+  unresolvable registry host, in namespace `eksplain-scenario-pod-imagepull`.
 
 ## pod.pending.scheduling
 
@@ -142,7 +142,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   a toleration, relax the nodeSelector/affinity, or add matching nodes.
 - **Scenario**: `scenarios/pod.pending.scheduling/` — a pod with a `nodeSelector`
   matching no node in the mock cluster, in namespace
-  `kdiag-scenario-pod-pending-scheduling`.
+  `eksplain-scenario-pod-pending-scheduling`.
 
 ## pvc.unbound
 
@@ -154,7 +154,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
     snapshot, or if that StorageClass's provisioner is `ebs.csi.aws.com` (left to
     `eks.ebs_csi`, avoiding a duplicate finding on the same resource).
   - Otherwise a candidate only once `phase == "Pending"` for at least
-    `settings.pvc_grace_period_s` (default 120s, `KDIAG_PVC_GRACE_PERIOD_S`) since
+    `settings.pvc_grace_period_s` (default 120s, `EKSPLAIN_PVC_GRACE_PERIOD_S`) since
     creation.
   - `Immediate`-mode (or unspecified) StorageClasses: Pending past the grace period
     is sufficient on its own.
@@ -172,10 +172,10 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   underlying capacity/quota is available. `kubectl describe pvc <pvc>` shows
   provisioning events.
 - **Scenario**: `scenarios/pvc.unbound/` — our own StorageClass
-  (`kdiag-broken-immediate`, provisioner `example.com/no-such-provisioner`,
+  (`eksplain-broken-immediate`, provisioner `example.com/no-such-provisioner`,
   `volumeBindingMode: Immediate`, distinct from the real gp2/gp3 classes so there's
   no ambiguity against `eks.ebs_csi`) and a PVC requesting it, in namespace
-  `kdiag-scenario-pvc-unbound`. The StorageClass is cluster-scoped, so
+  `eksplain-scenario-pvc-unbound`. The StorageClass is cluster-scoped, so
   `scenarios/pvc.unbound/cleanup.sh` deletes it explicitly (a namespace delete alone
   wouldn't).
 
@@ -199,7 +199,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   `last_timestamp` seen anywhere else in the same scan's event list** — a
   reference point intrinsic to the snapshot itself, not the wall clock. A
   liveness/Unhealthy event within `settings.probe_event_recency_s` (default
-  `900`s / 15 min, `KDIAG_PROBE_EVENT_RECENCY_S`) of that reference still counts;
+  `900`s / 15 min, `EKSPLAIN_PROBE_EVENT_RECENCY_S`) of that reference still counts;
   older events are treated as stale and ignored. If nothing in the snapshot has a
   timestamp at all, there is nothing to judge staleness against, so this
   soft-degrades to treating every event as recent rather than assuming every
@@ -224,7 +224,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   application logs. `kubectl describe pod <pod>` shows recent probe events.
 - **Scenario**: `scenarios/pod.probes/` — a container with `exec: ["false"]` as its
   liveness probe (`periodSeconds: 2, failureThreshold: 1`), in namespace
-  `kdiag-scenario-pod-probes`.
+  `eksplain-scenario-pod-probes`.
 
 ## node.notready
 
@@ -258,7 +258,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   (`kubectl get pods -l <selector> -n <namespace>`), and that labels match exactly.
 - **Scenario**: `scenarios/svc.noendpoints/` — a Service with
   `selector: {app: nonexistent-xyz}`, in namespace
-  `kdiag-scenario-svc-noendpoints`.
+  `eksplain-scenario-svc-noendpoints`.
 
 ## dns.coredns
 
@@ -278,7 +278,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
 - **Scenario**: `scenarios/dns.coredns/` — **mutates real shared cluster state**
   rather than an isolated namespace: `apply.sh` captures the real
   `kube-system/coredns` Deployment's current replica count to
-  `/tmp/kdiag-coredns-original-replicas`, then scales it to 0; `cleanup.sh` restores
+  `/tmp/eksplain-coredns-original-replicas`, then scales it to 0; `cleanup.sh` restores
   the captured count (defaulting to 1 if the capture file is missing) and polls
   `kubectl wait --for=condition=Available` before exiting, so the cluster's DNS is
   never left broken for whatever runs after it. `deploy/scenarios_apply.sh` was
@@ -308,7 +308,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   usage (`kubectl top pod --containers`).
 - **Scenario**: `scenarios/workload.noresources/` — a 2-replica Deployment whose
   container specifies no `resources` block at all, in namespace
-  `kdiag-scenario-workload-noresources`.
+  `eksplain-scenario-workload-noresources`.
 
 ## api.deprecated
 
@@ -355,9 +355,9 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
 - **Remediation**: migrate clients/manifests to a newer served version, then stop
   serving the deprecated one.
 - **Scenario**: `scenarios/api.deprecated/` — `manifest.yaml` creates a CRD we define
-  ourselves (`kdiagwidgets.kdiag.io`) with two served versions, the older
+  ourselves (`eksplainwidgets.eksplain.io`) with two served versions, the older
   (`v1alpha1`) marked `deprecated: true`. `apply.sh` then waits for the CRD to reach
-  `condition=Established` and applies one example `KdiagWidget` CR instance using the
+  `condition=Established` and applies one example `EksplainWidget` CR instance using the
   deprecated version — split out of the manifest because a CRD and a CR of its own
   kind applied in the same `kubectl apply -f` call aren't guaranteed to be ready
   together (verified live: applying both at once failed with "no matches for kind").
@@ -381,7 +381,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
      (`ADDON_MIN_COMPATIBLE_VERSION` — also a documented assumption, not an
      authoritative AWS compatibility matrix). Add-on versions
      are read from `AwsSnapshot.cluster.tags`
-     (`kdiag.io/addon-<name>-version`), not a real `DescribeAddon` call (moto
+     (`eksplain.io/addon-<name>-version`), not a real `DescribeAddon` call (moto
      doesn't implement the addon API). An add-on older than the documented
      minimum for the cluster's minor version => `high`.
   - One Finding per issue (not rolled up): the cluster-version signal and each
@@ -411,8 +411,8 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
 - **Detection** — two independent trigger conditions, either sufficient on its own:
   1. **Subnet free-IP exhaustion**: a subnet's `AvailableIpAddressCount`
      (`AwsSnapshot.subnets`) below `settings.subnet_low_ip_threshold` (default
-     `20`, `KDIAG_SUBNET_LOW_IP_THRESHOLD`). Live-tested against the baseline's
-     deliberately near-exhausted `kdiag-subnet-c` (/28, `AvailableIpAddressCount`
+     `20`, `EKSPLAIN_SUBNET_LOW_IP_THRESHOLD`). Live-tested against the baseline's
+     deliberately near-exhausted `eksplain-subnet-c` (/28, `AvailableIpAddressCount`
      starts at 11).
   2. **Pods-per-node exceeding the instance type's max-pods**: pods currently
      scheduled on a node (any non-terminal phase) vs. a static
@@ -433,7 +433,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   per-node exhaustion, scale out, use a larger instance type, or enable VPC CNI
   prefix delegation.
 - **Scenario**: `scenarios/eks.cni.ip_exhaustion/` — expectation-only for the
-  subnet signal (already true from the permanent baseline, `kdiag-subnet-c`);
+  subnet signal (already true from the permanent baseline, `eksplain-subnet-c`);
   resource `name` is intentionally omitted in `expected.json` (wildcard — see
   `tests/e2e/check_scenarios.py`'s generalized `_matches`) since moto generates
   the subnet's actual `subnet_id` non-deterministically. The max-pods signal has
@@ -483,7 +483,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
 - **Category**: `eks_auth`
 - **Severity**: `high`
 - **Detection**: a ServiceAccount annotated `eks.amazonaws.com/role-arn`
-  (`kdiag.collectors.k8s_snapshot.IRSA_ROLE_ARN_ANNOTATION`) whose IAM role lookup
+  (`eksplain.collectors.k8s_snapshot.IRSA_ROLE_ARN_ANNOTATION`) whose IAM role lookup
   result in `AwsSnapshot.iam_roles` says `exists: false`. If the ARN was never
   looked up at all (missing from `iam_roles`), this soft-degrades to "no finding"
   rather than guessing. Trust-policy inspection is out of scope — a missing role
@@ -495,7 +495,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   cluster's OIDC provider), or fix the annotation.
 - **Scenario**: `scenarios/eks.irsa/` — expectation-only: the mock environment's
   `default/bad-irsa-sa` ServiceAccount is permanently seeded annotated with a
-  role ARN (`kdiag-demo-missing-role`) that is deliberately never created —
+  role ARN (`eksplain-demo-missing-role`) that is deliberately never created —
   already true from the baseline. `default/good-irsa-sa` (role exists) is the
   live negative case, asserted by the unit tests rather than
   `check_scenarios.py` (which only asserts expected *positive* findings).
@@ -558,7 +558,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
 - **Scenario**: `scenarios/eks.ebs_csi/` — a PVC requesting the real `gp2`
   StorageClass plus a Pod that mounts it (required: `gp2`/`gp3` are
   `WaitForFirstConsumer`, so the PVC won't even attempt binding without a
-  consumer pod scheduled), in namespace `kdiag-scenario-eks-ebs-csi`.
+  consumer pod scheduled), in namespace `eksplain-scenario-eks-ebs-csi`.
 
 ## eks.lb_controller
 
@@ -567,7 +567,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
 - **Severity**: `medium`
 - **Detection**: a `type: LoadBalancer` Service with
   `status.loadBalancer.ingress` empty for at least `settings.lb_grace_period_s`
-  (default `60`s, `KDIAG_LB_GRACE_PERIOD_S` — shorter than `pvc.unbound`'s 120s
+  (default `60`s, `EKSPLAIN_LB_GRACE_PERIOD_S` — shorter than `pvc.unbound`'s 120s
   default, chosen to keep the live e2e scenario converging quickly) since the
   Service was created. `evidence.controller_present` records whether an
   `aws-load-balancer-controller`-ish Deployment exists (same name-substring
@@ -590,7 +590,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   `eks.ebs_csi`.
 - **Scenario**: `scenarios/eks.lb_controller/` — a `type: LoadBalancer` Service
   with no backing pods (not needed — it will never get an external address
-  regardless), in namespace `kdiag-scenario-eks-lb-controller`.
+  regardless), in namespace `eksplain-scenario-eks-lb-controller`.
 
 ## eks.aws_unreachable
 
@@ -625,7 +625,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   `GET /api/health`'s `k8s_reachable` or `aws_reachable` is `false`, independent of
   this finding — relying solely on a findings-table entry was judged too easy to
   miss for the primary "the dashboard itself can't see anything" failure mode.
-- **No live scenario**: exercised manually by pointing `KDIAG_AWS_ENDPOINT_URL` at
+- **No live scenario**: exercised manually by pointing `EKSPLAIN_AWS_ENDPOINT_URL` at
   an unreachable port; covered by unit tests in `tests/unit/test_runner.py`
   (`test_aws_unreachable_finding_emitted_when_aws_endpoint_configured_but_fails` /
   `..._not_emitted_when_aws_never_configured`).

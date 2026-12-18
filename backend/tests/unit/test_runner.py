@@ -5,11 +5,11 @@ from datetime import UTC, datetime
 
 import pytest
 
-import kdiag.runner as runner_module
-from kdiag.checks.base import Snapshot
-from kdiag.collectors.k8s_snapshot import ClusterSnapshot
-from kdiag.models import Category, Finding, ResourceRef, Severity
-from kdiag.runner import ScanState, ScanStore
+import eksplain.runner as runner_module
+from eksplain.checks.base import Snapshot
+from eksplain.collectors.k8s_snapshot import ClusterSnapshot
+from eksplain.models import Category, Finding, ResourceRef, Severity
+from eksplain.runner import ScanState, ScanStore
 
 
 class _OkCheck:
@@ -81,7 +81,7 @@ async def test_aws_unreachable_finding_emitted_when_aws_endpoint_configured_but_
     """if AWS was actually configured/attempted this scan and
     collection came back None, emit the info-severity eks.aws_unreachable finding
     instead of silently producing zero EKS findings."""
-    from kdiag.config import settings
+    from eksplain.config import settings
 
     monkeypatch.setattr(settings, "aws_endpoint_url", "http://example.invalid:5005")
     monkeypatch.setattr(runner_module, "collect_cluster_snapshot", _fake_cluster_snapshot)
@@ -99,9 +99,9 @@ async def test_aws_unreachable_finding_emitted_when_aws_endpoint_configured_but_
 async def test_aws_unreachable_finding_not_emitted_when_aws_never_configured(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A k8s-only deployment (no KDIAG_AWS_ENDPOINT_URL at all) must not get a
+    """A k8s-only deployment (no EKSPLAIN_AWS_ENDPOINT_URL at all) must not get a
     finding every single scan forever -- that's a deliberate choice, not a failure."""
-    from kdiag.config import settings
+    from eksplain.config import settings
 
     monkeypatch.setattr(settings, "aws_endpoint_url", None)
     monkeypatch.setattr(runner_module, "collect_cluster_snapshot", _fake_cluster_snapshot)

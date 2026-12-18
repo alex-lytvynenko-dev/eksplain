@@ -13,7 +13,7 @@
       "name": "bad-irsa-sa",
       "namespace": "default",
       "annotations": {
-        "eks.amazonaws.com/role-arn": "arn:aws:iam::123456789012:role/kdiag-demo-missing-role"
+        "eks.amazonaws.com/role-arn": "arn:aws:iam::123456789012:role/eksplain-demo-missing-role"
       }
     }
   ],

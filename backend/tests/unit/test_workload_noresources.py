@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from helpers import load_cluster_snapshot
 
-from kdiag.checks.base import Snapshot
-from kdiag.checks.workload_noresources import check
-from kdiag.models import Severity
+from eksplain.checks.base import Snapshot
+from eksplain.checks.workload_noresources import check
+from eksplain.models import Severity
 
 
 def test_workload_missing_both_requests_and_limits_detected_once_per_workload() -> None:

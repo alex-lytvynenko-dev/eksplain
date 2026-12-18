@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Idempotent seeding of the moto mock-AWS server for kdiag.
+"""Idempotent seeding of the moto mock-AWS server for eksplain.
 
 Run on the VM against the local moto server (default http://127.0.0.1:5005).
 Safe to re-run: every create_* call is guarded by a describe/list check first.
 
 Seeds:
-  - IAM roles: kdiag-demo-nodegroup-role, kdiag-demo-good-role
-    (kdiag-demo-missing-role is intentionally NEVER created — see eks_mock_objects.yaml
+  - IAM roles: eksplain-demo-nodegroup-role, eksplain-demo-good-role
+    (eksplain-demo-missing-role is intentionally NEVER created — see eks_mock_objects.yaml
     bad-irsa-sa and scenarios/eks.irsa/).
   - VPC with 3 subnets: subnet-a / subnet-b (ample free IPs), subnet-c (/28, nearly exhausted).
   - EKS cluster "demo" (deliberately old version) with addons vpc-cni (old version),
     coredns, kube-proxy.
-  - 2 nodegroups: ng-standard-1 (role kdiag-demo-nodegroup-role, matches k3s node label),
-    ng-spot-1 (role kdiag-demo-nodegroup-role as well, ACTIVE) -- kept both valid at baseline
+  - 2 nodegroups: ng-standard-1 (role eksplain-demo-nodegroup-role, matches k3s node label),
+    ng-spot-1 (role eksplain-demo-nodegroup-role as well, ACTIVE) -- kept both valid at baseline
     so eks.auth / eks.nodegroup have no false positive; the EKS "version/addon" fault and the
     IRSA fault above are the baseline's deliberate findings.
 """
@@ -29,8 +29,8 @@ REGION = "us-east-1"
 ACCOUNT_ID = "123456789012"
 
 session = boto3.session.Session(
-    aws_access_key_id="kdiag",
-    aws_secret_access_key="kdiag",
+    aws_access_key_id="eksplain",
+    aws_secret_access_key="eksplain",
     region_name=REGION,
 )
 iam = session.client("iam", endpoint_url=ENDPOINT)
@@ -57,20 +57,20 @@ def ensure_role(name: str) -> str:
 
 
 def ensure_vpc_and_subnets() -> dict[str, str]:
-    vpcs = ec2.describe_vpcs(Filters=[{"Name": "tag:Name", "Values": ["kdiag-demo-vpc"]}])["Vpcs"]
+    vpcs = ec2.describe_vpcs(Filters=[{"Name": "tag:Name", "Values": ["eksplain-demo-vpc"]}])["Vpcs"]
     if vpcs:
         vpc_id = vpcs[0]["VpcId"]
-        print(f"vpc kdiag-demo-vpc: exists ({vpc_id})")
+        print(f"vpc eksplain-demo-vpc: exists ({vpc_id})")
     else:
         vpc = ec2.create_vpc(CidrBlock="10.0.0.0/16")["Vpc"]
         vpc_id = vpc["VpcId"]
-        ec2.create_tags(Resources=[vpc_id], Tags=[{"Key": "Name", "Value": "kdiag-demo-vpc"}])
-        print(f"vpc kdiag-demo-vpc: created ({vpc_id})")
+        ec2.create_tags(Resources=[vpc_id], Tags=[{"Key": "Name", "Value": "eksplain-demo-vpc"}])
+        print(f"vpc eksplain-demo-vpc: created ({vpc_id})")
 
     wanted = {
-        "kdiag-subnet-a": ("10.0.1.0/24", "us-east-1a"),
-        "kdiag-subnet-b": ("10.0.2.0/24", "us-east-1b"),
-        "kdiag-subnet-c": ("10.0.3.0/28", "us-east-1c"),  # deliberately nearly exhausted
+        "eksplain-subnet-a": ("10.0.1.0/24", "us-east-1a"),
+        "eksplain-subnet-b": ("10.0.2.0/24", "us-east-1b"),
+        "eksplain-subnet-c": ("10.0.3.0/28", "us-east-1c"),  # deliberately nearly exhausted
     }
     subnet_ids: dict[str, str] = {}
     existing = ec2.describe_subnets(Filters=[{"Name": "vpc-id", "Values": [vpc_id]}])["Subnets"]
@@ -96,14 +96,14 @@ def ensure_cluster(nodegroup_role_arn: str, subnet_ids: list[str]) -> None:
     # NOTE: moto 5.2.7's EKS backend does not implement the addon APIs at all
     # (CreateAddon/DescribeAddon/ListAddons all 404 even on a fresh cluster -- verified directly
     # against the VM's moto server). Addon "version" data is therefore carried as plain cluster tags
-    # (`kdiag.io/addon-<name>-version`) that aws_collector.py reads instead of calling the
+    # (`eksplain.io/addon-<name>-version`) that aws_collector.py reads instead of calling the
     # (unsupported) DescribeAddon API. This is a deliberate fallback, not a bug. Tags are applied
     # via tag-resource unconditionally (idempotent) regardless of whether the cluster already
     # existed, so re-running this script always converges to the same tag set.
     addon_tags = {
-        "kdiag.io/addon-vpc-cni-version": "v1.12.0-eksbuild.1",  # deliberately old/incompatible
-        "kdiag.io/addon-coredns-version": "v1.10.1-eksbuild.1",
-        "kdiag.io/addon-kube-proxy-version": "v1.27.1-eksbuild.1",
+        "eksplain.io/addon-vpc-cni-version": "v1.12.0-eksbuild.1",  # deliberately old/incompatible
+        "eksplain.io/addon-coredns-version": "v1.10.1-eksbuild.1",
+        "eksplain.io/addon-kube-proxy-version": "v1.27.1-eksbuild.1",
     }
     try:
         eks.describe_cluster(name="demo")
@@ -144,9 +144,9 @@ def ensure_cluster(nodegroup_role_arn: str, subnet_ids: list[str]) -> None:
 
 def main() -> int:
     print(f"seeding moto at {ENDPOINT}")
-    nodegroup_role_arn = ensure_role("kdiag-demo-nodegroup-role")
-    ensure_role("kdiag-demo-good-role")
-    # kdiag-demo-missing-role intentionally never created.
+    nodegroup_role_arn = ensure_role("eksplain-demo-nodegroup-role")
+    ensure_role("eksplain-demo-good-role")
+    # eksplain-demo-missing-role intentionally never created.
 
     subnet_ids = ensure_vpc_and_subnets()
     ensure_cluster(nodegroup_role_arn, list(subnet_ids.values()))

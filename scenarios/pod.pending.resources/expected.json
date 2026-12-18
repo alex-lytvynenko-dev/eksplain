@@ -2,7 +2,7 @@
   "check_id": "pod.pending.resources",
   "resource": {
     "kind": "Pod",
-    "namespace": "kdiag-scenario-pod-pending-resources",
+    "namespace": "eksplain-scenario-pod-pending-resources",
     "name": "pending-resources-demo"
   },
   "min_severity": "medium"

@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from helpers import load_cluster_snapshot
 
-from kdiag.checks.base import Snapshot
-from kdiag.checks.eks_lb_controller import check
-from kdiag.models import Severity
+from eksplain.checks.base import Snapshot
+from eksplain.checks.eks_lb_controller import check
+from eksplain.models import Severity
 
 
 def test_loadbalancer_service_with_no_ingress_past_grace_period_detected() -> None:
@@ -14,7 +14,7 @@ def test_loadbalancer_service_with_no_ingress_past_grace_period_detected() -> No
     assert len(findings) == 1
     finding = findings[0]
     assert finding.resource.kind == "Service"
-    assert finding.resource.namespace == "kdiag-scenario-eks-lb-controller"
+    assert finding.resource.namespace == "eksplain-scenario-eks-lb-controller"
     assert finding.resource.name == "lb-demo"
     assert finding.severity == Severity.MEDIUM
     assert finding.evidence["controller_present"] is False

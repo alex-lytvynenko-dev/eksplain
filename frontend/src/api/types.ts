@@ -1,10 +1,10 @@
-// Types mirroring backend/src/kdiag/models.py and api/routes.py response shapes.
+// Types mirroring backend/src/eksplain/models.py and api/routes.py response shapes.
 // Keep in sync by hand (no OpenAPI codegen wired up for this phase) — the backend
 // enables OpenAPI docs at /docs if a generator is added later.
 
 export type Severity = 'critical' | 'high' | 'medium' | 'low' | 'info'
 
-// Most severe first — mirrors kdiag.models.SEVERITY_ORDER.
+// Most severe first — mirrors eksplain.models.SEVERITY_ORDER.
 export const SEVERITY_ORDER: Severity[] = ['critical', 'high', 'medium', 'low', 'info']
 
 export type Category =

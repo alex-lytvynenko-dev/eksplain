@@ -5,13 +5,13 @@
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: kdiag-scenario-eks-lb-controller
+  name: eksplain-scenario-eks-lb-controller
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: lb-demo
-  namespace: kdiag-scenario-eks-lb-controller
+  namespace: eksplain-scenario-eks-lb-controller
 spec:
   type: LoadBalancer
   selector:

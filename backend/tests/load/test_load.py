@@ -33,8 +33,8 @@ import time
 
 from generate_snapshot import generate_synthetic_cluster_snapshot
 
-from kdiag.checks.base import Snapshot
-from kdiag.checks.registry import CHECKS
+from eksplain.checks.base import Snapshot
+from eksplain.checks.registry import CHECKS
 
 _TIME_BUDGET_S = 3.0
 _MIN_POD_COUNT = 1000

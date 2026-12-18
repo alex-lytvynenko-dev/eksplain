@@ -7,7 +7,7 @@
 # restore it exactly.
 set -euo pipefail
 
-CAPTURE_FILE="/tmp/kdiag-nodegroup-label-original"
+CAPTURE_FILE="/tmp/eksplain-nodegroup-label-original"
 
 node_name="$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')"
 original_label="$(kubectl get node "${node_name}" \

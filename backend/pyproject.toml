@@ -1,5 +1,5 @@
 [project]
-name = "kdiag"
+name = "eksplain"
 version = "0.1.0"
 description = "Kubernetes / Amazon EKS diagnostic tool backend"
 requires-python = ">=3.12,<3.13"
@@ -31,7 +31,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/kdiag"]
+packages = ["src/eksplain"]
 
 [tool.ruff]
 line-length = 100
@@ -42,7 +42,7 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.ruff.lint.per-file-ignores]
 # FastAPI's idiomatic Query(...)/Depends(...) parameter-default pattern.
-"src/kdiag/api/routes.py" = ["B008"]
+"src/eksplain/api/routes.py" = ["B008"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -53,11 +53,11 @@ module = ["kubernetes.*", "boto3.*", "botocore.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
-module = "kdiag.checks.*"
+module = "eksplain.checks.*"
 strict = true
 
 [[tool.mypy.overrides]]
-module = "kdiag.models"
+module = "eksplain.models"
 strict = true
 
 [tool.pytest.ini_options]

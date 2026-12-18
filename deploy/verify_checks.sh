@@ -13,18 +13,18 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VM_HOST="${1:-server}"
 
-export KUBECONFIG="${KUBECONFIG:-$HOME/.kube/kdiag-config}"
+export KUBECONFIG="${KUBECONFIG:-$HOME/.kube/eksplain-config}"
 
 echo "[verify-checks] resolving VM IP"
 VM_IP=$(ssh -G "${VM_HOST}" | awk '/^hostname /{print $2}')
 echo "[verify-checks] VM_IP=${VM_IP}"
 
-export KDIAG_AWS_ENDPOINT_URL="http://${VM_IP}:5005"
-export AWS_ACCESS_KEY_ID=kdiag
-export AWS_SECRET_ACCESS_KEY=kdiag
+export EKSPLAIN_AWS_ENDPOINT_URL="http://${VM_IP}:5005"
+export AWS_ACCESS_KEY_ID=eksplain
+export AWS_SECRET_ACCESS_KEY=eksplain
 export AWS_DEFAULT_REGION=us-east-1
 
-BACKEND_LOG="$(mktemp -t kdiag-backend-XXXXXX.log)"
+BACKEND_LOG="$(mktemp -t eksplain-backend-XXXXXX.log)"
 BACKEND_PID=""
 
 cleanup() {
@@ -43,7 +43,7 @@ trap cleanup EXIT
 echo "[verify-checks] starting backend (log: ${BACKEND_LOG})"
 (
   cd "${ROOT_DIR}/backend"
-  exec uv run uvicorn kdiag.main:app --host 0.0.0.0 --port 8000
+  exec uv run uvicorn eksplain.main:app --host 0.0.0.0 --port 8000
 ) >"${BACKEND_LOG}" 2>&1 &
 BACKEND_PID=$!
 
@@ -67,7 +67,7 @@ if [[ "${HEALTH_OK}" -ne 1 ]]; then
   exit 1
 fi
 echo "[verify-checks] backend healthy"
-curl -fsS "http://localhost:8000/api/health" | tee /tmp/kdiag_health.json
+curl -fsS "http://localhost:8000/api/health" | tee /tmp/eksplain_health.json
 echo
 
 echo "[verify-checks] applying scenarios"

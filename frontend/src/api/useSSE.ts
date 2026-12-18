@@ -1,4 +1,4 @@
-// Opens an EventSource to GET /api/events (backend/src/kdiag/api/sse.py) and
+// Opens an EventSource to GET /api/events (backend/src/eksplain/api/sse.py) and
 // invalidates the relevant TanStack Query caches on scan_started / scan_finished /
 // finding_update so the UI refreshes live without polling.
 //

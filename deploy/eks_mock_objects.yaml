@@ -8,7 +8,7 @@ metadata:
   namespace: kube-system
 data:
   mapRoles: |
-    - rolearn: arn:aws:iam::123456789012:role/kdiag-demo-nodegroup-role
+    - rolearn: arn:aws:iam::123456789012:role/eksplain-demo-nodegroup-role
       username: system:node:{{EC2PrivateDNSName}}
       groups:
         - system:bootstrappers
@@ -110,7 +110,7 @@ metadata:
   name: good-irsa-sa
   namespace: default
   annotations:
-    eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/kdiag-demo-good-role
+    eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/eksplain-demo-good-role
 ---
 # Deliberately broken: role-arn points at an IAM role that moto_seed.py never creates.
 # This is the baseline fixture for the eks.irsa check (see scenarios/eks.irsa/expected.json).
@@ -120,4 +120,4 @@ metadata:
   name: bad-irsa-sa
   namespace: default
   annotations:
-    eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/kdiag-demo-missing-role
+    eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/eksplain-demo-missing-role

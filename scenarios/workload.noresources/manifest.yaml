@@ -3,13 +3,13 @@
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: kdiag-scenario-workload-noresources
+  name: eksplain-scenario-workload-noresources
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: noresources-demo
-  namespace: kdiag-scenario-workload-noresources
+  namespace: eksplain-scenario-workload-noresources
 spec:
   replicas: 2
   selector:

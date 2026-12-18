@@ -33,11 +33,11 @@ bootstrap-mac: | $(LOGDIR)
 .PHONY: vm-provision
 vm-provision: | $(LOGDIR)
 	@echo "[vm-provision] provisioning VM (idempotent)" | tee $(LOGDIR)/vm-provision.$(TS).log
-	@rsync -az --delete deploy/ $(VM_HOST):~/kdiag-deploy/ 2>&1 | tee -a $(LOGDIR)/vm-provision.$(TS).log
-	@ssh $(VM_HOST) 'bash ~/kdiag-deploy/vm_provision.sh' 2>&1 | tee -a $(LOGDIR)/vm-provision.$(TS).log
-	@ssh $(VM_HOST) 'bash ~/kdiag-deploy/k3s_labels.sh' 2>&1 | tee -a $(LOGDIR)/vm-provision.$(TS).log
+	@rsync -az --delete deploy/ $(VM_HOST):~/eksplain-deploy/ 2>&1 | tee -a $(LOGDIR)/vm-provision.$(TS).log
+	@ssh $(VM_HOST) 'bash ~/eksplain-deploy/vm_provision.sh' 2>&1 | tee -a $(LOGDIR)/vm-provision.$(TS).log
+	@ssh $(VM_HOST) 'bash ~/eksplain-deploy/k3s_labels.sh' 2>&1 | tee -a $(LOGDIR)/vm-provision.$(TS).log
 	@$(MAKE) kubeconfig
-	@ssh $(VM_HOST) 'KDIAG_UV=$$HOME/.local/bin/uv; cd ~/kdiag-deploy && $$KDIAG_UV run --python 3.12 --with boto3 python3 moto_seed.py' 2>&1 | tee -a $(LOGDIR)/vm-provision.$(TS).log
+	@ssh $(VM_HOST) 'EKSPLAIN_UV=$$HOME/.local/bin/uv; cd ~/eksplain-deploy && $$EKSPLAIN_UV run --python 3.12 --with boto3 python3 moto_seed.py' 2>&1 | tee -a $(LOGDIR)/vm-provision.$(TS).log
 	@echo "[vm-provision] done"
 
 .PHONY: kubeconfig
@@ -50,11 +50,11 @@ verify-env: | $(LOGDIR)
 
 .PHONY: scenarios
 scenarios: | $(LOGDIR)
-	@KUBECONFIG=$$HOME/.kube/kdiag-config bash deploy/scenarios_apply.sh apply 2>&1 | tee $(LOGDIR)/scenarios.$(TS).log
+	@KUBECONFIG=$$HOME/.kube/eksplain-config bash deploy/scenarios_apply.sh apply 2>&1 | tee $(LOGDIR)/scenarios.$(TS).log
 
 .PHONY: scenarios-clean
 scenarios-clean: | $(LOGDIR)
-	@KUBECONFIG=$$HOME/.kube/kdiag-config bash deploy/scenarios_apply.sh clean 2>&1 | tee $(LOGDIR)/scenarios-clean.$(TS).log
+	@KUBECONFIG=$$HOME/.kube/eksplain-config bash deploy/scenarios_apply.sh clean 2>&1 | tee $(LOGDIR)/scenarios-clean.$(TS).log
 
 .PHONY: lint
 lint: | $(LOGDIR)
@@ -82,7 +82,7 @@ verify-checks: lint typecheck test | $(LOGDIR)
 
 .PHONY: e2e
 e2e: | $(LOGDIR)
-	KUBECONFIG=$$HOME/.kube/kdiag-config cd backend && uv run python ../tests/e2e/check_scenarios.py 2>&1 | tee $(LOGDIR)/e2e.$(TS).log
+	KUBECONFIG=$$HOME/.kube/eksplain-config cd backend && uv run python ../tests/e2e/check_scenarios.py 2>&1 | tee $(LOGDIR)/e2e.$(TS).log
 
 .PHONY: ui-e2e
 ui-e2e: | $(LOGDIR)
@@ -98,7 +98,7 @@ deploy: | $(LOGDIR)
 	@bash deploy/build_and_import.sh $(VM_HOST) 2>&1 | tee $(LOGDIR)/deploy.$(TS).log
 	@VM_IP=$$(ssh -G $(VM_HOST) | awk '/^hostname /{print $$2}'); \
 	echo "[deploy] moto endpoint via VM_IP=$$VM_IP"; \
-	KUBECONFIG=$$HOME/.kube/kdiag-config helm upgrade --install kdiag deploy/helm/kdiag -n kdiag --create-namespace \
+	KUBECONFIG=$$HOME/.kube/eksplain-config helm upgrade --install eksplain deploy/helm/eksplain -n eksplain --create-namespace \
 	  --set aws.endpointUrl="http://$$VM_IP:5005" \
 	  --wait --timeout 3m 2>&1 | tee -a $(LOGDIR)/deploy.$(TS).log
 

@@ -23,7 +23,7 @@
 # This script applies the two manifest.yaml files directly (not via
 # deploy/scenarios_apply.sh, which applies *every* scenario and is tuned for the
 # full check suite) so only this deliberately small, fast-converging subset is
-# touched. Cleanup still sweeps every kdiag-scenario-* namespace (idempotent,
+# touched. Cleanup still sweeps every eksplain-scenario-* namespace (idempotent,
 # matches deploy/scenarios_apply.sh's own clean behaviour) so a partial run never
 # leaves stray namespaces behind.
 set -euo pipefail
@@ -31,7 +31,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VM_HOST="${1:-server}"
 
-export KUBECONFIG="${KUBECONFIG:-$HOME/.kube/kdiag-config}"
+export KUBECONFIG="${KUBECONFIG:-$HOME/.kube/eksplain-config}"
 
 SCENARIO_SUBSET=(
   "svc.noendpoints"
@@ -42,12 +42,12 @@ echo "[verify-ui] resolving VM IP"
 VM_IP=$(ssh -G "${VM_HOST}" | awk '/^hostname /{print $2}')
 echo "[verify-ui] VM_IP=${VM_IP}"
 
-export KDIAG_AWS_ENDPOINT_URL="http://${VM_IP}:5005"
-export AWS_ACCESS_KEY_ID=kdiag
-export AWS_SECRET_ACCESS_KEY=kdiag
+export EKSPLAIN_AWS_ENDPOINT_URL="http://${VM_IP}:5005"
+export AWS_ACCESS_KEY_ID=eksplain
+export AWS_SECRET_ACCESS_KEY=eksplain
 export AWS_DEFAULT_REGION=us-east-1
 
-BACKEND_LOG="$(mktemp -t kdiag-backend-XXXXXX.log)"
+BACKEND_LOG="$(mktemp -t eksplain-backend-XXXXXX.log)"
 BACKEND_PID=""
 
 cleanup() {
@@ -58,11 +58,11 @@ cleanup() {
     wait "${BACKEND_PID}" 2>/dev/null || true
   fi
 
-  echo "[verify-ui] deleting all kdiag-scenario-* namespaces (idempotent)"
+  echo "[verify-ui] deleting all eksplain-scenario-* namespaces (idempotent)"
   ns_list="$(kubectl get namespaces -o name 2>/dev/null \
-    | sed -n 's#^namespace/\(kdiag-scenario-.*\)$#\1#p' || true)"
+    | sed -n 's#^namespace/\(eksplain-scenario-.*\)$#\1#p' || true)"
   if [[ -z "${ns_list}" ]]; then
-    echo "[verify-ui] no kdiag-scenario-* namespaces found, nothing to do"
+    echo "[verify-ui] no eksplain-scenario-* namespaces found, nothing to do"
   else
     pids=""
     while IFS= read -r ns; do
@@ -74,12 +74,12 @@ cleanup() {
     wait ${pids}
   fi
 
-  remaining="$(kubectl get namespaces -o name 2>/dev/null | grep '^namespace/kdiag-scenario-' || true)"
+  remaining="$(kubectl get namespaces -o name 2>/dev/null | grep '^namespace/eksplain-scenario-' || true)"
   if [[ -n "${remaining}" ]]; then
     echo "[verify-ui] WARNING: scenario namespaces still present after cleanup:" >&2
     echo "${remaining}" >&2
   else
-    echo "[verify-ui] confirmed no leftover kdiag-scenario-* namespaces"
+    echo "[verify-ui] confirmed no leftover eksplain-scenario-* namespaces"
   fi
 
   echo "[verify-ui] backend log: ${BACKEND_LOG}"
@@ -89,7 +89,7 @@ trap cleanup EXIT
 echo "[verify-ui] starting backend (log: ${BACKEND_LOG})"
 (
   cd "${ROOT_DIR}/backend"
-  exec uv run uvicorn kdiag.main:app --host 0.0.0.0 --port 8000
+  exec uv run uvicorn eksplain.main:app --host 0.0.0.0 --port 8000
 ) >"${BACKEND_LOG}" 2>&1 &
 BACKEND_PID=$!
 

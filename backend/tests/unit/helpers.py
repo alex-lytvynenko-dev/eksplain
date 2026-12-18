@@ -6,8 +6,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from kdiag.collectors.aws_snapshot import AwsSnapshot
-from kdiag.collectors.k8s_snapshot import ClusterSnapshot
+from eksplain.collectors.aws_snapshot import AwsSnapshot
+from eksplain.collectors.k8s_snapshot import ClusterSnapshot
 
 FIXTURES_DIR = Path(__file__).resolve().parents[1] / "fixtures"
 

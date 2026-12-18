@@ -4,10 +4,10 @@ from datetime import UTC, datetime
 
 from helpers import load_aws_snapshot
 
-from kdiag.checks.base import Snapshot
-from kdiag.checks.eks_version import check
-from kdiag.collectors.k8s_snapshot import ClusterSnapshot
-from kdiag.models import Severity
+from eksplain.checks.base import Snapshot
+from eksplain.checks.eks_version import check
+from eksplain.collectors.k8s_snapshot import ClusterSnapshot
+from eksplain.models import Severity
 
 _EMPTY_CLUSTER = ClusterSnapshot(k8s_version="v1.27.0", collected_at=datetime.now(UTC))
 

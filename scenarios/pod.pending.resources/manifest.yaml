@@ -4,13 +4,13 @@
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: kdiag-scenario-pod-pending-resources
+  name: eksplain-scenario-pod-pending-resources
 ---
 apiVersion: v1
 kind: Pod
 metadata:
   name: pending-resources-demo
-  namespace: kdiag-scenario-pod-pending-resources
+  namespace: eksplain-scenario-pod-pending-resources
   labels:
     app: pending-resources-demo
 spec:

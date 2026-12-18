@@ -3,13 +3,13 @@
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: kdiag-scenario-pod-oomkilled
+  name: eksplain-scenario-pod-oomkilled
 ---
 apiVersion: v1
 kind: Pod
 metadata:
   name: oomkilled-demo
-  namespace: kdiag-scenario-pod-oomkilled
+  namespace: eksplain-scenario-pod-oomkilled
   labels:
     app: oomkilled-demo
 spec:

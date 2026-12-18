@@ -1,12 +1,12 @@
 # REST API
 
-The kdiag backend is a JSON API under `/api`. There is no authentication. In development the server listens on port 8000. A cluster install serves the same API on the Helm service, NodePort 30080.
+The eksplain backend is a JSON API under `/api`. There is no authentication. In development the server listens on port 8000. A cluster install serves the same API on the Helm service, NodePort 30080.
 
 Interactive OpenAPI is at `/docs`. The machine-readable schema is at `/openapi.json`.
 
 Timestamps are ISO 8601 strings in UTC. A query value that is not one of the documented enums, or a `limit` / `offset` outside its range, returns `422`.
 
-A background loop runs a scan about every `KDIAG_SCAN_INTERVAL_SECONDS` seconds (default 60). `POST /api/scan` starts one immediately. Each finished scan replaces the previous findings. Nothing older than the latest scan is kept.
+A background loop runs a scan about every `EKSPLAIN_SCAN_INTERVAL_SECONDS` seconds (default 60). `POST /api/scan` starts one immediately. Each finished scan replaces the previous findings. Nothing older than the latest scan is kept.
 
 ## Shared types
 
@@ -55,7 +55,7 @@ A background loop runs a scan about every `KDIAG_SCAN_INTERVAL_SECONDS` seconds 
 
 Process status. The Helm probes call this endpoint.
 
-`200` while Kubernetes collection has succeeded, or has failed fewer than `KDIAG_K8S_UNREACHABLE_THRESHOLD` times in a row (default 2).
+`200` while Kubernetes collection has succeeded, or has failed fewer than `EKSPLAIN_K8S_UNREACHABLE_THRESHOLD` times in a row (default 2).
 
 `503` once that threshold is reached. An AWS outage does not change the status code.
 
@@ -69,7 +69,7 @@ Process status. The Helm probes call this endpoint.
 }
 ```
 
-`status` is `ok` or `unreachable`. `version` is `KDIAG_VERSION` (default `0.1.0`). `last_scan_at` is `null` before the first finished scan. `k8s_reachable` and `aws_reachable` reflect the latest collection attempt.
+`status` is `ok` or `unreachable`. `version` is `EKSPLAIN_VERSION` (default `0.1.0`). `last_scan_at` is `null` before the first finished scan. `k8s_reachable` and `aws_reachable` reflect the latest collection attempt.
 
 ## GET /api/cluster
 
@@ -156,7 +156,7 @@ If a scan is already running, the response is still `202` and returns that scan.
 
 `state` is `idle` or `running`. Before the first scan, `scan_id`, `started_at`, and `finished_at` are `null`, `duration_s` is `null`, and `findings_count` is `0`.
 
-`error` is `null`, or `k8s collection failed: ...` when the Kubernetes collector raised. An AWS collection failure is not copied into `error`. Findings from a scan that could not read the cluster are empty, except an info finding when `KDIAG_AWS_ENDPOINT_URL` is set and AWS collection returned nothing.
+`error` is `null`, or `k8s collection failed: ...` when the Kubernetes collector raised. An AWS collection failure is not copied into `error`. Findings from a scan that could not read the cluster are empty, except an info finding when `EKSPLAIN_AWS_ENDPOINT_URL` is set and AWS collection returned nothing.
 
 ## GET /api/checks
 
@@ -208,4 +208,4 @@ Sent immediately after `scan_finished`. The payload is the count, not the findin
 
 ## CORS
 
-Browser calls from another origin are allowed for the origins in `KDIAG_CORS_ORIGINS`. The default is `http://localhost:5173` and `http://127.0.0.1:5173`. A same-origin dashboard served by this process does not need that setting.
+Browser calls from another origin are allowed for the origins in `EKSPLAIN_CORS_ORIGINS`. The default is `http://localhost:5173` and `http://127.0.0.1:5173`. A same-origin dashboard served by this process does not need that setting.

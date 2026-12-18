@@ -2,7 +2,7 @@
   "check_id": "svc.noendpoints",
   "resource": {
     "kind": "Service",
-    "namespace": "kdiag-scenario-svc-noendpoints",
+    "namespace": "eksplain-scenario-svc-noendpoints",
     "name": "noendpoints-demo"
   },
   "min_severity": "high"

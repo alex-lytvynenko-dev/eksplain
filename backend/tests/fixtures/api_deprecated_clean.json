@@ -13,8 +13,8 @@
   "events": [],
   "crds": [
     {
-      "name": "gadgets.kdiag.io",
-      "group": "kdiag.io",
+      "name": "gadgets.eksplain.io",
+      "group": "eksplain.io",
       "kind": "Gadget",
       "plural": "gadgets",
       "scope": "Namespaced",

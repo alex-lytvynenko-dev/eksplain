@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from helpers import load_cluster_snapshot
 
-from kdiag.checks.base import Snapshot
-from kdiag.checks.eks_ebs_csi import check
-from kdiag.models import Severity
+from eksplain.checks.base import Snapshot
+from eksplain.checks.eks_ebs_csi import check
+from eksplain.models import Severity
 
 
 def test_pvc_on_ebs_csi_storage_class_with_no_controller_detected() -> None:
@@ -14,7 +14,7 @@ def test_pvc_on_ebs_csi_storage_class_with_no_controller_detected() -> None:
     assert len(findings) == 1
     finding = findings[0]
     assert finding.resource.kind == "PersistentVolumeClaim"
-    assert finding.resource.namespace == "kdiag-scenario-eks-ebs-csi"
+    assert finding.resource.namespace == "eksplain-scenario-eks-ebs-csi"
     assert finding.resource.name == "ebs-pvc-demo"
     assert finding.severity == Severity.HIGH
 

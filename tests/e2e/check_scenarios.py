@@ -2,15 +2,15 @@
 """Scenario verification e2e script.
 
 Reads every `scenarios/<check_id>/expected.json`, triggers a scan against a
-*running* kdiag backend (`POST /api/scan`), polls `GET /api/scan/status` until it
+*running* eksplain backend (`POST /api/scan`), polls `GET /api/scan/status` until it
 finishes, then asserts each `expected.json` is matched by at least one finding from
 `GET /api/findings` with the expected `check_id`/`resource` and a severity at least
 as severe as `min_severity`.
 
 Assumes someone already applied the scenario manifests (`make scenarios` /
-`deploy/scenarios_apply.sh apply`) AND that a kdiag backend process is already
+`deploy/scenarios_apply.sh apply`) AND that a eksplain backend process is already
 running and reachable (default `http://localhost:8000`, override with
-`KDIAG_API_BASE_URL`) pointed at the same cluster. This script does **not** start
+`EKSPLAIN_API_BASE_URL`) pointed at the same cluster. This script does **not** start
 the backend itself — see `deploy/verify_backend.sh`, which does both in order.
 
 Some faults (CrashLoopBackOff, OOMKilled) take the kubelet some wall-clock time to
@@ -38,10 +38,10 @@ import httpx
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCENARIOS_DIR = REPO_ROOT / "scenarios"
-BASE_URL = os.environ.get("KDIAG_API_BASE_URL", "http://localhost:8000")
+BASE_URL = os.environ.get("EKSPLAIN_API_BASE_URL", "http://localhost:8000")
 
-# Most severe first — matches kdiag.models.SEVERITY_ORDER, duplicated here rather
-# than imported so this script can run standalone without the kdiag package on the
+# Most severe first — matches eksplain.models.SEVERITY_ORDER, duplicated here rather
+# than imported so this script can run standalone without the eksplain package on the
 # path.
 _SEVERITY_ORDER = ["critical", "high", "medium", "low", "info"]
 
@@ -68,7 +68,7 @@ def _load_expectations() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     it to a separate list rather than the normal per-check matching loop. Likewise,
     a check with no scenario directory at all (e.g. `node.notready`,
     unit-fixture-only, no live scenario) simply never appears here; nothing assumes
-    every check_id under `backend/src/kdiag/checks/` has a matching scenario dir.
+    every check_id under `backend/src/eksplain/checks/` has a matching scenario dir.
     """
     expectations: list[dict[str, Any]] = []
     baseline_entries: list[dict[str, Any]] = []
@@ -155,8 +155,8 @@ def main() -> int:
     # current backoff step — a short poll interval can miss the early, narrow
     # windows entirely. Defaults give ~5 minutes of total budget, comfortably
     # covering the 40s/80s/160s windows observed in practice against the VM.
-    max_attempts = int(os.environ.get("KDIAG_E2E_MAX_ATTEMPTS", "15"))
-    retry_sleep_s = float(os.environ.get("KDIAG_E2E_RETRY_SLEEP_S", "20"))
+    max_attempts = int(os.environ.get("EKSPLAIN_E2E_MAX_ATTEMPTS", "15"))
+    retry_sleep_s = float(os.environ.get("EKSPLAIN_E2E_RETRY_SLEEP_S", "20"))
 
     unmatched: list[dict[str, Any]] = []
     findings: list[dict[str, Any]] = []

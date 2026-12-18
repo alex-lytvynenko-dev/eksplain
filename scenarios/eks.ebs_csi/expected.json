@@ -2,7 +2,7 @@
   "check_id": "eks.ebs_csi",
   "resource": {
     "kind": "PersistentVolumeClaim",
-    "namespace": "kdiag-scenario-eks-ebs-csi",
+    "namespace": "eksplain-scenario-eks-ebs-csi",
     "name": "ebs-pvc-demo"
   },
   "min_severity": "high"

@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from helpers import load_cluster_snapshot
 
-from kdiag.checks.base import Snapshot
-from kdiag.checks.pvc_unbound import check
-from kdiag.models import Severity
+from eksplain.checks.base import Snapshot
+from eksplain.checks.pvc_unbound import check
+from eksplain.models import Severity
 
 
 def test_immediate_mode_pending_past_grace_period_detected() -> None:

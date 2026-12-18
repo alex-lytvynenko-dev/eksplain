@@ -12,8 +12,8 @@ from datetime import UTC, datetime
 import pytest
 from fastapi.testclient import TestClient
 
-import kdiag.runner as runner_module
-from kdiag.collectors.k8s_snapshot import ClusterSnapshot
+import eksplain.runner as runner_module
+from eksplain.collectors.k8s_snapshot import ClusterSnapshot
 
 
 def _fake_cluster_snapshot() -> ClusterSnapshot:
@@ -25,7 +25,7 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     monkeypatch.setattr(runner_module, "collect_cluster_snapshot", _fake_cluster_snapshot)
     monkeypatch.setattr(runner_module, "collect_aws_snapshot", lambda: None)
 
-    from kdiag.main import app
+    from eksplain.main import app
 
     with TestClient(app) as test_client:
         yield test_client
@@ -54,7 +54,7 @@ def test_health_endpoint(client: TestClient) -> None:
 def test_health_endpoint_returns_503_after_consecutive_k8s_failures(client: TestClient) -> None:
     """/api/health must fail readiness/liveness once k8s has been
     unreachable for 2+ consecutive scan attempts, not just report it in the body."""
-    from kdiag.runner import store
+    from eksplain.runner import store
 
     # A single failure must not trip it (avoid flapping on one transient hiccup).
     store.k8s_consecutive_failures = 1

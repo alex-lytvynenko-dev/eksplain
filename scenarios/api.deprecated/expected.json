@@ -2,7 +2,7 @@
   "check_id": "api.deprecated",
   "resource": {
     "kind": "CustomResourceDefinition",
-    "name": "kdiagwidgets.kdiag.io"
+    "name": "eksplainwidgets.eksplain.io"
   },
   "min_severity": "medium"
 }

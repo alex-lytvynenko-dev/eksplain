@@ -5,7 +5,7 @@
     "status": "ACTIVE",
     "arn": "arn:aws:eks:us-east-1:123456789012:cluster/demo",
     "tags": {
-      "kdiag.io/addon-vpc-cni-version": "v1.20.0-eksbuild.1"
+      "eksplain.io/addon-vpc-cni-version": "v1.20.0-eksbuild.1"
     }
   },
   "nodegroups": [],

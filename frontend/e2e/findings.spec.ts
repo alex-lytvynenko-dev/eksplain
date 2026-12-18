@@ -8,14 +8,14 @@ test('findings table shows the applied scenarios filtered by check_id', async ({
   const rows = page.getByTestId('finding-row')
   await expect(rows).toHaveCount(1)
   await expect(rows.first()).toContainText('noendpoints-demo')
-  await expect(rows.first()).toContainText('kdiag-scenario-svc-noendpoints')
+  await expect(rows.first()).toContainText('eksplain-scenario-svc-noendpoints')
   await expect(rows.first().getByTestId('severity-badge')).toHaveAttribute('data-severity', 'high')
 
   // Filter to workload.noresources + the scenario's own namespace (there are two
   // findings for this check_id in this environment: our scenario's Deployment and
   // the cluster's pre-existing local-path-provisioner — namespace disambiguates).
   await page.getByTestId('filter-check-id').fill('workload.noresources')
-  await page.getByTestId('filter-namespace').fill('kdiag-scenario-workload-noresources')
+  await page.getByTestId('filter-namespace').fill('eksplain-scenario-workload-noresources')
   await expect(rows).toHaveCount(1)
   await expect(rows.first()).toContainText('noresources-demo')
 })

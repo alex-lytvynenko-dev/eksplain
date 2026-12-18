@@ -12,7 +12,7 @@
       "name": "aws-auth",
       "namespace": "kube-system",
       "data": {
-        "mapRoles": "- rolearn: arn:aws:iam::123456789012:role/kdiag-demo-nodegroup-role\n  username: system:node:{{EC2PrivateDNSName}}\n  groups:\n    - system:bootstrappers\n    - system:nodes\n",
+        "mapRoles": "- rolearn: arn:aws:iam::123456789012:role/eksplain-demo-nodegroup-role\n  username: system:node:{{EC2PrivateDNSName}}\n  groups:\n    - system:bootstrappers\n    - system:nodes\n",
         "mapUsers": "[]"
       }
     }

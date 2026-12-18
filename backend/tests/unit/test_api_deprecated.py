@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from helpers import load_cluster_snapshot
 
-from kdiag.checks.api_deprecated import KNOWN_DEPRECATED_BUILTIN_GVKS, check
-from kdiag.checks.base import Snapshot
-from kdiag.models import Severity
+from eksplain.checks.api_deprecated import KNOWN_DEPRECATED_BUILTIN_GVKS, check
+from eksplain.checks.base import Snapshot
+from eksplain.models import Severity
 
 
 def test_served_deprecated_crd_version_detected_positive_fixture() -> None:
@@ -15,7 +15,7 @@ def test_served_deprecated_crd_version_detected_positive_fixture() -> None:
     finding = findings[0]
     assert finding.check_id == "api.deprecated"
     assert finding.severity == Severity.MEDIUM
-    assert finding.resource.name == "widgets.kdiag.io"
+    assert finding.resource.name == "widgets.eksplain.io"
     assert finding.evidence["deprecated_version"] == "v1alpha1"
     assert finding.evidence["served_versions"] == ["v1alpha1", "v1"]
     assert finding.evidence["example_instance_count"] == 2

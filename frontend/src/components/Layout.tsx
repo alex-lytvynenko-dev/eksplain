@@ -12,7 +12,7 @@ export function Layout() {
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <header className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
         <div className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3">
-          <span className="text-lg font-bold tracking-tight">kdiag</span>
+          <span className="text-lg font-bold tracking-tight">eksplain</span>
           <nav className="flex gap-2">
             <NavLink to="/" end className={navLinkClasses}>
               Overview

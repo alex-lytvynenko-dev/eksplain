@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from helpers import load_cluster_snapshot
 
-from kdiag.checks.base import Snapshot
-from kdiag.checks.svc_noendpoints import check
-from kdiag.models import Severity
+from eksplain.checks.base import Snapshot
+from eksplain.checks.svc_noendpoints import check
+from eksplain.models import Severity
 
 
 def test_service_with_no_matching_pods_detected() -> None:

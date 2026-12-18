@@ -2,7 +2,7 @@
   "check_id": "workload.noresources",
   "resource": {
     "kind": "Deployment",
-    "namespace": "kdiag-scenario-workload-noresources",
+    "namespace": "eksplain-scenario-workload-noresources",
     "name": "noresources-demo"
   },
   "min_severity": "low"

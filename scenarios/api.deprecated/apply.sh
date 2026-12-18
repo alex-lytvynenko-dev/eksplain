@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Applies the example KdiagWidget CR instance using the CRD's deprecated v1alpha1
+# Applies the example EksplainWidget CR instance using the CRD's deprecated v1alpha1
 # version. Split out of manifest.yaml because a CRD and a CR of its own kind applied
 # in the same `kubectl apply -f` call aren't guaranteed to be ready together — the
 # CRD must be Established before the API server will accept instances of it
@@ -9,16 +9,16 @@
 # manifest.yaml already exists — we just wait for it to finish establishing.
 set -euo pipefail
 
-echo "[api.deprecated] waiting for CRD kdiagwidgets.kdiag.io to be Established"
-kubectl wait --for=condition=Established crd/kdiagwidgets.kdiag.io --timeout=60s
+echo "[api.deprecated] waiting for CRD eksplainwidgets.eksplain.io to be Established"
+kubectl wait --for=condition=Established crd/eksplainwidgets.eksplain.io --timeout=60s
 
-echo "[api.deprecated] creating example KdiagWidget CR instance (deprecated v1alpha1)"
+echo "[api.deprecated] creating example EksplainWidget CR instance (deprecated v1alpha1)"
 cat <<'EOF' | kubectl apply -f -
-apiVersion: kdiag.io/v1alpha1
-kind: KdiagWidget
+apiVersion: eksplain.io/v1alpha1
+kind: EksplainWidget
 metadata:
   name: demo-widget
-  namespace: kdiag-scenario-api-deprecated
+  namespace: eksplain-scenario-api-deprecated
 spec:
   note: "created via the deprecated v1alpha1 version"
 EOF

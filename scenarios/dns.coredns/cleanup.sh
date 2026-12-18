@@ -5,7 +5,7 @@
 # DNS broken for whatever runs after it.
 set -euo pipefail
 
-REPLICAS_FILE="/tmp/kdiag-coredns-original-replicas"
+REPLICAS_FILE="/tmp/eksplain-coredns-original-replicas"
 
 original_replicas=1
 if [[ -f "${REPLICAS_FILE}" ]]; then

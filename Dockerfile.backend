@@ -1,6 +1,6 @@
-# kdiag backend image — built ON THE VM (never on the Mac), arm64.
+# eksplain backend image — built ON THE VM (never on the Mac), arm64.
 #
-# Build context is `~/kdiag-build/` on the VM (populated by
+# Build context is `~/eksplain-build/` on the VM (populated by
 # deploy/build_and_import.sh via rsync), containing:
 #   backend/           - this repo's backend/ (pyproject.toml, uv.lock, src/)
 #   frontend-dist/      - frontend/dist/ renamed on the rsync destination side
@@ -37,9 +37,9 @@ RUN uv sync --locked --no-dev
 # frontend-dist/ in the build context).
 COPY frontend-dist/ /app/frontend-dist/
 
-ENV KDIAG_FRONTEND_DIST_PATH=/app/frontend-dist
+ENV EKSPLAIN_FRONTEND_DIST_PATH=/app/frontend-dist
 ENV PATH="/app/backend/.venv/bin:${PATH}"
 
 EXPOSE 8000
 
-CMD ["uvicorn", "kdiag.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "eksplain.main:app", "--host", "0.0.0.0", "--port", "8000"]

@@ -6,7 +6,7 @@
   "services": [
     {
       "name": "lb-demo",
-      "namespace": "kdiag-scenario-eks-lb-controller",
+      "namespace": "eksplain-scenario-eks-lb-controller",
       "type": "LoadBalancer",
       "selector": {"app": "lb-demo-nonexistent"},
       "cluster_ip": "10.43.0.100",

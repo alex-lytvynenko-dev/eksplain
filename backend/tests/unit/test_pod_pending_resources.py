@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from helpers import load_cluster_snapshot
 
-from kdiag.checks.base import Snapshot
-from kdiag.checks.pod_pending_resources import check
-from kdiag.models import Severity
+from eksplain.checks.base import Snapshot
+from eksplain.checks.pod_pending_resources import check
+from eksplain.models import Severity
 
 
 def test_pending_resources_detected_positive_fixture() -> None:

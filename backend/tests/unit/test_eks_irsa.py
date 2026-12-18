@@ -4,13 +4,13 @@ from datetime import UTC, datetime
 
 from helpers import load_cluster_snapshot
 
-from kdiag.checks.base import Snapshot
-from kdiag.checks.eks_irsa import check
-from kdiag.collectors.aws_snapshot import AwsSnapshot, IamRoleInfo
-from kdiag.models import Severity
+from eksplain.checks.base import Snapshot
+from eksplain.checks.eks_irsa import check
+from eksplain.collectors.aws_snapshot import AwsSnapshot, IamRoleInfo
+from eksplain.models import Severity
 
-_MISSING_ROLE_ARN = "arn:aws:iam::123456789012:role/kdiag-demo-missing-role"
-_GOOD_ROLE_ARN = "arn:aws:iam::123456789012:role/kdiag-demo-good-role"
+_MISSING_ROLE_ARN = "arn:aws:iam::123456789012:role/eksplain-demo-missing-role"
+_GOOD_ROLE_ARN = "arn:aws:iam::123456789012:role/eksplain-demo-good-role"
 
 
 def test_missing_role_detected() -> None:

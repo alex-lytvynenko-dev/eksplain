@@ -2,7 +2,7 @@
   "check_id": "pod.crashloop",
   "resource": {
     "kind": "Pod",
-    "namespace": "kdiag-scenario-pod-crashloop",
+    "namespace": "eksplain-scenario-pod-crashloop",
     "name": "crashloop-demo"
   },
   "min_severity": "high"

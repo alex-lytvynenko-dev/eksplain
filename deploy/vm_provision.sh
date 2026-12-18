@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Idempotent VM provisioning for kdiag mock environment.
+# Idempotent VM provisioning for eksplain mock environment.
 # Installs: docker, uv, moto server (systemd), k3s (single node, traefik/servicelb disabled).
 set -euo pipefail
 
@@ -29,9 +29,9 @@ if [ ! -x "$MOTO_BIN" ]; then
   exit 1
 fi
 
-sudo tee /etc/systemd/system/kdiag-moto.service >/dev/null <<EOF
+sudo tee /etc/systemd/system/eksplain-moto.service >/dev/null <<EOF
 [Unit]
-Description=kdiag mock AWS (moto server)
+Description=eksplain mock AWS (moto server)
 After=network.target
 
 [Service]
@@ -45,9 +45,9 @@ RestartSec=2
 WantedBy=multi-user.target
 EOF
 sudo systemctl daemon-reload
-sudo systemctl enable --now kdiag-moto
+sudo systemctl enable --now eksplain-moto
 sleep 2
-sudo systemctl is-active --quiet kdiag-moto
+sudo systemctl is-active --quiet eksplain-moto
 
 echo "== k3s =="
 if ! systemctl is-active --quiet k3s 2>/dev/null; then

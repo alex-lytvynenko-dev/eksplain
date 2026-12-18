@@ -8,7 +8,7 @@
   "pvcs": [
     {
       "name": "ebs-pvc-demo",
-      "namespace": "kdiag-scenario-eks-ebs-csi",
+      "namespace": "eksplain-scenario-eks-ebs-csi",
       "phase": "Pending",
       "storage_class": "gp2",
       "creation_timestamp": "2026-01-01T00:00:00Z"

@@ -10,7 +10,7 @@ import { SEVERITY_CLASSES, SEVERITY_LABEL } from '../components/severity'
 import { relativeTime } from '../lib/time'
 
 // The findings endpoint paginates (max page size 1000, see
-// backend/src/kdiag/api/routes.py) — for this environment's finding volumes one
+// backend/src/eksplain/api/routes.py) — for this environment's finding volumes one
 // page is always enough to compute accurate severity/category breakdowns without
 // a dedicated aggregate endpoint.
 const OVERVIEW_FINDINGS_QUERY = { limit: 1000, offset: 0 }

@@ -5,13 +5,13 @@
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: kdiag-scenario-pod-probes
+  name: eksplain-scenario-pod-probes
 ---
 apiVersion: v1
 kind: Pod
 metadata:
   name: probes-demo
-  namespace: kdiag-scenario-pod-probes
+  namespace: eksplain-scenario-pod-probes
   labels:
     app: probes-demo
 spec:

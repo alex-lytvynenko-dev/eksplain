@@ -4,13 +4,13 @@ from datetime import UTC, datetime
 
 from helpers import load_cluster_snapshot
 
-from kdiag.checks.base import Snapshot
-from kdiag.checks.eks_auth import check
-from kdiag.collectors.aws_snapshot import AwsSnapshot, EksClusterInfo, NodegroupInfo
-from kdiag.collectors.k8s_snapshot import ClusterSnapshot, ConfigMapInfo
-from kdiag.models import Severity
+from eksplain.checks.base import Snapshot
+from eksplain.checks.eks_auth import check
+from eksplain.collectors.aws_snapshot import AwsSnapshot, EksClusterInfo, NodegroupInfo
+from eksplain.collectors.k8s_snapshot import ClusterSnapshot, ConfigMapInfo
+from eksplain.models import Severity
 
-_NODEGROUP_ROLE_ARN = "arn:aws:iam::123456789012:role/kdiag-demo-nodegroup-role"
+_NODEGROUP_ROLE_ARN = "arn:aws:iam::123456789012:role/eksplain-demo-nodegroup-role"
 
 
 def _aws_snapshot(nodegroup_status: str = "ACTIVE") -> AwsSnapshot:

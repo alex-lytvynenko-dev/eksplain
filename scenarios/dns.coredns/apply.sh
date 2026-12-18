@@ -8,7 +8,7 @@
 # (fixed tmp path: only one scenario run happens at a time, per the task spec).
 set -euo pipefail
 
-REPLICAS_FILE="/tmp/kdiag-coredns-original-replicas"
+REPLICAS_FILE="/tmp/eksplain-coredns-original-replicas"
 
 current_replicas="$(kubectl -n kube-system get deployment coredns -o jsonpath='{.spec.replicas}')"
 echo "${current_replicas}" > "${REPLICAS_FILE}"

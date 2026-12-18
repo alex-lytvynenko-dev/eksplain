@@ -24,7 +24,7 @@
       "name": "fresh-pvc",
       "namespace": "default",
       "phase": "Pending",
-      "storage_class": "kdiag-broken-immediate",
+      "storage_class": "eksplain-broken-immediate",
       "creation_timestamp": "2030-01-01T00:00:00Z"
     }
   ],
@@ -40,7 +40,7 @@
       "volume_binding_mode": "Immediate"
     },
     {
-      "name": "kdiag-broken-immediate",
+      "name": "eksplain-broken-immediate",
       "provisioner": "example.com/no-such-provisioner",
       "volume_binding_mode": "Immediate"
     }

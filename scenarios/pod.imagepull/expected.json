@@ -2,7 +2,7 @@
   "check_id": "pod.imagepull",
   "resource": {
     "kind": "Pod",
-    "namespace": "kdiag-scenario-pod-imagepull",
+    "namespace": "eksplain-scenario-pod-imagepull",
     "name": "imagepull-demo"
   },
   "min_severity": "high"

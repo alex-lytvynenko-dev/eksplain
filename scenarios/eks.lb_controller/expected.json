@@ -2,7 +2,7 @@
   "check_id": "eks.lb_controller",
   "resource": {
     "kind": "Service",
-    "namespace": "kdiag-scenario-eks-lb-controller",
+    "namespace": "eksplain-scenario-eks-lb-controller",
     "name": "lb-demo"
   },
   "min_severity": "medium"

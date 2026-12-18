@@ -2,10 +2,10 @@
 # Build pipeline:
 #   1. `npm run build` in frontend/ on the Mac -> frontend/dist/
 #   2. rsync backend/, frontend/dist/ (as frontend-dist/), deploy/, Dockerfile.backend
-#      to a dedicated staging dir on the VM (~/kdiag-build/), self-contained so the
+#      to a dedicated staging dir on the VM (~/eksplain-build/), self-contained so the
 #      Docker build context is reproducible and independent of any other checkout.
 #   3. `docker build` on the VM (never on the Mac).
-#   4. `docker image prune -f` + remove the previous `kdiag:local` image tag before
+#   4. `docker image prune -f` + remove the previous `eksplain:local` image tag before
 #      building the new one, so repeated rebuilds don't accumulate dangling layers
 #      against the VM's disk budget.
 #   5. `docker save | sudo k3s ctr images import -` to get the image into k3s's own
@@ -18,8 +18,8 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VM_HOST="${1:-server}"
-IMAGE_TAG="kdiag:local"
-BUILD_DIR="kdiag-build"
+IMAGE_TAG="eksplain:local"
+BUILD_DIR="eksplain-build"
 
 echo "[build_and_import] building frontend on the Mac"
 (cd "${ROOT_DIR}/frontend" && npm install && npm run build)

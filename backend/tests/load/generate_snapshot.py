@@ -2,19 +2,19 @@
 `test_load.py`). Not a fixture file (unlike `tests/fixtures/*.json`) because the
 shape needs to scale with a `pod_count` parameter rather than being hand-authored.
 
-Produces a snapshot with a realistic, non-sparse event list, because a 1000-pod fixture with a handful of events
-"would not exercise [the per-pod event-correlation] path at all" — so this
-generator deliberately puts ~10% of pods into Pending/restarting states, each with
-2-5 correlated events, on top of baseline Scheduled+Pulled events for every healthy
-pod, so `pod.pending.resources`, `pod.pending.scheduling`, and `pod.probes` (the
-three event-correlating checks) all have real candidate x event volume to work through.
+Produces a snapshot with a realistic, non-sparse event list: a 1000-pod fixture with
+only a handful of events would not exercise the per-pod event-correlation path at all,
+so this generator deliberately puts ~10% of pods into Pending/restarting states, each
+with 2-5 correlated events, on top of baseline Scheduled+Pulled events for every healthy
+pod, so `pod.pending.resources`, `pod.pending.scheduling`, and `pod.probes` (the three
+event-correlating checks) all have real candidate x event volume to work through.
 """
 
 from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from kdiag.collectors.k8s_snapshot import (
+from eksplain.collectors.k8s_snapshot import (
     ClusterSnapshot,
     ContainerState,
     ContainerStatus,

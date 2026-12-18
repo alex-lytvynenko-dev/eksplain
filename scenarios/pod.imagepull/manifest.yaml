@@ -3,19 +3,19 @@
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: kdiag-scenario-pod-imagepull
+  name: eksplain-scenario-pod-imagepull
 ---
 apiVersion: v1
 kind: Pod
 metadata:
   name: imagepull-demo
-  namespace: kdiag-scenario-pod-imagepull
+  namespace: eksplain-scenario-pod-imagepull
   labels:
     app: imagepull-demo
 spec:
   containers:
     - name: main
-      image: kdiag-nonexistent-registry.invalid/does-not-exist:latest
+      image: eksplain-nonexistent-registry.invalid/does-not-exist:latest
       resources:
         requests:
           cpu: 10m

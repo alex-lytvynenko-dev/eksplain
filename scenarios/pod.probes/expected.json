@@ -2,7 +2,7 @@
   "check_id": "pod.probes",
   "resource": {
     "kind": "Pod",
-    "namespace": "kdiag-scenario-pod-probes",
+    "namespace": "eksplain-scenario-pod-probes",
     "name": "probes-demo"
   },
   "min_severity": "medium"

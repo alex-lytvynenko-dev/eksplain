@@ -3,13 +3,13 @@
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: kdiag-scenario-pod-crashloop
+  name: eksplain-scenario-pod-crashloop
 ---
 apiVersion: v1
 kind: Pod
 metadata:
   name: crashloop-demo
-  namespace: kdiag-scenario-pod-crashloop
+  namespace: eksplain-scenario-pod-crashloop
   labels:
     app: crashloop-demo
 spec:

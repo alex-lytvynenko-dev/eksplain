@@ -1,11 +1,11 @@
-# kdiag dashboard (frontend/)
+# eksplain dashboard (frontend/)
 
 React + TypeScript + Vite SPA, TanStack Query for data fetching/caching, Tailwind
 for styling, react-router for the three routes. See README.md for the stack.
 
 ## Health score color bands
 
-`GET /api/cluster` returns `health_score` (0-100, formula in docs/checks.md and as a comment in `backend/src/kdiag/api/routes.py`). The dashboard maps
+`GET /api/cluster` returns `health_score` (0-100, formula in docs/checks.md and as a comment in `backend/src/eksplain/api/routes.py`). The dashboard maps
 it to a color band in `frontend/src/components/severity.ts` (`healthScoreBand`):
 
 | Score range | Band       | Color (light / dark)                  |

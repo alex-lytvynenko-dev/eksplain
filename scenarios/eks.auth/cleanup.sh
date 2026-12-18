@@ -8,12 +8,12 @@
 # cleanup run without apply having run first).
 set -euo pipefail
 
-CAPTURE_FILE="/tmp/kdiag-aws-auth-maproles-original"
+CAPTURE_FILE="/tmp/eksplain-aws-auth-maproles-original"
 
 if [[ ! -s "${CAPTURE_FILE}" ]]; then
   echo "[eks.auth] no capture file found, writing known-good baseline mapRoles"
   cat > "${CAPTURE_FILE}" <<'ROLES_EOF'
-- rolearn: arn:aws:iam::123456789012:role/kdiag-demo-nodegroup-role
+- rolearn: arn:aws:iam::123456789012:role/eksplain-demo-nodegroup-role
   username: system:node:{{EC2PrivateDNSName}}
   groups:
     - system:bootstrappers

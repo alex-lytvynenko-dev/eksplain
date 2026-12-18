@@ -1,0 +1,6 @@
+apiVersion: v2
+name: eksplain
+description: eksplain — Kubernetes / Amazon EKS diagnostic tool (backend + dashboard, single combined image)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

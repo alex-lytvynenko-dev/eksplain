@@ -472,7 +472,7 @@ wheels = [
 ]
 
 [[package]]
-name = "kdiag"
+name = "eksplain"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

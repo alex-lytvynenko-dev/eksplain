@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from helpers import load_aws_snapshot, load_cluster_snapshot
 
-from kdiag.checks.base import Snapshot
-from kdiag.checks.eks_cni_ip_exhaustion import check
-from kdiag.models import Severity
+from eksplain.checks.base import Snapshot
+from eksplain.checks.eks_cni_ip_exhaustion import check
+from eksplain.models import Severity
 
 
 def test_low_available_ip_subnet_detected() -> None:
