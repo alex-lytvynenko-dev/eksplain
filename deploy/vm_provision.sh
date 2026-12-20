@@ -7,7 +7,15 @@ export DEBIAN_FRONTEND=noninteractive
 
 echo "== packages =="
 sudo apt-get update -y
-sudo apt-get install -y docker.io curl ca-certificates jq
+sudo apt-get install -y curl ca-certificates jq
+# Install docker.io only when no Docker is present. Hosts that already run Docker CE
+# (e.g. a Raspberry Pi with other containers) would hit a package conflict with
+# docker.io, and apt could remove the existing Docker install.
+if command -v docker >/dev/null 2>&1; then
+  echo "docker already installed ($(docker --version)), skipping docker.io"
+else
+  sudo apt-get install -y docker.io
+fi
 
 echo "== docker =="
 sudo systemctl enable --now docker

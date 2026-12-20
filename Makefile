@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 .SHELLFLAGS := -eu -o pipefail -c
 .ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
-VM_HOST := server
+VM_HOST ?= server
 LOGDIR := $(.ROOT)/logs
 TS := $(shell date +%Y%m%dT%H%M%S)
 
@@ -74,11 +74,11 @@ test: | $(LOGDIR)
 
 .PHONY: verify-backend
 verify-backend: lint typecheck test | $(LOGDIR)
-	@bash deploy/verify_backend.sh 2>&1 | tee $(LOGDIR)/verify-backend.$(TS).log
+	@bash deploy/verify_backend.sh $(VM_HOST) 2>&1 | tee $(LOGDIR)/verify-backend.$(TS).log
 
 .PHONY: verify-checks
 verify-checks: lint typecheck test | $(LOGDIR)
-	@bash deploy/verify_checks.sh 2>&1 | tee $(LOGDIR)/verify-checks.$(TS).log
+	@bash deploy/verify_checks.sh $(VM_HOST) 2>&1 | tee $(LOGDIR)/verify-checks.$(TS).log
 
 .PHONY: e2e
 e2e: | $(LOGDIR)
@@ -91,7 +91,7 @@ ui-e2e: | $(LOGDIR)
 .PHONY: verify-ui
 verify-ui: | $(LOGDIR)
 	cd frontend && npm install && npm run build 2>&1 | tee $(LOGDIR)/verify-ui.$(TS).log
-	@bash deploy/verify_ui.sh 2>&1 | tee -a $(LOGDIR)/verify-ui.$(TS).log
+	@bash deploy/verify_ui.sh $(VM_HOST) 2>&1 | tee -a $(LOGDIR)/verify-ui.$(TS).log
 
 .PHONY: deploy
 deploy: | $(LOGDIR)

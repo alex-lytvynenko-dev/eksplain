@@ -173,6 +173,8 @@ make scenarios
 
 `make scenarios-clean` removes the scenario workloads.
 
+The targets reach the mock host over SSH through the alias `server`. To use another arm64 or amd64 Linux host, such as a Raspberry Pi 5, pass `VM_HOST=<alias>` to any target, for example `make vm-provision deploy verify-all VM_HOST=pi`. The alias's `HostName` must be an IP address, not an mDNS name like `host.local`: pods cannot resolve `.local` names, and the k3s API certificate is issued for the IP.
+
 ## License
 
 Copyright 2026 Oleksiy Lytvynenko.
