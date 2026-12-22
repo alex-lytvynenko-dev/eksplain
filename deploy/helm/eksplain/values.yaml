@@ -16,6 +16,10 @@ replicaCount: 1
 
 serviceAccount:
   name: eksplain
+  # Extra ServiceAccount annotations. For IRSA on a real EKS cluster, set the IAM
+  # role eksplain should assume (and aws.useStaticCredentials=false), e.g.
+  # --set serviceAccount.annotations."eks\.amazonaws\.com/role-arn"=arn:aws:iam::<acct>:role/eksplain-readonly
+  annotations: {}
 
 service:
   type: NodePort
@@ -27,7 +31,14 @@ service:
   nodePort: 30080
 
 aws:
-  # Reachable-from-in-cluster moto endpoint. No default that would silently point
+  # Whether to collect AWS/EKS data at all (EKSPLAIN_AWS_ENABLED). Set false for a
+  # Kubernetes-only install; the eks.* checks then report nothing.
+  enabled: true
+  # The EKS cluster the AWS collector describes (EKSPLAIN_EKS_CLUSTER_NAME). "demo"
+  # is the cluster deploy/moto_seed.py seeds; set your real cluster's name on EKS.
+  clusterName: demo
+  # Reachable-from-in-cluster moto endpoint. For real AWS set this to "" -- the env
+  # var is then omitted and boto3 uses each service's default AWS endpoint. No default that would silently point
   # at the wrong host — Makefile's `deploy` target always overrides this with the
   # VM's real IP via --set. Kept here (rather than omitted) so `helm template`/
   # `helm lint` don't fail on a missing required value, and so the intent is
@@ -49,6 +60,12 @@ aws:
   # templates/secret.yaml does NOT template its own Secret (avoids a conflicting
   # duplicate), and accessKeyId/secretAccessKey above are ignored.
   existingSecret: ""
+  # Inject AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY from a Secret (the mock pair above,
+  # or aws.existingSecret). Set false to use IRSA (see serviceAccount.annotations)
+  # or a node instance profile: boto3 prefers static key env vars over a web
+  # identity token, so they must be absent for IRSA to take effect. When false, no
+  # Secret is templated and existingSecret/accessKeyId/secretAccessKey are ignored.
+  useStaticCredentials: true
 
 scan:
   intervalSeconds: 60

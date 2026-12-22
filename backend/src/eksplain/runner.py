@@ -43,9 +43,9 @@ AWS_UNREACHABLE_DOCS_LINK = "docs/checks.md#eksaws_unreachable"
 def _build_aws_unreachable_finding() -> Finding:
     """an info-severity Finding emitted (instead of
     silently emitting zero EKS findings, which is indistinguishable from "no EKS
-    issues") when AWS collection was actually attempted this scan (`EKSPLAIN_AWS_ENDPOINT_URL`
-    is configured) but failed. Deliberately NOT emitted when AWS was never configured
-    at all (`settings.aws_endpoint_url` unset) -- that's a deliberate k8s-only
+    issues") when AWS collection was actually attempted this scan
+    (`settings.aws_collection_enabled`) but failed. Deliberately NOT emitted when AWS
+    collection is turned off -- that's a deliberate k8s-only
     deployment choice, not a failure, and would spam a finding on every single scan
     forever otherwise."""
     resource = ResourceRef(kind="AwsSnapshot", name="aws")
@@ -56,17 +56,22 @@ def _build_aws_unreachable_finding() -> Finding:
         severity=Severity.INFO,
         category=Category.EKS_CONTROL_PLANE,
         resource=resource,
-        evidence={"aws_endpoint_url": settings.aws_endpoint_url},
+        evidence={
+            "aws_endpoint_url": settings.aws_endpoint,
+            "eks_cluster_name": settings.eks_cluster_name,
+            "aws_region": settings.aws_region,
+        },
         probable_cause=(
-            "EKSPLAIN_AWS_ENDPOINT_URL is configured, but this scan's AWS/EKS collection "
+            "AWS collection is enabled, but this scan's AWS/EKS collection "
             "attempt failed (endpoint unreachable, or a boto3 call errored -- see the "
             "'aws_snapshot_failed'/'aws_snapshot_failed_unexpected' warning log for the "
             "underlying exception). All eks.* checks were skipped this scan; k8s-only "
             "checks still ran normally."
         ),
         remediation=(
-            "Confirm the configured AWS/moto endpoint is reachable from inside the "
-            "cluster and that credentials are valid. This finding clears automatically "
+            "Confirm the AWS (or moto) endpoint is reachable from inside the cluster, "
+            "that credentials and region are valid, and that EKSPLAIN_EKS_CLUSTER_NAME "
+            "names an existing cluster. This finding clears automatically "
             "on the next scan once AWS collection succeeds again."
         ),
         docs_link=AWS_UNREACHABLE_DOCS_LINK,
@@ -197,9 +202,10 @@ class ScanStore:
         # AWS was configured (an attempt was expected) but this scan's
         # collection came back empty -- surface that as an info finding rather than
         # silently emitting zero EKS findings (indistinguishable from "no EKS issues").
-        # Never fires if AWS was never configured at all (settings.aws_endpoint_url
-        # unset) -- that's a deliberate k8s-only deployment, not a failure.
-        if settings.aws_endpoint_url and aws_snapshot is None:
+        # Never fires when AWS collection is turned off
+        # (settings.aws_collection_enabled false) -- that's a deliberate k8s-only
+        # deployment, not a failure.
+        if settings.aws_collection_enabled and aws_snapshot is None:
             findings.append(_build_aws_unreachable_finding())
 
         if cluster_snapshot is not None:

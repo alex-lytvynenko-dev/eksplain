@@ -1,5 +1,10 @@
-"""Talks to AWS (boto3 `eks`/`ec2` clients, via moto's `endpoint_url` now, real AWS
-later by configuration only — project constraint) and builds an `AwsSnapshot`.
+"""Talks to AWS (boto3 `eks`/`ec2`/`iam` clients) and builds an `AwsSnapshot`.
+
+Mock and real AWS differ by configuration only: with `EKSPLAIN_AWS_ENDPOINT_URL`
+set, every client goes to that one URL (a moto server); with it unset and
+`EKSPLAIN_AWS_ENABLED=true`, boto3 uses each service's default AWS endpoint and its
+normal credential chain (IRSA, instance profile, env vars). The cluster described is
+`EKSPLAIN_EKS_CLUSTER_NAME` (default "demo", the cluster the moto lab seeds).
 
 The pod-level checks (pod.crashloop/pod.oomkilled/pod.pending.resources) are purely
 k8s-side and don't use this collector at all. This is deliberately a thin "does it
@@ -33,11 +38,6 @@ from eksplain.config import settings
 
 logger = structlog.get_logger(__name__)
 
-EKS_CLUSTER_NAME = "demo"
-"""The mock environment (deploy/moto_seed.py) seeds exactly one EKS cluster, "demo".
-A future real-AWS deployment would make this configurable; kept as a constant here
-since multi-cluster support isn't needed yet."""
-
 
 def _session() -> boto3.session.Session:
     # Credentials come from the environment (AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY),
@@ -45,8 +45,8 @@ def _session() -> boto3.session.Session:
     return boto3.session.Session(region_name=settings.aws_region)
 
 
-def _describe_cluster(eks: Any) -> EksClusterInfo | None:
-    resp = eks.describe_cluster(name=EKS_CLUSTER_NAME)
+def _describe_cluster(eks: Any, cluster_name: str) -> EksClusterInfo | None:
+    resp = eks.describe_cluster(name=cluster_name)
     cluster = resp["cluster"]
     return EksClusterInfo(
         name=cluster["name"],
@@ -57,11 +57,11 @@ def _describe_cluster(eks: Any) -> EksClusterInfo | None:
     )
 
 
-def _describe_nodegroups(eks: Any) -> list[NodegroupInfo]:
-    names = eks.list_nodegroups(clusterName=EKS_CLUSTER_NAME).get("nodegroups", [])
+def _describe_nodegroups(eks: Any, cluster_name: str) -> list[NodegroupInfo]:
+    names = eks.list_nodegroups(clusterName=cluster_name).get("nodegroups", [])
     nodegroups: list[NodegroupInfo] = []
     for name in names:
-        ng = eks.describe_nodegroup(clusterName=EKS_CLUSTER_NAME, nodegroupName=name)["nodegroup"]
+        ng = eks.describe_nodegroup(clusterName=cluster_name, nodegroupName=name)["nodegroup"]
         nodegroups.append(
             NodegroupInfo(
                 name=ng["nodegroupName"],
@@ -134,20 +134,24 @@ def collect_aws_snapshot(extra_role_arns: list[str] | None = None) -> AwsSnapsho
     `runner.py`'s `_execute`, which extracts these ARNs from the already-collected
     `ClusterSnapshot` and passes them in), so the caller is responsible for
     supplying whatever ARNs it wants looked up. Deduped here before any lookup."""
-    if not settings.aws_endpoint_url:
-        logger.info("aws_collector_skipped", reason="no_endpoint_configured")
+    if not settings.aws_collection_enabled:
+        logger.info("aws_collector_skipped", reason="aws_collection_disabled")
         return None
 
+    # `endpoint` is None for real AWS, so boto3 uses each service's own default
+    # host; a moto server serves every service on the one configured URL.
+    endpoint = settings.aws_endpoint
+    cluster_name = settings.eks_cluster_name
     session = _session()
     try:
-        eks = session.client("eks", endpoint_url=settings.aws_endpoint_url)
-        ec2 = session.client("ec2", endpoint_url=settings.aws_endpoint_url)
-        iam = session.client("iam", endpoint_url=settings.aws_endpoint_url)
+        eks = session.client("eks", endpoint_url=endpoint)
+        ec2 = session.client("ec2", endpoint_url=endpoint)
+        iam = session.client("iam", endpoint_url=endpoint)
 
-        cluster = _describe_cluster(eks)
+        cluster = _describe_cluster(eks, cluster_name)
         if cluster is None:
             return None
-        nodegroups = _describe_nodegroups(eks)
+        nodegroups = _describe_nodegroups(eks, cluster_name)
         # Dedupe: multiple nodegroups commonly share the same subnets, and moto's
         # EC2 DescribeSubnets mishandles a SubnetIds list containing duplicates
         # (treats a repeated ID as already-consumed and reports NotFound) —

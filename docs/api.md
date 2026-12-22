@@ -156,7 +156,7 @@ If a scan is already running, the response is still `202` and returns that scan.
 
 `state` is `idle` or `running`. Before the first scan, `scan_id`, `started_at`, and `finished_at` are `null`, `duration_s` is `null`, and `findings_count` is `0`.
 
-`error` is `null`, or `k8s collection failed: ...` when the Kubernetes collector raised. An AWS collection failure is not copied into `error`. Findings from a scan that could not read the cluster are empty, except an info finding when `EKSPLAIN_AWS_ENDPOINT_URL` is set and AWS collection returned nothing.
+`error` is `null`, or `k8s collection failed: ...` when the Kubernetes collector raised. An AWS collection failure is not copied into `error`. Findings from a scan that could not read the cluster are empty, except an info finding when AWS collection is enabled and returned nothing.
 
 ## GET /api/checks
 

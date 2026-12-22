@@ -601,12 +601,14 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   rather than a `checks/*.py` module, since it's a signal about *collection*
   failing, not something derivable from a `Snapshot` that was already successfully
   built.
-- **Detection/trigger condition**: `settings.aws_endpoint_url` is configured
-  (non-empty — i.e. AWS collection was actually attempted this scan) AND
+- **Detection/trigger condition**: AWS collection is enabled
+  (`settings.aws_collection_enabled`: `EKSPLAIN_AWS_ENABLED=true`, or unset with
+  `EKSPLAIN_AWS_ENDPOINT_URL` configured — i.e. AWS collection was actually attempted
+  this scan) AND
   `collect_aws_snapshot()` returned `None` (endpoint unreachable, a boto3 call
   raised, or any other soft-degraded AWS failure — see `aws_collector.py`'s own
-  broad `except` clauses). Deliberately **not** emitted when
-  `settings.aws_endpoint_url` was never set at all — that is a legitimate,
+  broad `except` clauses). Deliberately **not** emitted when AWS collection is
+  turned off (`EKSPLAIN_AWS_ENABLED=false`, or unset with no endpoint URL) — that is a legitimate,
   deliberate k8s-only deployment choice, not a failure, and firing this on every
   single scan forever in that case would just be noise.
 - **Why this exists**: before this was implemented, an unreachable AWS/moto
@@ -615,9 +617,10 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   point of view from "this cluster genuinely has no EKS issues." This finding
   makes that failure mode visible in the normal findings table/API with no
   frontend changes required.
-- **Evidence**: `aws_endpoint_url` (the configured endpoint that failed).
-- **Probable cause**: the configured AWS/moto endpoint is unreachable, or
-  credentials/permissions are invalid.
+- **Evidence**: `aws_endpoint_url` (the configured endpoint, or `null` for AWS's
+  default endpoints), `eks_cluster_name`, `aws_region`.
+- **Probable cause**: the AWS/moto endpoint is unreachable, credentials/permissions
+  are invalid, or `EKSPLAIN_EKS_CLUSTER_NAME` names a cluster that does not exist.
 - **Remediation**: confirm the endpoint is reachable from inside the cluster and
   that credentials are valid; this finding clears automatically on the next scan
   once AWS collection succeeds again.

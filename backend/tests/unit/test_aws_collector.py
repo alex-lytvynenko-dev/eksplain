@@ -9,13 +9,16 @@ import boto3.session
 import pytest
 from moto import mock_aws
 
-from eksplain.collectors.aws_collector import EKS_CLUSTER_NAME, collect_aws_snapshot
+from eksplain.collectors.aws_collector import collect_aws_snapshot
 from eksplain.config import settings
 
 _TRUST_POLICY = (
     '{"Version":"2012-10-17","Statement":[{"Effect":"Allow",'
     '"Principal":{"Service":"ec2.amazonaws.com"},"Action":"sts:AssumeRole"}]}'
 )
+
+
+_CLUSTER_NAME = "demo"
 
 
 class _DropEndpointUrlSession(boto3.session.Session):
@@ -43,6 +46,8 @@ def test_collect_aws_snapshot_describes_cluster(monkeypatch: pytest.MonkeyPatch)
     # all" check; the value itself is stripped before reaching boto3 (see
     # _DropEndpointUrlSession above).
     monkeypatch.setattr(settings, "aws_endpoint_url", "https://moto.invalid:5005")
+    monkeypatch.setattr(settings, "aws_enabled", None)
+    monkeypatch.setattr(settings, "eks_cluster_name", _CLUSTER_NAME)
     monkeypatch.setattr(boto3.session, "Session", _DropEndpointUrlSession)
 
     iam = boto3.client("iam", region_name=region)
@@ -54,14 +59,14 @@ def test_collect_aws_snapshot_describes_cluster(monkeypatch: pytest.MonkeyPatch)
 
     eks = boto3.client("eks", region_name=region)
     eks.create_cluster(
-        name=EKS_CLUSTER_NAME,
+        name=_CLUSTER_NAME,
         version="1.27",
         roleArn=role["Role"]["Arn"],
         resourcesVpcConfig={"subnetIds": [subnet["SubnetId"]]},
         tags={"eksplain.io/addon-vpc-cni-version": "v1.12.0-eksbuild.1"},
     )
     eks.create_nodegroup(
-        clusterName=EKS_CLUSTER_NAME,
+        clusterName=_CLUSTER_NAME,
         nodegroupName="ng-test",
         nodeRole=role["Role"]["Arn"],
         subnets=[subnet["SubnetId"]],
@@ -71,7 +76,7 @@ def test_collect_aws_snapshot_describes_cluster(monkeypatch: pytest.MonkeyPatch)
 
     assert snapshot is not None
     assert snapshot.cluster is not None
-    assert snapshot.cluster.name == EKS_CLUSTER_NAME
+    assert snapshot.cluster.name == _CLUSTER_NAME
     assert snapshot.cluster.version == "1.27"
     assert snapshot.cluster.tags.get("eksplain.io/addon-vpc-cni-version") == "v1.12.0-eksbuild.1"
     assert len(snapshot.nodegroups) == 1
@@ -84,4 +89,60 @@ def test_collect_aws_snapshot_returns_none_without_endpoint(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(settings, "aws_endpoint_url", None)
+    monkeypatch.setattr(settings, "aws_enabled", None)
     assert collect_aws_snapshot() is None
+
+
+def test_collect_aws_snapshot_returns_none_when_explicitly_disabled(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "aws_endpoint_url", "https://moto.invalid:5005")
+    monkeypatch.setattr(settings, "aws_enabled", False)
+    assert collect_aws_snapshot() is None
+
+
+class _RecordingSession(boto3.session.Session):
+    """Records the endpoint_url each client is created with, then drops it so the
+    in-process @mock_aws interception still applies."""
+
+    endpoints: list[object] = []
+
+    def client(self, *args: object, **kwargs: object) -> object:
+        _RecordingSession.endpoints.append(kwargs.pop("endpoint_url", "<absent>"))
+        return super().client(*args, **kwargs)  # type: ignore[arg-type]
+
+
+@mock_aws
+def test_real_aws_mode_uses_default_endpoints_and_configured_cluster(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """EKSPLAIN_AWS_ENABLED=true with no endpoint URL: collection runs, every client
+    gets endpoint_url=None (boto3's per-service AWS defaults), and the cluster named by
+    EKSPLAIN_EKS_CLUSTER_NAME is described."""
+    region = "us-east-1"
+    monkeypatch.setattr(settings, "aws_region", region)
+    monkeypatch.setattr(settings, "aws_endpoint_url", "")
+    monkeypatch.setattr(settings, "aws_enabled", True)
+    monkeypatch.setattr(settings, "eks_cluster_name", "prod-cluster")
+    _RecordingSession.endpoints = []
+    monkeypatch.setattr(boto3.session, "Session", _RecordingSession)
+
+    iam = boto3.client("iam", region_name=region)
+    role = iam.create_role(RoleName="eksplain-prod-role", AssumeRolePolicyDocument=_TRUST_POLICY)
+    ec2 = boto3.client("ec2", region_name=region)
+    vpc = ec2.create_vpc(CidrBlock="10.1.0.0/16")["Vpc"]
+    subnet = ec2.create_subnet(VpcId=vpc["VpcId"], CidrBlock="10.1.1.0/24")["Subnet"]
+    eks = boto3.client("eks", region_name=region)
+    eks.create_cluster(
+        name="prod-cluster",
+        version="1.30",
+        roleArn=role["Role"]["Arn"],
+        resourcesVpcConfig={"subnetIds": [subnet["SubnetId"]]},
+    )
+
+    snapshot = collect_aws_snapshot()
+
+    assert snapshot is not None
+    assert snapshot.cluster is not None
+    assert snapshot.cluster.name == "prod-cluster"
+    assert _RecordingSession.endpoints == [None, None, None]

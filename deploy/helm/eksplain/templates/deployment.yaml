@@ -27,11 +27,22 @@ spec:
             - name: http
               containerPort: 8000
           env:
+            - name: EKSPLAIN_AWS_ENABLED
+              value: {{ .Values.aws.enabled | quote }}
+            - name: EKSPLAIN_EKS_CLUSTER_NAME
+              value: {{ .Values.aws.clusterName | quote }}
+            # Omitted when empty, so boto3 uses each service's default AWS endpoint
+            # (real AWS) instead of one shared moto URL.
+            {{- if .Values.aws.endpointUrl }}
             - name: EKSPLAIN_AWS_ENDPOINT_URL
               value: {{ .Values.aws.endpointUrl | quote }}
-            # sourced from a Secret (secretKeyRef), never a plaintext
+            {{- end }}
+            # Static keys, sourced from a Secret (secretKeyRef), never a plaintext
             # `value:` -- see templates/secret.yaml for the mock-mode default, or
             # set `aws.existingSecret` to point at a pre-existing Secret instead.
+            # Omitted with aws.useStaticCredentials=false, because boto3 prefers
+            # these env vars over an IRSA web identity token.
+            {{- if .Values.aws.useStaticCredentials }}
             - name: AWS_ACCESS_KEY_ID
               valueFrom:
                 secretKeyRef:
@@ -42,6 +53,7 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.aws.existingSecret | default (printf "%s-aws-credentials" .Values.serviceAccount.name) }}
                   key: secret-access-key
+            {{- end }}
             - name: AWS_DEFAULT_REGION
               value: {{ .Values.aws.region | quote }}
             - name: EKSPLAIN_AWS_REGION
