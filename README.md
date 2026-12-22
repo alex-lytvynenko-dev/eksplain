@@ -38,8 +38,8 @@ Collector (k8s client / boto3) -> Pydantic Snapshot -> Checks (pure functions) -
 - **Collectors** (`backend/src/eksplain/collectors/`) are the only code that talks to the Kubernetes API
   or AWS. `k8s_collector.py` uses the official sync `kubernetes` client (paginated `list_*` calls,
   `limit`/`_continue`), run off the event loop via `run_in_threadpool`. `aws_collector.py` uses boto3
-  against a configurable `endpoint_url` — point it at moto for the mock environment, or leave it unset
-  for the real AWS credential chain. Either collector failing degrades gracefully (`None`/soft-fail);
+  with an optional `endpoint_url`: point it at moto for the mock environment, or leave it unset and set
+  `EKSPLAIN_AWS_ENABLED=true` for real AWS endpoints and the normal credential chain. Either collector failing degrades gracefully (`None`/soft-fail);
   neither can crash a scan or block the other.
 - **Checks** (`backend/src/eksplain/checks/`) are pure functions: `Snapshot -> list[Finding]`. They never
   call an API directly, which is what makes them trivially unit-testable with static fixtures and
@@ -75,25 +75,43 @@ Collector (k8s client / boto3) -> Pydantic Snapshot -> Checks (pure functions) -
 
 ## Pointing at a real EKS cluster
 
-eksplain's AWS access is entirely behind a configurable `endpoint_url` — the mock environment and a real
-account use the exact same code path, swapped by configuration only:
+The mock environment and a real account run the same collector code; only configuration differs.
 
-1. Point `KUBECONFIG` at the real cluster (or run eksplain in-cluster with the Helm chart, which uses the
-   pod's own ServiceAccount token automatically).
-2. Unset `EKSPLAIN_AWS_ENDPOINT_URL` (or don't set it) so boto3 falls back to its normal credential chain
-   (IRSA, an instance profile, `~/.aws/credentials`, env vars — whatever's appropriate for where eksplain
-   runs) instead of moto.
-3. Set `EKSPLAIN_AWS_REGION`/`AWS_DEFAULT_REGION` to the cluster's real region, and point the Helm
-   chart's `aws.endpointUrl`/`aws.existingSecret` values at nothing (unset) / a real credentials
-   Secret respectively — see `deploy/helm/eksplain/values.yaml`'s comments.
-4. Grant the identity eksplain runs as **read-only** IAM permissions for `eks:Describe*`/`eks:List*`,
-   `ec2:DescribeSubnets`, and `iam:GetRole` — the exact calls `aws_collector.py` makes. Nothing in
-   this project ever calls a write/mutating AWS API.
-5. The Kubernetes-side RBAC (the Helm chart's `ClusterRole`) is already real-cluster-ready as-is —
-   it's the same read-only role used against the mock environment.
+| Setting | Mock lab | Real EKS |
+|---|---|---|
+| `EKSPLAIN_AWS_ENABLED` | unset (on, because an endpoint is set) | `true` |
+| `EKSPLAIN_AWS_ENDPOINT_URL` | `http://<vm-ip>:5005` (moto) | unset, so boto3 uses each service's default AWS endpoint |
+| `EKSPLAIN_EKS_CLUSTER_NAME` | `demo` (the default) | your cluster's name |
+| `EKSPLAIN_AWS_REGION` / `AWS_DEFAULT_REGION` | `us-east-1` | your cluster's region |
+| Credentials | `eksplain`/`eksplain` static keys | IRSA, an instance profile, or real static keys |
 
-No code changes are required for any of the above — this is enforced by `aws_collector.py` building a
-plain `boto3.session.Session()` and never special-casing the mock endpoint.
+With the Helm chart:
+
+1. Build `Dockerfile.backend` for your nodes' architecture, push it to a registry the cluster can pull
+   from (for example ECR), and set `image.repository`, `image.tag` and `image.pullPolicy`.
+2. Create an IAM role with **read-only** permissions for `eks:DescribeCluster`, `eks:ListNodegroups`,
+   `eks:DescribeNodegroup`, `ec2:DescribeSubnets` and `iam:GetRole`, the exact calls `aws_collector.py`
+   makes. Nothing in this project calls a write or mutating AWS API.
+3. Install with IRSA:
+
+   ```bash
+   helm upgrade --install eksplain deploy/helm/eksplain -n eksplain --create-namespace \
+     --set aws.endpointUrl= \
+     --set aws.clusterName=<cluster-name> \
+     --set aws.region=<region> \
+     --set aws.useStaticCredentials=false \
+     --set serviceAccount.annotations."eks\.amazonaws\.com/role-arn"=<role-arn>
+   ```
+
+   `aws.useStaticCredentials=false` matters: boto3 prefers `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`
+   environment variables over an IRSA web identity token, so the chart must not inject them. To use
+   static keys instead, keep it `true` and set `aws.existingSecret` to a Secret with keys
+   `access-key-id` and `secret-access-key`.
+4. Set `aws.enabled=false` for a Kubernetes-only install; the `eks.*` checks then report nothing and no
+   `eks.aws_unreachable` finding is raised.
+
+The Kubernetes-side RBAC (the chart's `ClusterRole`) needs no change: it is the same read-only role used
+against the mock environment.
 
 ## Checks
 
@@ -147,7 +165,7 @@ npm run dev
 
 The dev server proxies API calls to `http://localhost:8000` (`frontend/.env.development`).
 
-Point the backend at a cluster with `KUBECONFIG`. For AWS, set the usual `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_DEFAULT_REGION`. Set `EKSPLAIN_AWS_ENDPOINT_URL` when the API should go to moto instead of real AWS.
+Point the backend at a cluster with `KUBECONFIG`. For AWS, set the usual `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_DEFAULT_REGION`. Set `EKSPLAIN_AWS_ENDPOINT_URL` when the API should go to moto. For real AWS, leave it unset and set `EKSPLAIN_AWS_ENABLED=true` and `EKSPLAIN_EKS_CLUSTER_NAME`.
 
 ## Tests
 
@@ -174,6 +192,8 @@ make scenarios
 ```
 
 `make scenarios-clean` removes the scenario workloads.
+
+The targets reach the mock host over SSH through the alias `server`. To use another arm64 or amd64 Linux host, such as a Raspberry Pi 5, pass `VM_HOST=<alias>` to any target, for example `make vm-provision deploy verify-all VM_HOST=pi`. The alias's `HostName` must be an IP address, not an mDNS name like `host.local`: pods cannot resolve `.local` names, and the k3s API certificate is issued for the IP.
 
 ## License
 
