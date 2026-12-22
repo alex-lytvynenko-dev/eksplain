@@ -37,7 +37,14 @@ if [ ! -x "$MOTO_BIN" ]; then
   exit 1
 fi
 
-sudo tee /etc/systemd/system/eksplain-moto.service >/dev/null <<EOF
+# moto keeps all state in memory, so every (re)start, including a host reboot, begins empty.
+# Seed from ExecStartPost so the mock AWS data always comes back without a manual step. The
+# interpreter is moto's own venv, which already has boto3, so this needs no network at boot.
+DEPLOY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+MOTO_PYTHON="$(uv tool dir)/moto/bin/python"
+MOTO_UNIT=/etc/systemd/system/eksplain-moto.service
+MOTO_UNIT_BEFORE="$(cat "$MOTO_UNIT" 2>/dev/null || true)"
+sudo tee "$MOTO_UNIT" >/dev/null <<EOF
 [Unit]
 Description=eksplain mock AWS (moto server)
 After=network.target
@@ -46,6 +53,8 @@ After=network.target
 Type=simple
 User=$USER
 ExecStart=$MOTO_BIN -H 0.0.0.0 -p 5005
+ExecStartPost=$MOTO_PYTHON $DEPLOY_DIR/moto_seed.py
+TimeoutStartSec=180
 Restart=on-failure
 RestartSec=2
 
@@ -53,8 +62,12 @@ RestartSec=2
 WantedBy=multi-user.target
 EOF
 sudo systemctl daemon-reload
-sudo systemctl enable --now eksplain-moto
-sleep 2
+sudo systemctl enable eksplain-moto
+if [ "$(cat "$MOTO_UNIT")" != "$MOTO_UNIT_BEFORE" ]; then
+  sudo systemctl restart eksplain-moto
+else
+  sudo systemctl start eksplain-moto
+fi
 sudo systemctl is-active --quiet eksplain-moto
 
 echo "== k3s =="

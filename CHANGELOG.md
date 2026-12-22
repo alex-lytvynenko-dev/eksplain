@@ -4,6 +4,12 @@ All notable changes to eksplain are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may include breaking changes.
 
+## [Unreleased]
+
+### Fixed
+
+- Mock lab: the mock AWS data is seeded again whenever the moto service starts. Before, a host reboot left moto empty and every EKS check was skipped until `make vm-provision` was run again.
+
 ## [0.1.0] - 2026-12-22
 
 First public release.

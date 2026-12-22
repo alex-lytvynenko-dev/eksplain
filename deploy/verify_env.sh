@@ -37,4 +37,8 @@ echo "[gate] re-running vm-provision is idempotent"
 ssh "$VM_HOST" 'bash ~/eksplain-deploy/vm_provision.sh' > /tmp/eksplain_reprovision.log 2>&1
 echo "re-provision ok (log: /tmp/eksplain_reprovision.log)"
 
+echo "[gate] mock AWS data survives a moto restart (moto state is in memory only)"
+ssh "$VM_HOST" 'sudo systemctl restart eksplain-moto'
+aws --endpoint-url "$ENDPOINT" --region us-east-1 eks describe-cluster --name demo >/dev/null
+
 echo "[verify-env] PASS"

@@ -2,6 +2,8 @@
 """Idempotent seeding of the moto mock-AWS server for eksplain.
 
 Run on the VM against the local moto server (default http://127.0.0.1:5005).
+Also runs from the eksplain-moto systemd unit (ExecStartPost) on every start, because moto keeps
+its state in memory only. It therefore waits for the server to accept connections first.
 Safe to re-run: every create_* call is guarded by a describe/list check first.
 
 Seeds:
@@ -20,6 +22,9 @@ from __future__ import annotations
 
 import os
 import sys
+import time
+import urllib.error
+import urllib.request
 
 import boto3
 from botocore.exceptions import ClientError
@@ -41,6 +46,18 @@ TRUST_POLICY = """{
   "Version": "2012-10-17",
   "Statement": [{"Effect": "Allow", "Principal": {"Service": "ec2.amazonaws.com"}, "Action": "sts:AssumeRole"}]
 }"""
+
+
+def wait_for_moto(timeout_s: float = 120.0) -> None:
+    deadline = time.monotonic() + timeout_s
+    while True:
+        try:
+            urllib.request.urlopen(f"{ENDPOINT}/moto-api/data.json", timeout=5).close()
+            return
+        except (urllib.error.URLError, OSError):
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(1)
 
 
 def ensure_role(name: str) -> str:
@@ -144,6 +161,7 @@ def ensure_cluster(nodegroup_role_arn: str, subnet_ids: list[str]) -> None:
 
 def main() -> int:
     print(f"seeding moto at {ENDPOINT}")
+    wait_for_moto()
     nodegroup_role_arn = ensure_role("eksplain-demo-nodegroup-role")
     ensure_role("eksplain-demo-good-role")
     # eksplain-demo-missing-role intentionally never created.
