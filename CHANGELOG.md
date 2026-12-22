@@ -1,0 +1,27 @@
+# Changelog
+
+All notable changes to eksplain are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
+[Semantic Versioning](https://semver.org/). Before 1.0, minor versions may include breaking changes.
+
+## [0.1.0] - 2026-12-22
+
+First public release.
+
+### Added
+
+- Read-only diagnostic backend (FastAPI): collects a Kubernetes snapshot and an AWS snapshot, runs pure checks over them, and publishes findings through a REST API and a server-sent events stream.
+- 20 checks. Kubernetes: `pod.crashloop`, `pod.oomkilled`, `pod.imagepull`, `pod.pending.resources`, `pod.pending.scheduling`, `pod.probes`, `pvc.unbound`, `node.notready`, `svc.noendpoints`, `dns.coredns`, `workload.noresources`, `api.deprecated`. EKS: `eks.version`, `eks.cni.ip_exhaustion`, `eks.auth`, `eks.irsa`, `eks.nodegroup`, `eks.ebs_csi`, `eks.lb_controller`, `eks.aws_unreachable`.
+- React dashboard (Vite, TypeScript, TanStack Query, Tailwind), served by the backend in a cluster install.
+- Helm chart with a read-only `ClusterRole` (`get`/`list`/`watch` only), NodePort service on 30080, and IRSA or static-credential options for AWS.
+- Real AWS support without code changes: leave `EKSPLAIN_AWS_ENDPOINT_URL` unset and set `EKSPLAIN_AWS_ENABLED=true`.
+- Mock lab: k3s plus moto provisioned over SSH, with a broken-workload scenario for every check. `VM_HOST` selects the host, including a Raspberry Pi 5.
+- Documentation: README, API reference, check reference and dashboard notes. Apache-2.0 license.
+
+### Known limitations
+
+- Findings are held in memory. They are lost when the pod restarts, and no scan history is kept.
+- The API and dashboard have no authentication. Do not expose the NodePort service to untrusted networks; use a port-forward, an ingress with auth, or a network policy.
+- The AWS checks have been exercised against moto only, not yet against a real EKS cluster.
+- Verification runs through the `make verify-*` targets against the mock lab. There is no CI pipeline and no published container image: build `Dockerfile.backend` yourself.
+- Python 3.12 only.
