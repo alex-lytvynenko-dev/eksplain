@@ -1,10 +1,30 @@
+<p align="center">
+  <img src="docs/images/hero.svg" alt="eksplain: a lighthouse beam picks out one faulty container on a cargo ship" width="100%">
+</p>
+
 # eksplain
+
+**Find what is broken in your Kubernetes or Amazon EKS cluster, see the evidence, and learn how to fix it.**
+
+[![Release](https://img.shields.io/github/v/release/alex-lytvynenko-dev/eksplain?color=D9A441)](https://github.com/alex-lytvynenko-dev/eksplain/releases)
+[![License](https://img.shields.io/badge/license-Apache--2.0-1D5560)](LICENSE)
+![Python 3.12](https://img.shields.io/badge/python-3.12-1D5560)
+![Cluster access: read-only](https://img.shields.io/badge/cluster_access-read--only-1D5560)
 
 eksplain inspects a Kubernetes cluster, runs diagnostic checks, and shows the results in a dashboard. The checks cover everyday cluster problems and a set of Amazon EKS conditions such as version skew, IRSA, aws-auth, VPC CNI address pressure, the EBS CSI driver, and the AWS Load Balancer Controller.
 
 The backend is read-only against the cluster. It collects a snapshot, runs pure checks over that snapshot, and publishes findings over a REST API and a server-sent events stream. The dashboard is a React app. In a cluster install, the same backend process serves the built frontend.
 
 AWS calls go through boto3 with a configurable endpoint, so the same code can talk to a moto mock or to a real account.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/findings-dark.png">
+  <img src="docs/images/findings-light.png" alt="The Findings page, listing problems with severity, category, check, and resource" width="100%">
+</picture>
+
+<sub>The Findings page, showing sample data.</sub>
+
+[Run it locally](#run-it-locally) · [Deploy](#deploy) · [Checks](docs/checks.md) · [REST API](docs/api.md)
 
 ## Architecture
 
