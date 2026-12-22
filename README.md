@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/hero.svg" alt="eksplain: a lighthouse beam picks out one faulty container on a cargo ship" width="100%">
+  <img src="docs/images/hero.svg" alt="eksplain: a lighthouse beam picks out one faulty container on a cargo ship. Slogan: Sheds light on every fault." width="100%">
 </p>
 
 # eksplain
