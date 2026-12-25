@@ -9,7 +9,7 @@ import pytest
 from helpers import load_aws_snapshot
 
 from eksplain.checks.base import Snapshot
-from eksplain.checks.eks_version import EKS_SUPPORT_CALENDAR_SOURCE, check
+from eksplain.checks.eks_version import EKS_SUPPORT_CALENDAR, EKS_SUPPORT_CALENDAR_SOURCE, check
 from eksplain.collectors.aws_snapshot import (
     AddonInfo,
     AwsSnapshot,
@@ -72,6 +72,23 @@ def test_no_aws_snapshot_soft_degrades_to_no_findings() -> None:
 
 
 # --- Cluster version, fallback table -------------------------------------------------
+
+
+def test_built_in_table_matches_the_aws_release_calendar() -> None:
+    """Written out a second time on purpose, so that a mistyped date fails. Source:
+    https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html"""
+    table = {
+        version: (dates.standard_end.isoformat(), dates.extended_end.isoformat())
+        for version, dates in EKS_SUPPORT_CALENDAR.items()
+    }
+    assert table == {
+        (1, 32): ("2026-03-23", "2027-03-23"),
+        (1, 33): ("2026-07-29", "2027-07-29"),
+        (1, 34): ("2026-12-02", "2027-12-02"),
+        (1, 35): ("2027-03-27", "2028-03-27"),
+        (1, 36): ("2027-08-02", "2028-08-02"),
+        (1, 37): ("2027-12-01", "2028-12-01"),
+    }
 
 
 @pytest.mark.parametrize(

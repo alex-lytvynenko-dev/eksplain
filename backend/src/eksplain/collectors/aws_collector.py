@@ -102,11 +102,12 @@ def _collect_version_support(eks: Any, cluster_version: str) -> VersionSupportIn
             for page in eks.get_paginator("describe_cluster_versions").paginate(includeAll=True)
             for entry in page["clusterVersions"]
             if entry.get("clusterVersion") == cluster_version
+            # Other cluster types (for example Outposts) have their own support status.
+            and entry.get("clusterType") in ("eks", None)
         ]
         if not matches:
             return VersionSupportInfo()
-        # One version can be listed once per cluster type (for example Outposts).
-        match = next((m for m in matches if m.get("clusterType") == "eks"), matches[0])
+        match = matches[0]
         return VersionSupportInfo(
             version_status=match.get("versionStatus"),
             end_of_standard_support=_utc_date(match.get("endOfStandardSupportDate")),

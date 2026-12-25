@@ -57,7 +57,8 @@ _FAILURES: dict[str, Reply] = {
     "missing fields": (200, "{}"),
     "wrong types": (
         200,
-        '{"clusterVersions": [7], "addons": [{"addonName": "vpc-cni", "addonVersions": 7}], "addon": "x"}',
+        '{"clusterVersions": [7], "addon": "x",'
+        ' "addons": [{"addonName": "vpc-cni", "addonVersions": 7}]}',
     ),
 }
 
@@ -98,9 +99,9 @@ class FakeAws:
         entry = {
             "clusterVersion": "1.34",
             "versionStatus": "EXTENDED_SUPPORT",
-            # 2026-12-02T00:00Z written with another offset.
-            "endOfStandardSupportDate": "2026-12-01T16:00:00-08:00",
-            "endOfExtendedSupportDate": "2027-12-01T16:00:00-08:00",
+            # Epoch seconds, as in the API reference: 2026-12-02 and 2027-12-02, 00:00 UTC.
+            "endOfStandardSupportDate": 1796169600,
+            "endOfExtendedSupportDate": 1827705600,
         }
         outposts = {
             "clusterVersion": "1.34",
@@ -129,8 +130,15 @@ class FakeAws:
                 "compatibilities": [{"clusterVersion": "1.27"}],
             },
         ]
+        other = {
+            "addonVersion": "v0.0.1-eksbuild.1",
+            "compatibilities": [{"clusterVersion": "1.34"}],
+        }
         body: dict[str, object] = {
-            "addons": [{"addonName": query["addonName"], "addonVersions": versions}]
+            "addons": [
+                {"addonName": "other-addon", "addonVersions": [other]},
+                {"addonName": query["addonName"], "addonVersions": versions},
+            ]
         }
         return _ok(body | ({"nextToken": "page2"} if page == 1 else {}))
 
@@ -192,6 +200,27 @@ def test_collects_support_dates_and_addons_across_pages(aws: FakeAws) -> None:
         ("coredns", "v1.12.1-eksbuild.2", compatible),
     ]
     assert ("/cluster-versions", {"includeAll": "true"}) in aws.requests
+
+
+def test_support_date_with_an_offset_is_converted_to_utc(aws: FakeAws) -> None:
+    entry = {"clusterVersion": "1.34", "endOfStandardSupportDate": "2026-12-01T16:00:00-08:00"}
+    aws.routes["/cluster-versions"] = lambda q: _ok({"clusterVersions": [entry]})
+
+    # The entry has no clusterType, which is accepted.
+    assert _collect().version_support == VersionSupportInfo(
+        end_of_standard_support=date(2026, 12, 2)
+    )
+
+
+def test_version_listed_only_for_another_cluster_type_is_not_listed(aws: FakeAws) -> None:
+    entry = {
+        "clusterVersion": "1.34",
+        "clusterType": "eks-local-outposts",
+        "versionStatus": "UNSUPPORTED",
+    }
+    aws.routes["/cluster-versions"] = lambda q: _ok({"clusterVersions": [entry]})
+
+    assert _collect().version_support == VersionSupportInfo()
 
 
 def test_collected_and_empty_differs_from_not_collected(aws: FakeAws) -> None:

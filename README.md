@@ -96,8 +96,11 @@ With the Helm chart:
 
    `eks:DescribeClusterVersions` and `eks:DescribeAddonVersions` have
    [no resource type](https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazonelastickubernetesservice.html),
-   so they need `"Resource": "*"`. These two, `eks:ListAddons` and `eks:DescribeAddon` are used only by
-   `eks.version`. Without them every other check still works: `eks.version` takes support dates from a
+   so they need `"Resource": "*"`. `eks:DescribeAddon` is authorized against the add-on, not the cluster,
+   so a policy scoped to the cluster ARN denies it; allow
+   `arn:<partition>:eks:<region>:<account>:addon/<cluster-name>/*/*` (add-on name, then UUID).
+   `eks:DescribeClusterVersions`, `eks:DescribeAddonVersions`, `eks:ListAddons` and
+   `eks:DescribeAddon` are used only by `eks.version`. Without them every other check still works: `eks.version` takes support dates from a
    built-in table and does not report on add-ons.
 3. Install with IRSA:
 
