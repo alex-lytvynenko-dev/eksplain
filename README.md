@@ -131,6 +131,7 @@ Detection notes for each check are in [docs/checks.md](docs/checks.md). Broken-w
 | `scenarios/` | Manifests and expected findings for each check |
 | `docs/` | Check reference and design notes |
 | `tests/e2e/` | Scenario runner used against a live API |
+| `.bb/` | Shared rules and role skills for coding agents working in [bb](https://getbb.app) |
 
 ## Requirements
 
@@ -143,6 +144,7 @@ Mac setup:
 
 ```bash
 make bootstrap-mac
+make setup
 ```
 
 ## Run it locally
@@ -175,7 +177,9 @@ make typecheck
 make test
 ```
 
-`make test` runs the backend unit tests. `make ui-e2e` runs the Playwright specs against a running backend. `make e2e` applies the scenarios and checks the live API.
+`make check` runs everything that needs no cluster: these three plus the frontend lint and build. Run `make setup` once to install dependencies and the pre-push hook, which runs `make check` before every push. CI runs the same target.
+
+`make ui-e2e` runs the Playwright specs against a running backend. `make scenario ID=pod.crashloop LIVE=1` checks one scenario against the mock cluster using your local code, then cleans up. `make e2e` checks a live API against every scenario that is already applied.
 
 ## Deploy
 
@@ -186,16 +190,18 @@ The chart publishes a NodePort service on port 30080. The in-cluster process ser
 A mock environment (k3s plus moto, seeded with an EKS-shaped cluster and the scenarios) is provisioned with:
 
 ```bash
-make vm-provision
-make kubeconfig
-make scenarios
+make vm-provision LIVE=1
+make kubeconfig LIVE=1
+make scenarios LIVE=1
 ```
 
 `make scenarios-clean` removes the scenario workloads.
 
 moto keeps its data in memory, so the `eksplain-moto` service seeds it again on every start. The mock AWS account comes back on its own after a reboot.
 
-The targets reach the mock host over SSH through the alias `server`. To use another arm64 or amd64 Linux host, such as a Raspberry Pi 5, pass `VM_HOST=<alias>` to any target, for example `make vm-provision deploy verify-all VM_HOST=pi`. The alias's `HostName` must be an IP address, not an mDNS name like `host.local`: pods cannot resolve `.local` names, and the k3s API certificate is issued for the IP.
+Targets that can change the mock environment refuse to run without `LIVE=1`, check that `VM_HOST` and the saved kubeconfig are the same machine, and hold a lock so that only one runs at a time. `make env-status` is read-only and needs none of this.
+
+The targets reach the mock host over SSH through the alias `pi`. To use another arm64 or amd64 Linux host, pass `VM_HOST=<alias>` to any target, for example `make vm-provision deploy verify-all VM_HOST=server LIVE=1`. The alias's `HostName` must be an IP address, not an mDNS name like `host.local`: pods cannot resolve `.local` names, and the k3s API certificate is issued for the IP.
 
 ## License
 

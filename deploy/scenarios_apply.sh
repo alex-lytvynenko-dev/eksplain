@@ -26,14 +26,18 @@
 #                               # + run every scenarios/*/moto_fragment.py if present
 #   scenarios_apply.sh clean   # delete every eksplain-scenario-* namespace (idempotent)
 #                               # + run every scenarios/*/cleanup.sh if present
+#
+# An optional second argument limits either mode to one scenario id. `apply` refuses to
+# start unless the cluster is at its clean baseline (deploy/lab_baseline.sh).
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SCENARIOS_DIR="${ROOT_DIR}/scenarios"
 MODE="${1:-}"
+ONLY="${2:-}"
 
 if [[ "${MODE}" != "apply" && "${MODE}" != "clean" ]]; then
-  echo "usage: $0 {apply|clean}" >&2
+  echo "usage: $0 {apply|clean} [scenario-id]" >&2
   exit 2
 fi
 
@@ -41,6 +45,18 @@ if [[ ! -d "${SCENARIOS_DIR}" ]]; then
   echo "[scenarios] no scenarios/ directory found at ${SCENARIOS_DIR}" >&2
   exit 1
 fi
+
+if [[ -n "${ONLY}" && ! -d "${SCENARIOS_DIR}/${ONLY}" ]]; then
+  echo "[scenarios] unknown scenario '${ONLY}'" >&2
+  exit 2
+fi
+SELECT="*"
+# "[p]od.oomkilled" matches only pod.oomkilled, but is still a glob, so nullglob drops
+# the script or manifest types that this scenario does not have.
+[[ -z "${ONLY}" ]] || SELECT="[${ONLY:0:1}]${ONLY:1}"
+# pod.oomkilled -> eksplain-scenario-pod-oomkilled
+NS_PATTERN="eksplain-scenario-.*"
+[[ -z "${ONLY}" ]] || NS_PATTERN="eksplain-scenario-$(tr '._' '--' <<<"${ONLY}")"
 
 if [[ "${MODE}" == "clean" ]]; then
   # cleanup.sh scripts run FIRST, before the (potentially slow — see below)
@@ -51,19 +67,19 @@ if [[ "${MODE}" == "clean" ]]; then
   # cluster DNS down for that whole time for no reason — nothing about restoring
   # coredns depends on any scenario namespace being gone first).
   shopt -s nullglob
-  cleanup_scripts=("${SCENARIOS_DIR}"/*/cleanup.sh)
+  cleanup_scripts=("${SCENARIOS_DIR}"/${SELECT}/cleanup.sh)
   shopt -u nullglob
-  for cleanup_script in "${cleanup_scripts[@]}"; do
+  for cleanup_script in ${cleanup_scripts[@]+"${cleanup_scripts[@]}"}; do
     scenario_dir="$(dirname "${cleanup_script}")"
     scenario_id="$(basename "${scenario_dir}")"
     echo "[scenarios] running cleanup.sh for ${scenario_id}"
     bash "${cleanup_script}"
   done
 
-  echo "[scenarios] deleting all eksplain-scenario-* namespaces (idempotent)"
+  echo "[scenarios] deleting ${NS_PATTERN} namespaces (idempotent)"
   # Avoid `mapfile`/`readarray` (bash 4+) — the Mac ships bash 3.2 by default.
   ns_list="$(kubectl get namespaces -o name 2>/dev/null \
-    | sed -n 's#^namespace/\(eksplain-scenario-.*\)$#\1#p' || true)"
+    | sed -n "s#^namespace/\(${NS_PATTERN}\)\$#\1#p" || true)"
   if [[ -z "${ns_list}" ]]; then
     echo "[scenarios] no eksplain-scenario-* namespaces found, nothing to do"
   else
@@ -86,17 +102,25 @@ if [[ "${MODE}" == "clean" ]]; then
 fi
 
 # MODE == apply
+if ! bash "${ROOT_DIR}/deploy/lab_baseline.sh"; then
+  echo "[scenarios] refusing to apply on top of a changed cluster; run 'make scenarios-clean LIVE=1' first" >&2
+  exit 1
+fi
 shopt -s nullglob
-manifests=("${SCENARIOS_DIR}"/*/manifest.yaml)
-apply_scripts=("${SCENARIOS_DIR}"/*/apply.sh)
+manifests=("${SCENARIOS_DIR}"/${SELECT}/manifest.yaml)
+apply_scripts=("${SCENARIOS_DIR}"/${SELECT}/apply.sh)
 shopt -u nullglob
 
 if [[ "${#manifests[@]}" -eq 0 && "${#apply_scripts[@]}" -eq 0 ]]; then
+  if [[ -n "${ONLY}" ]]; then
+    echo "[scenarios] ${ONLY} is part of the permanent mock data, nothing to apply"
+    exit 0
+  fi
   echo "[scenarios] no scenarios/*/manifest.yaml or scenarios/*/apply.sh found, nothing to apply" >&2
   exit 1
 fi
 
-for manifest in "${manifests[@]}"; do
+for manifest in ${manifests[@]+"${manifests[@]}"}; do
   scenario_dir="$(dirname "${manifest}")"
   scenario_id="$(basename "${scenario_dir}")"
   echo "[scenarios] applying ${scenario_id}"
@@ -109,7 +133,7 @@ for manifest in "${manifests[@]}"; do
   fi
 done
 
-for apply_script in "${apply_scripts[@]}"; do
+for apply_script in ${apply_scripts[@]+"${apply_scripts[@]}"}; do
   scenario_dir="$(dirname "${apply_script}")"
   scenario_id="$(basename "${scenario_dir}")"
   echo "[scenarios] running apply.sh for ${scenario_id}"

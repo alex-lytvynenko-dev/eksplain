@@ -29,7 +29,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VM_HOST="${1:-server}"
+VM_HOST="${1:-pi}"
 
 export KUBECONFIG="${KUBECONFIG:-$HOME/.kube/eksplain-config}"
 
@@ -37,6 +37,8 @@ SCENARIO_SUBSET=(
   "svc.noendpoints"
   "workload.noresources"
 )
+
+bash "${ROOT_DIR}/deploy/lab_baseline.sh"
 
 echo "[verify-ui] resolving VM IP"
 VM_IP=$(ssh -G "${VM_HOST}" | awk '/^hostname /{print $2}')

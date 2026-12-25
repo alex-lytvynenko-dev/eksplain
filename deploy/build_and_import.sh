@@ -13,11 +13,11 @@
 #      `sudo k3s ctr images ls` that it's actually present, rather than assuming the
 #      import succeeded.
 #
-# Usage: deploy/build_and_import.sh [vm_host]   (default: server)
+# Usage: deploy/build_and_import.sh [vm_host]   (default: pi)
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VM_HOST="${1:-server}"
+VM_HOST="${1:-pi}"
 IMAGE_TAG="eksplain:local"
 BUILD_DIR="eksplain-build"
 

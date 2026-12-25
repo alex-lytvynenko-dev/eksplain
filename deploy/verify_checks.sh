@@ -11,7 +11,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VM_HOST="${1:-server}"
+VM_HOST="${1:-pi}"
 
 export KUBECONFIG="${KUBECONFIG:-$HOME/.kube/eksplain-config}"
 

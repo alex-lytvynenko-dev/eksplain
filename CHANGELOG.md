@@ -6,8 +6,24 @@ All notable changes to eksplain are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `make check`: one gate for lint, types, unit tests and the frontend build. A pre-push hook (`make setup`) and GitHub Actions run it.
+- Guard tests: every check needs docs, a unit test and a live scenario; the Helm chart may only grant read verbs; the AWS collector may only call approved read-only operations.
+- `make scenario ID=<id>`: verify one scenario against the mock lab without a deploy.
+- `make env-status`: a read-only health report for the mock lab.
+- Agent rules and role skills for bb under `.bb/`.
+
+### Changed
+
+- Targets that change the mock lab need `LIVE=1`, check that `VM_HOST` matches the saved kubeconfig, and run one at a time.
+- `VM_HOST` defaults to `pi` instead of `server`.
+- Scenarios are not applied unless the cluster is at its clean baseline.
+
 ### Fixed
 
+- `pvc.unbound` had a live scenario but no expected finding, so the scenario run never verified it.
+- `make verify-backend` removes the scenarios it applied.
 - Mock lab: the mock AWS data is seeded again whenever the moto service starts. Before, a host reboot left moto empty and every EKS check was skipped until `make vm-provision` was run again.
 
 ## [0.1.0] - 2026-12-22

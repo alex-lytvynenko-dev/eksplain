@@ -38,6 +38,8 @@ import httpx
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCENARIOS_DIR = REPO_ROOT / "scenarios"
+# Limits the run to one scenarios/<id>/ directory (see deploy/verify_scenario.sh).
+ONLY_SCENARIO = os.environ.get("EKSPLAIN_E2E_SCENARIO", "")
 BASE_URL = os.environ.get("EKSPLAIN_API_BASE_URL", "http://localhost:8000")
 
 # Most severe first — matches eksplain.models.SEVERITY_ORDER, duplicated here rather
@@ -73,6 +75,8 @@ def _load_expectations() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     expectations: list[dict[str, Any]] = []
     baseline_entries: list[dict[str, Any]] = []
     for expected_path in sorted(SCENARIOS_DIR.glob("*/expected.json")):
+        if ONLY_SCENARIO and expected_path.parent.name != ONLY_SCENARIO:
+            continue
         data = json.loads(expected_path.read_text())
         data["_scenario"] = expected_path.parent.name
         if data.get("clean_baseline"):

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-VM_HOST="${1:-server}"
+VM_HOST="${1:-pi}"
 export KUBECONFIG="$HOME/.kube/eksplain-config"
 VM_IP=$(ssh -G "$VM_HOST" | awk '/^hostname /{print $2}')
 export AWS_ACCESS_KEY_ID=eksplain

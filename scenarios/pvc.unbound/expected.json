@@ -1,0 +1,9 @@
+{
+  "check_id": "pvc.unbound",
+  "resource": {
+    "kind": "PersistentVolumeClaim",
+    "namespace": "eksplain-scenario-pvc-unbound",
+    "name": "pvc-unbound-demo"
+  },
+  "min_severity": "high"
+}

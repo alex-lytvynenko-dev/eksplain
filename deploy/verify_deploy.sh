@@ -15,11 +15,11 @@
 #     returns exactly "no"
 #   - scenarios cleaned up afterward
 #
-# Usage: deploy/verify_deploy.sh [vm_host]   (default: server)
+# Usage: deploy/verify_deploy.sh [vm_host]   (default: pi)
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VM_HOST="${1:-server}"
+VM_HOST="${1:-pi}"
 NAMESPACE="eksplain"
 NODE_PORT="30080"
 
