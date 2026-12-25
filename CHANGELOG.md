@@ -16,12 +16,14 @@ All notable changes to eksplain are recorded here. The format follows
 
 ### Changed
 
+- `eks.version` uses four more read-only AWS permissions: `eks:DescribeClusterVersions`, `eks:ListAddons`, `eks:DescribeAddon` and `eks:DescribeAddonVersions`. Without them the scan still works, but support dates come from a built-in table and add-ons are not checked.
 - Targets that change the mock lab need `LIVE=1`, check that `VM_HOST` matches the saved kubeconfig, and run one at a time.
 - `VM_HOST` defaults to `pi` instead of `server`.
 - Scenarios are not applied unless the cluster is at its clean baseline.
 
 ### Fixed
 
+- `eks.version` on real clusters: support dates come from AWS instead of invented values, and add-on versions come from the EKS API instead of tags that only the mock lab has.
 - `pvc.unbound` had a live scenario but no expected finding, so the scenario run never verified it.
 - `make verify-backend` removes the scenarios it applied.
 - Mock lab: the mock AWS data is seeded again whenever the moto service starts. Before, a host reboot left moto empty and every EKS check was skipped until `make vm-provision` was run again.
