@@ -63,7 +63,7 @@ def test_collect_aws_snapshot_describes_cluster(monkeypatch: pytest.MonkeyPatch)
         version="1.27",
         roleArn=role["Role"]["Arn"],
         resourcesVpcConfig={"subnetIds": [subnet["SubnetId"]]},
-        tags={"eksplain.io/addon-vpc-cni-version": "v1.12.0-eksbuild.1"},
+        tags={"team": "platform"},
     )
     eks.create_nodegroup(
         clusterName=_CLUSTER_NAME,
@@ -78,7 +78,10 @@ def test_collect_aws_snapshot_describes_cluster(monkeypatch: pytest.MonkeyPatch)
     assert snapshot.cluster is not None
     assert snapshot.cluster.name == _CLUSTER_NAME
     assert snapshot.cluster.version == "1.27"
-    assert snapshot.cluster.tags.get("eksplain.io/addon-vpc-cni-version") == "v1.12.0-eksbuild.1"
+    assert snapshot.cluster.tags == {"team": "platform"}
+    # moto implements none of the optional calls, like the lab.
+    assert snapshot.version_support is None
+    assert snapshot.addons is None
     assert len(snapshot.nodegroups) == 1
     assert snapshot.nodegroups[0].name == "ng-test"
     assert len(snapshot.subnets) == 1

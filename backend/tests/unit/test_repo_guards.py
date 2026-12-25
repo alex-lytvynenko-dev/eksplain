@@ -28,7 +28,15 @@ READ_VERBS = {"get", "list", "watch"}
 
 # Adding a call here also means adding its IAM permission to the README.
 ALLOWED_AWS_CALLS = {
-    "eks": {"describe_cluster", "list_nodegroups", "describe_nodegroup"},
+    "eks": {
+        "describe_cluster",
+        "list_nodegroups",
+        "describe_nodegroup",
+        "describe_cluster_versions",
+        "list_addons",
+        "describe_addon",
+        "describe_addon_versions",
+    },
     "ec2": {"describe_subnets"},
     "iam": {"get_role"},
 }

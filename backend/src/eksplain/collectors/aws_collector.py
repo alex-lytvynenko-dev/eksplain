@@ -8,14 +8,20 @@ normal credential chain (IRSA, instance profile, env vars). The cluster describe
 
 The pod-level checks (pod.crashloop/pod.oomkilled/pod.pending.resources) are purely
 k8s-side and don't use this collector at all. This is deliberately a thin "does it
-connect" implementation — `describe_cluster` + nodegroups + subnets — wired so Phase
-3's EKS checks (eks.version, eks.cni.ip_exhaustion, eks.auth, eks.irsa,
-eks.nodegroup, ...) can extend it rather than design the AWS session/error-handling
-from scratch.
+connect" implementation — `describe_cluster` + nodegroups + subnets, plus the version
+support dates and managed add-ons that eks.version needs — which the EKS checks
+(eks.version, eks.cni.ip_exhaustion, eks.auth, eks.irsa, eks.nodegroup, ...) extend.
 
-If the AWS endpoint is unreachable, misconfigured, or any call raises, the whole
-snapshot collection returns None (logged as a warning) — the runner treats `None` as
-"AWS unreachable" and still completes the k8s-only checks.
+If the AWS endpoint is unreachable, misconfigured, or a core call (cluster,
+nodegroups, subnets) raises, the whole snapshot collection returns None (logged as a
+warning) — the runner treats `None` as "AWS unreachable" and still completes the
+k8s-only checks.
+
+The calls behind `version_support` and `addons` (DescribeClusterVersions, ListAddons,
+DescribeAddon, DescribeAddonVersions) are optional: each one fails on its own, leaves
+its part of the snapshot as `None` ("not collected") and never affects the rest. An
+IAM role created for an earlier eksplain version lacks these permissions, and moto
+does not implement the calls, so this is a normal path.
 """
 
 from __future__ import annotations
@@ -28,11 +34,13 @@ import structlog
 from botocore.exceptions import BotoCoreError, ClientError
 
 from eksplain.collectors.aws_snapshot import (
+    AddonInfo,
     AwsSnapshot,
     EksClusterInfo,
     IamRoleInfo,
     NodegroupInfo,
     SubnetInfo,
+    VersionSupportInfo,
 )
 from eksplain.config import settings
 
@@ -71,6 +79,102 @@ def _describe_nodegroups(eks: Any, cluster_name: str) -> list[NodegroupInfo]:
             )
         )
     return nodegroups
+
+
+def _utc_date(value: dt.datetime | None) -> dt.date | None:
+    """AWS may return a support date with any UTC offset (its CLI examples show -08:00),
+    so convert before dropping the time: the calendar day is defined in UTC."""
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        return value.date()
+    return value.astimezone(dt.UTC).date()
+
+
+def _collect_version_support(eks: Any, cluster_version: str) -> VersionSupportInfo | None:
+    """Support status and dates of the cluster's version. None if not collected."""
+    try:
+        # `includeAll` because unsupported versions may be left out by default. The version
+        # is matched here because AWS does not document how `includeAll` combines with the
+        # `clusterVersions` filter.
+        matches = [
+            entry
+            for page in eks.get_paginator("describe_cluster_versions").paginate(includeAll=True)
+            for entry in page["clusterVersions"]
+            if entry.get("clusterVersion") == cluster_version
+        ]
+        if not matches:
+            return VersionSupportInfo()
+        # One version can be listed once per cluster type (for example Outposts).
+        match = next((m for m in matches if m.get("clusterType") == "eks"), matches[0])
+        return VersionSupportInfo(
+            version_status=match.get("versionStatus"),
+            end_of_standard_support=_utc_date(match.get("endOfStandardSupportDate")),
+            end_of_extended_support=_utc_date(match.get("endOfExtendedSupportDate")),
+        )
+    except Exception as exc:
+        logger.warning("eks_version_support_not_collected", error=str(exc))
+        return None
+
+
+def _installed_addon_version(eks: Any, cluster_name: str, addon_name: str) -> str | None:
+    try:
+        addon = eks.describe_addon(clusterName=cluster_name, addonName=addon_name)["addon"]
+        version = addon["addonVersion"]
+        return version if isinstance(version, str) else None
+    except Exception as exc:
+        logger.warning("eks_addon_not_collected", addon=addon_name, error=str(exc))
+        return None
+
+
+def _compatible_addon_versions(eks: Any, addon_name: str, cluster_version: str) -> list[str] | None:
+    try:
+        pages = eks.get_paginator("describe_addon_versions").paginate(
+            addonName=addon_name, kubernetesVersion=cluster_version
+        )
+        # `compatibilities` is checked as well as the request filter, because AWS does not
+        # document that the filter removes entries for other cluster versions.
+        versions = [
+            candidate["addonVersion"]
+            for page in pages
+            for addon in page["addons"]
+            if addon.get("addonName") == addon_name
+            for candidate in addon.get("addonVersions", [])
+            if any(
+                compatibility.get("clusterVersion") == cluster_version
+                for compatibility in candidate.get("compatibilities", [])
+            )
+        ]
+        if not all(isinstance(version, str) for version in versions):
+            raise TypeError("addonVersion is not a string")
+        return versions
+    except Exception as exc:
+        logger.warning("eks_addon_versions_not_collected", addon=addon_name, error=str(exc))
+        return None
+
+
+def _collect_addons(eks: Any, cluster_name: str, cluster_version: str) -> list[AddonInfo] | None:
+    """Installed EKS-managed add-ons. None if they could not be listed; an add-on whose
+    details could not be read keeps `None` in the affected field."""
+    try:
+        names = [
+            name
+            for page in eks.get_paginator("list_addons").paginate(clusterName=cluster_name)
+            for name in page["addons"]
+        ]
+        if not all(isinstance(name, str) for name in names):
+            raise TypeError("add-on name is not a string")
+    except Exception as exc:
+        logger.warning("eks_addons_not_collected", error=str(exc))
+        return None
+    return [
+        AddonInfo(
+            name=name,
+            version=_installed_addon_version(eks, cluster_name, name),
+            compatible_versions=_compatible_addon_versions(eks, name, cluster_version),
+        )
+        for name in names
+    ]
 
 
 def _describe_subnets(ec2: Any, subnet_ids: list[str]) -> list[SubnetInfo]:
@@ -169,6 +273,8 @@ def collect_aws_snapshot(extra_role_arns: list[str] | None = None) -> AwsSnapsho
             nodegroups=nodegroups,
             subnets=subnets,
             iam_roles=iam_roles,
+            version_support=_collect_version_support(eks, cluster.version),
+            addons=_collect_addons(eks, cluster_name, cluster.version),
             collected_at=dt.datetime.now(dt.UTC),
         )
     except (BotoCoreError, ClientError) as exc:

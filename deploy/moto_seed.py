@@ -11,11 +11,11 @@ Seeds:
     (eksplain-demo-missing-role is intentionally NEVER created — see eks_mock_objects.yaml
     bad-irsa-sa and scenarios/eks.irsa/).
   - VPC with 3 subnets: subnet-a / subnet-b (ample free IPs), subnet-c (/28, nearly exhausted).
-  - EKS cluster "demo" (deliberately old version) with addons vpc-cni (old version),
-    coredns, kube-proxy.
+  - EKS cluster "demo" (deliberately old version) and no add-on data, because
+    moto does not implement the EKS add-on APIs.
   - 2 nodegroups: ng-standard-1 (role eksplain-demo-nodegroup-role, matches k3s node label),
     ng-spot-1 (role eksplain-demo-nodegroup-role as well, ACTIVE) -- kept both valid at baseline
-    so eks.auth / eks.nodegroup have no false positive; the EKS "version/addon" fault and the
+    so eks.auth / eks.nodegroup have no false positive; the EKS version fault and the
     IRSA fault above are the baseline's deliberate findings.
 """
 from __future__ import annotations
@@ -110,18 +110,6 @@ def ensure_vpc_and_subnets() -> dict[str, str]:
 
 
 def ensure_cluster(nodegroup_role_arn: str, subnet_ids: list[str]) -> None:
-    # NOTE: moto 5.2.7's EKS backend does not implement the addon APIs at all
-    # (CreateAddon/DescribeAddon/ListAddons all 404 even on a fresh cluster -- verified directly
-    # against the VM's moto server). Addon "version" data is therefore carried as plain cluster tags
-    # (`eksplain.io/addon-<name>-version`) that aws_collector.py reads instead of calling the
-    # (unsupported) DescribeAddon API. This is a deliberate fallback, not a bug. Tags are applied
-    # via tag-resource unconditionally (idempotent) regardless of whether the cluster already
-    # existed, so re-running this script always converges to the same tag set.
-    addon_tags = {
-        "eksplain.io/addon-vpc-cni-version": "v1.12.0-eksbuild.1",  # deliberately old/incompatible
-        "eksplain.io/addon-coredns-version": "v1.10.1-eksbuild.1",
-        "eksplain.io/addon-kube-proxy-version": "v1.27.1-eksbuild.1",
-    }
     try:
         eks.describe_cluster(name="demo")
         print("eks cluster demo: exists")
@@ -133,12 +121,8 @@ def ensure_cluster(nodegroup_role_arn: str, subnet_ids: list[str]) -> None:
             version="1.27",  # deliberately old -> eks.version finding
             roleArn=nodegroup_role_arn,
             resourcesVpcConfig={"subnetIds": subnet_ids},
-            tags=addon_tags,
         )
         print("eks cluster demo: created")
-
-    eks.tag_resource(resourceArn="arn:aws:eks:us-east-1:123456789012:cluster/demo", tags=addon_tags)
-    print("eks cluster demo: addon-version tags ensured")
 
     for ng_name, role_arn in [
         ("ng-standard-1", nodegroup_role_arn),

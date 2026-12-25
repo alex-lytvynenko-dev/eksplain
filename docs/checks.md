@@ -368,40 +368,51 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
 
 - **Title**: EKS cluster or add-on version issue
 - **Category**: `eks_control_plane`
-- **Detection** — two independent signals, both read from
-  `AwsSnapshot.cluster` (no k8s-side data needed):
-  1. **Cluster version vs. a static EOL/near-EOL table**
-     (`EKS_STANDARD_SUPPORT_END` in `eks_version.py` — a documented assumption,
-     *not* canonical AWS data: modelled on AWS's real ~14-month standard-support
-     window per minor version, with illustrative dates). Past the documented end
-     date => `high` ("past standard support"); within 90 days of it => `medium`
-     ("approaching end of standard support"); a minor version not in the table is
-     skipped (no finding), by design — the table isn't exhaustive.
-  2. **Add-on version vs. a static per-minor-version compatibility table**
-     (`ADDON_MIN_COMPATIBLE_VERSION` — also a documented assumption, not an
-     authoritative AWS compatibility matrix). Add-on versions
-     are read from `AwsSnapshot.cluster.tags`
-     (`eksplain.io/addon-<name>-version`), not a real `DescribeAddon` call (moto
-     doesn't implement the addon API). An add-on older than the documented
-     minimum for the cluster's minor version => `high`.
+- **Severity**: `high` or `medium`, see below
+- **Detection** — two independent signals, both read from `AwsSnapshot` (no k8s-side
+  data needed). "Today" is the day the snapshot was collected, in UTC.
+  1. **Cluster version** (`AwsSnapshot.version_support`, from
+     `DescribeClusterVersions`). Past standard support => `high`; within 90 days of its
+     end => `medium`; otherwise no finding.
+     - If that call failed, or AWS returned neither a status nor an end date for the
+       version, the check uses `EKS_SUPPORT_CALENDAR` in `eks_version.py`, a copy of
+       the [AWS release calendar](https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html)
+       read on 2026-12-25. The two sources are never mixed.
+     - With the built-in table, a version older than its oldest entry (1.32) is past
+       standard support => `high`, without a date. A version newer than the table, or
+       one that cannot be parsed => no finding.
+  2. **Add-on versions** (`AwsSnapshot.addons`, from `ListAddons`, `DescribeAddon` and
+     `DescribeAddonVersions`). An installed add-on older than **every** version AWS
+     lists as compatible with the cluster's version => `high`. The `-eksbuild.N` suffix
+     is compared too. No finding if the installed version is merely missing from the
+     list, the list is empty, data was not collected, or any version involved is not of
+     the form `vX.Y.Z[-eksbuild.N]`.
   - One Finding per issue (not rolled up): the cluster-version signal and each
     incompatible add-on get their own Finding/resource.
+- **Limitations**:
+  - Self-managed add-ons do not appear in `ListAddons`, so they are not checked.
+  - Each AWS call fails softly on its own. Without the IAM permissions for the add-on
+    calls (see the README), add-ons are silently not checked; the backend log has an
+    `eks_addons_not_collected`, `eks_addon_not_collected` or
+    `eks_addon_versions_not_collected` warning.
 - **Evidence**:
-  - Cluster-version finding: `cluster_version`, `standard_support_end`,
-    `days_remaining`, `past_standard_support`
-  - Add-on finding: `addon`, `addon_version`, `min_compatible_version`,
-    `cluster_version`
-- **Probable cause**: the cluster/add-on hasn't been upgraded in line with AWS's
-  (or this mock environment's documented, illustrative) support/compatibility
-  windows.
-- **Remediation**: plan an EKS version upgrade (`eksctl upgrade cluster` /
-  `UpdateClusterVersion`); upgrade the named add-on to at least the documented
-  minimum version.
+  - Cluster-version finding: `cluster_version`, `version_status` (as AWS reports it),
+    `standard_support_end`, `extended_support_end`, `days_remaining` (until the end of
+    standard support), `past_standard_support`, `support_data_source` (AWS or the
+    built-in table). Values that are not known are `null`.
+  - Add-on finding: `addon`, `addon_version`, `min_compatible_version` (the oldest
+    version AWS lists as compatible), `cluster_version`
+- **Probable cause**: the cluster or add-on has not been upgraded in line with AWS's
+  support and compatibility windows.
+- **Remediation**: upgrade the cluster (`eksctl upgrade cluster` /
+  `UpdateClusterVersion`). Extended support costs extra, and after it ends AWS upgrades
+  the control plane automatically. For an add-on, update it to a version listed by
+  `aws eks describe-addon-versions`.
 - **Scenario**: `scenarios/eks.version/` — expectation-only (no `manifest.yaml`/
-  `apply.sh`): the mock environment's EKS cluster `demo` is seeded at version
-  `1.27` (deliberately past this check's EOL table) with `vpc-cni` tagged at an
-  outdated version — both already true from the permanent baseline, no live setup
-  needed.
+  `apply.sh`): the mock environment's EKS cluster `demo` is seeded at version `1.27`,
+  which is older than the built-in table. moto implements none of the four calls, so
+  the lab covers only the built-in table; the AWS data and the add-on signal are
+  covered by unit tests.
 
 ## eks.cni.ip_exhaustion
 

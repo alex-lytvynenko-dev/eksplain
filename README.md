@@ -90,8 +90,15 @@ With the Helm chart:
 1. Build `Dockerfile.backend` for your nodes' architecture, push it to a registry the cluster can pull
    from (for example ECR), and set `image.repository`, `image.tag` and `image.pullPolicy`.
 2. Create an IAM role with **read-only** permissions for `eks:DescribeCluster`, `eks:ListNodegroups`,
-   `eks:DescribeNodegroup`, `ec2:DescribeSubnets` and `iam:GetRole`, the exact calls `aws_collector.py`
-   makes. Nothing in this project calls a write or mutating AWS API.
+   `eks:DescribeNodegroup`, `eks:DescribeClusterVersions`, `eks:ListAddons`, `eks:DescribeAddon`,
+   `eks:DescribeAddonVersions`, `ec2:DescribeSubnets` and `iam:GetRole`, the exact calls
+   `aws_collector.py` makes. Nothing in this project calls a write or mutating AWS API.
+
+   `eks:DescribeClusterVersions` and `eks:DescribeAddonVersions` have
+   [no resource type](https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazonelastickubernetesservice.html),
+   so they need `"Resource": "*"`. These two, `eks:ListAddons` and `eks:DescribeAddon` are used only by
+   `eks.version`. Without them every other check still works: `eks.version` takes support dates from a
+   built-in table and does not report on add-ons.
 3. Install with IRSA:
 
    ```bash
