@@ -68,7 +68,9 @@ frontend/node_modules/.synced: frontend/package-lock.json
 
 .PHONY: setup
 setup: backend/.venv/.synced frontend/node_modules/.synced
-	git config core.hooksPath .githooks
+	@# All worktrees share this setting. Writing it only when it is missing keeps worktrees
+	@# that are set up at the same time from colliding on git's config lock.
+	@[[ "$$(git config --get core.hooksPath)" == .githooks ]] || git config core.hooksPath .githooks
 
 # The gate: everything that can be checked without the lab. Run by .githooks/pre-push and CI.
 .PHONY: check
