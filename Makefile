@@ -1,5 +1,6 @@
-SHELL := /bin/bash
-.SHELLFLAGS := -eu -o pipefail -c
+# The options are part of SHELL because macOS ships GNU Make 3.81, which ignores .SHELLFLAGS.
+# Without pipefail, `tool | tee log` succeeds even when the tool fails.
+SHELL := /bin/bash -eu -o pipefail
 .ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 VM_HOST ?= pi
 LOGDIR := $(.ROOT)/logs

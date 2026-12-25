@@ -6,6 +6,7 @@ from __future__ import annotations
 import ast
 import json
 import re
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -120,3 +121,17 @@ def test_aws_calls_are_approved_and_read_only() -> None:
         operations = {xform_name(op) for op in session.get_service_model(service).operation_names}
         assert names & operations == allowed
         assert all(call.startswith(("describe_", "list_", "get_")) for call in allowed)
+
+
+@pytest.mark.parametrize("recipe", ["false | tee /dev/null", "false; true"])
+def test_make_recipes_do_not_hide_failures(tmp_path: Path, recipe: str) -> None:
+    """`make check` pipes every tool through tee, so a lost exit code means a false PASS."""
+    extra = tmp_path / "extra.mk"
+    extra.write_text(f"probe-ok:\n\t@true | tee /dev/null\nprobe-fail:\n\t@{recipe}\n")
+
+    def make(target: str) -> int:
+        command = ["make", "-f", "Makefile", "-f", str(extra), target]
+        return subprocess.run(command, cwd=ROOT, capture_output=True, check=False).returncode
+
+    assert make("probe-ok") == 0
+    assert make("probe-fail") != 0

@@ -25,6 +25,7 @@ All notable changes to eksplain are recorded here. The format follows
 
 - `eks.version` on real clusters: support dates come from AWS instead of invented values, and add-on versions come from the EKS API instead of tags that only the mock lab has.
 - `pvc.unbound` had a live scenario but no expected finding, so the scenario run never verified it.
+- `make check` could pass on macOS although a tool had failed, because GNU Make 3.81 ignores `.SHELLFLAGS`.
 - `make verify-backend` removes the scenarios it applied.
 - Mock lab: the mock AWS data is seeded again whenever the moto service starts. Before, a host reboot left moto empty and every EKS check was skipped until `make vm-provision` was run again.
 
