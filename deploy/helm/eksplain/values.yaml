@@ -3,10 +3,11 @@
 # (moto runs as a systemd service bound to 0.0.0.0:5005 on the VM host, outside
 # k3s — from inside a pod on that same VM's k3s node, the reachable address is the
 # VM's node IP, not localhost/127.0.0.1). `make deploy` resolves this via
-# `ssh -G server | awk '/^hostname /{print $2}'` and passes it with --set.
-# imagePullPolicy IfNotPresent so k3s never tries to pull eksplain:local from a
+# `ssh -G <host> | awk '/^hostname /{print $2}'` and passes it with --set.
+# imagePullPolicy IfNotPresent so k3s never tries to pull the lab image from a
 # registry — it must already be present via
-# `deploy/build_and_import.sh`'s `k3s ctr images import`.
+# `deploy/build_and_import.sh`'s `k3s ctr images import`. `make deploy` sets
+# `image.tag` to a new value for every build; the default below is only a placeholder.
 image:
   repository: eksplain
   tag: local

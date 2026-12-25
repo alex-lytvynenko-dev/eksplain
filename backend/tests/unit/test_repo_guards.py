@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import ast
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -135,3 +136,61 @@ def test_make_recipes_do_not_hide_failures(tmp_path: Path, recipe: str) -> None:
 
     assert make("probe-ok") == 0
     assert make("probe-fail") != 0
+
+
+def test_deploy_scripts_never_clean_up_the_whole_host() -> None:
+    """The lab host also runs services that are not part of eksplain."""
+    for path in [ROOT / "Makefile", *(ROOT / "deploy").rglob("*.sh")]:
+        code = [line for line in path.read_text().splitlines() if not line.lstrip().startswith("#")]
+        assert not re.search(r"\bprune\b", "\n".join(code)), f"host-wide cleanup in {path.name}"
+
+
+_DOCKER_IMAGES = ["eksplain:new", "eksplain:build", "eksplain:local", "eksplain:<none>", "bot:1"]
+_K3S_IMAGES = [
+    "docker.io/library/eksplain:new",
+    "docker.io/library/eksplain:local",
+    "docker.io/library/eksplain-other:1",
+    "docker.io/rancher/mirrored-pause:3.6",
+    "sha256:0123456789ab",
+]
+
+
+@pytest.mark.parametrize(
+    ("keep", "removed"),
+    [
+        (
+            "new",
+            [
+                "docker image rm eksplain:build",
+                "docker image rm eksplain:local",
+                "sudo k3s crictl rmi docker.io/library/eksplain:local",
+            ],
+        ),
+        ("missing", []),
+    ],
+)
+def test_deploy_removes_only_old_eksplain_images(
+    tmp_path: Path, keep: str, removed: list[str]
+) -> None:
+    (tmp_path / "docker.txt").write_text("\n".join(_DOCKER_IMAGES) + "\n")
+    (tmp_path / "k3s.txt").write_text("\n".join(_K3S_IMAGES) + "\n")
+    (tmp_path / "calls.txt").touch()
+    ssh = tmp_path / "ssh"
+    ssh.write_text(
+        "#!/bin/bash\n"
+        f"cd '{tmp_path}'\n"
+        'command="${!#}"\n'
+        'case "$command" in\n'
+        '  "docker image ls "*) cat docker.txt ;;\n'
+        '  "sudo k3s ctr images ls "*) cat k3s.txt ;;\n'
+        '  *) echo "$command" >>calls.txt ;;\n'
+        "esac\n"
+    )
+    ssh.chmod(0o755)
+    subprocess.run(
+        ["/bin/bash", str(ROOT / "deploy/remove_old_images.sh"), "stub-host", keep],
+        env={**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"},
+        capture_output=True,
+        check=True,
+    )
+    assert (tmp_path / "calls.txt").read_text().splitlines() == removed

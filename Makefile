@@ -121,12 +121,15 @@ _verify-ui: | $(LOGDIR)
 
 .PHONY: _deploy
 _deploy: | $(LOGDIR)
-	@bash deploy/build_and_import.sh $(VM_HOST) 2>&1 | tee $(LOGDIR)/deploy.$(TS).log
+	@bash deploy/build_and_import.sh $(VM_HOST) $(LOGDIR)/image-tag.$(TS) 2>&1 | tee $(LOGDIR)/deploy.$(TS).log
 	@VM_IP=$$(ssh -G $(VM_HOST) | awk '/^hostname /{print $$2}'); \
-	echo "[deploy] moto endpoint via VM_IP=$$VM_IP"; \
+	TAG=$$(cat $(LOGDIR)/image-tag.$(TS)); \
+	echo "[deploy] image tag $$TAG, moto endpoint via VM_IP=$$VM_IP"; \
 	KUBECONFIG=$$HOME/.kube/eksplain-config helm upgrade --install eksplain deploy/helm/eksplain -n eksplain --create-namespace \
+	  --set-string image.tag="$$TAG" \
 	  --set aws.endpointUrl="http://$$VM_IP:5005" \
-	  --wait --timeout 3m 2>&1 | tee -a $(LOGDIR)/deploy.$(TS).log
+	  --wait --timeout 3m 2>&1 | tee -a $(LOGDIR)/deploy.$(TS).log; \
+	bash deploy/remove_old_images.sh $(VM_HOST) "$$TAG" 2>&1 | tee -a $(LOGDIR)/deploy.$(TS).log
 
 .PHONY: _verify-deploy
 _verify-deploy: | $(LOGDIR)

@@ -5,20 +5,21 @@
 #      to a dedicated staging dir on the VM (~/eksplain-build/), self-contained so the
 #      Docker build context is reproducible and independent of any other checkout.
 #   3. `docker build` on the VM (never on the Mac).
-#   4. `docker image prune -f` + remove the previous `eksplain:local` image tag before
-#      building the new one, so repeated rebuilds don't accumulate dangling layers
-#      against the VM's disk budget.
+#   4. Tag the image `eksplain:<commit>-<image id>`. With a fixed tag the pod template would
+#      not change, and Kubernetes would keep running the old pod after a deploy.
+#      `make deploy` removes older eksplain images afterwards (deploy/remove_old_images.sh).
 #   5. `docker save | sudo k3s ctr images import -` to get the image into k3s's own
 #      containerd image store (no registry) + verify with
 #      `sudo k3s ctr images ls` that it's actually present, rather than assuming the
 #      import succeeded.
 #
-# Usage: deploy/build_and_import.sh [vm_host]   (default: pi)
+# Usage: deploy/build_and_import.sh [vm_host] [tag_file]   (default host: pi)
+# The new tag is written to tag_file, for `helm --set-string image.tag`.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VM_HOST="${1:-pi}"
-IMAGE_TAG="eksplain:local"
+TAG_FILE="${2:-}"
 BUILD_DIR="eksplain-build"
 
 echo "[build_and_import] building frontend on the Mac"
@@ -41,14 +42,20 @@ rsync -az --delete "${ROOT_DIR}/frontend/dist/" "${VM_HOST}:~/${BUILD_DIR}/front
 rsync -az --delete "${ROOT_DIR}/deploy/" "${VM_HOST}:~/${BUILD_DIR}/deploy/"
 rsync -az "${ROOT_DIR}/Dockerfile.backend" "${VM_HOST}:~/${BUILD_DIR}/Dockerfile.backend"
 
-echo "[build_and_import] removing any previous ${IMAGE_TAG} image tag + pruning before rebuild"
-ssh "${VM_HOST}" "docker rmi -f ${IMAGE_TAG} >/dev/null 2>&1 || true; docker image prune -f"
-
-echo "[build_and_import] building ${IMAGE_TAG} on the VM"
-ssh "${VM_HOST}" "cd ~/${BUILD_DIR} && docker build -f Dockerfile.backend -t ${IMAGE_TAG} ."
-
-echo "[build_and_import] pruning dangling layers after build"
-ssh "${VM_HOST}" "docker image prune -f"
+COMMIT="$(git -C "${ROOT_DIR}" rev-parse --short=12 HEAD)"
+echo "[build_and_import] building commit ${COMMIT} on the VM"
+# The label makes the image ID differ between commits, so one image never has two tags.
+ssh "${VM_HOST}" "cd ~/${BUILD_DIR} && docker build -f Dockerfile.backend \
+  --label org.opencontainers.image.revision=${COMMIT} -t eksplain:build ."
+IMAGE_ID="$(ssh "${VM_HOST}" "docker image inspect --format '{{.Id}}' eksplain:build")"
+if [[ ! "${IMAGE_ID}" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+  echo "[build_and_import] FAILED: unexpected image ID '${IMAGE_ID}'" >&2
+  exit 1
+fi
+TAG="${COMMIT}-${IMAGE_ID:7:12}"
+IMAGE_TAG="eksplain:${TAG}"
+ssh "${VM_HOST}" "docker tag eksplain:build ${IMAGE_TAG}"
+echo "[build_and_import] built ${IMAGE_TAG}"
 
 echo "[build_and_import] importing ${IMAGE_TAG} into k3s's containerd image store"
 ssh "${VM_HOST}" "docker save ${IMAGE_TAG} | sudo k3s ctr images import -"
@@ -70,4 +77,7 @@ echo "[build_and_import] confirmed present: ${IMPORTED}"
 echo "[build_and_import] disk usage on VM after build"
 ssh "${VM_HOST}" "df -h /"
 
+if [[ -n "${TAG_FILE}" ]]; then
+  echo "${TAG}" >"${TAG_FILE}"
+fi
 echo "[build_and_import] done"
