@@ -1,0 +1,128 @@
+[
+ {
+  "pod": {
+   "name": "ml-inference-server-7f8c9b6d5-x2rnq",
+   "namespace": "ml-production",
+   "node_name": "gpu-worker-node-03",
+   "phase": "Running",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "ml-inference-server-7f8c9b6d5",
+   "init_containers": [],
+   "containers": [
+    {
+     "name": "inference-server",
+     "image": "registry.internal.ml-team/inference-server:v3.4.1-torch2.1",
+     "ready": true,
+     "restart_count": 3,
+     "state": "running",
+     "reason": "",
+     "message": "",
+     "exit_code": 0,
+     "last_reason": "OOMKilled",
+     "last_exit_code": 137,
+     "log": "[2024-01-15T09:22:01Z] Loading model checkpoint from /models/resnet50-classifier/v2/weights.pt\n[2024-01-15T09:22:03Z] Model loaded to GPU cuda:0 (NVIDIA A10G, 24GB VRAM)\n[2024-01-15T09:22:03Z] Starting gRPC server on port 8080\n[2024-01-15T09:22:04Z] Ready to serve predictions\n"
+    }
+   ]
+  },
+  "events": [
+   {
+    "type": "Normal",
+    "reason": "Scheduled",
+    "message": "Successfully assigned ml-production/ml-inference-server-7f8c9b6d5-x2rnq to gpu-worker-node-03",
+    "count": 1,
+    "minutes_ago": 42
+   },
+   {
+    "type": "Normal",
+    "reason": "Pulled",
+    "message": "Container image \"registry.internal.ml-team/inference-server:v3.4.1-torch2.1\" already present on machine",
+    "count": 1,
+    "minutes_ago": 42
+   },
+   {
+    "type": "Normal",
+    "reason": "Created",
+    "message": "Created container inference-server",
+    "count": 1,
+    "minutes_ago": 42
+   },
+   {
+    "type": "Normal",
+    "reason": "Started",
+    "message": "Started container inference-server",
+    "count": 1,
+    "minutes_ago": 42
+   },
+   {
+    "type": "Warning",
+    "reason": "BackOff",
+    "message": "Back-off restarting failed container inference-server in pod ml-inference-server-7f8c9b6d5-x2rnq_ml-production(0e3a1f4c-2b8d-4e6a-9c1f-d5e7a8b9c0d1)",
+    "count": 3,
+    "minutes_ago": 18
+   }
+  ]
+ },
+ {
+  "pod": {
+   "name": "ml-training-worker-0",
+   "namespace": "ml-pipeline",
+   "node_name": "gpu-node-a3",
+   "phase": "Running",
+   "owner_kind": "StatefulSet",
+   "owner_name": "ml-training-worker",
+   "init_containers": [],
+   "containers": [
+    {
+     "name": "trainer",
+     "image": "registry.internal/ml-team/trainer:v2.4.1-gpu",
+     "ready": true,
+     "restart_count": 3,
+     "state": "running",
+     "reason": "",
+     "message": "",
+     "exit_code": 0,
+     "last_reason": "OOMKilled",
+     "last_exit_code": 137,
+     "log": "[2024-03-15T08:12:01Z] Epoch 14/50 — loss=0.0312 val_acc=0.967\n[2024-03-15T08:12:33Z] Batch 14320/18200 — lr=3e-4 grad_norm=1.02\n[2024-03-15T08:13:01Z] Saving checkpoint to /models/ckpt-epoch14.pt\n[2024-03-15T08:13:04Z] Allocating buffer 6.2 GiB for eval batch\n"
+    }
+   ]
+  },
+  "events": [
+   {
+    "type": "Warning",
+    "reason": "OOMKilling",
+    "message": "Container trainer in pod ml-training-worker-0/ml-pipeline exceeded memory limits, killing process",
+    "count": 3,
+    "minutes_ago": 47
+   },
+   {
+    "type": "Warning",
+    "reason": "BackOff",
+    "message": "Back-off restarting failed container trainer in pod ml-training-worker-0_ml-pipeline(...)",
+    "count": 3,
+    "minutes_ago": 47
+   },
+   {
+    "type": "Normal",
+    "reason": "Pulled",
+    "message": "Container image \"registry.internal/ml-team/trainer:v2.4.1-gpu\" already present on machine",
+    "count": 3,
+    "minutes_ago": 46
+   },
+   {
+    "type": "Normal",
+    "reason": "Created",
+    "message": "Created container trainer",
+    "count": 3,
+    "minutes_ago": 46
+   },
+   {
+    "type": "Normal",
+    "reason": "Started",
+    "message": "Started container trainer",
+    "count": 3,
+    "minutes_ago": 46
+   }
+  ]
+ }
+]

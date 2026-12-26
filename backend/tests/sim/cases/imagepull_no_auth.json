@@ -1,0 +1,93 @@
+[
+ {
+  "pod": {
+   "name": "warehouse-dispatcher-7f8c6d9b4-x2lkj",
+   "namespace": "logistics-prod",
+   "node_name": "ip-10-0-34-117.ec2.internal",
+   "phase": "Pending",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "warehouse-dispatcher-7f8c6d9b4",
+   "init_containers": [],
+   "containers": [
+    {
+     "name": "dispatch-agent",
+     "image": "123456789012.dkr.ecr.us-east-1.amazonaws.com/dispatch-agent:v3.11.2",
+     "ready": false,
+     "restart_count": 0,
+     "state": "waiting",
+     "reason": "ErrImagePull",
+     "message": "Failed to pull image \"123456789012.dkr.ecr.us-east-1.amazonaws.com/dispatch-agent:v3.11.2\": rpc error: code = Unknown desc = Error response from daemon: Get https://123456789012.dkr.ecr.us-east-1.amazonaws.com/v2/: unauthorized: incorrect username or password",
+     "exit_code": 0,
+     "last_reason": "",
+     "last_exit_code": 0,
+     "log": ""
+    }
+   ]
+  },
+  "events": [
+   {
+    "type": "Warning",
+    "reason": "Failed",
+    "message": "Failed to pull image \"123456789012.dkr.ecr.us-east-1.amazonaws.com/dispatch-agent:v3.11.2\": rpc error: code = Unknown desc = Error response from daemon: Get https://123456789012.dkr.ecr.us-east-1.amazonaws.com/v2/: unauthorized: incorrect username or password",
+    "count": 4,
+    "minutes_ago": 2
+   },
+   {
+    "type": "Warning",
+    "reason": "Failed",
+    "message": "Error: ErrImagePull",
+    "count": 4,
+    "minutes_ago": 2
+   },
+   {
+    "type": "Normal",
+    "reason": "Scheduled",
+    "message": "Successfully assigned logistics-prod/warehouse-dispatcher-7f8c6d9b4-x2lkj to ip-10-0-34-117.ec2.internal",
+    "count": 1,
+    "minutes_ago": 3
+   },
+   {
+    "type": "Normal",
+    "reason": "Pulling",
+    "message": "Pulling image \"123456789012.dkr.ecr.us-east-1.amazonaws.com/dispatch-agent:v3.11.2\"",
+    "count": 1,
+    "minutes_ago": 3
+   }
+  ]
+ },
+ {
+  "pod": {
+   "name": "warehouse-sync-agent-7f8b6c5d4-x2rk9",
+   "namespace": "logistics-platform",
+   "node_name": "ip-10-0-34-117.ec2.internal",
+   "phase": "Pending",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "warehouse-sync-agent-7f8b6c5d4",
+   "init_containers": [],
+   "containers": [
+    {
+     "name": "sync-agent",
+     "image": "123456789012.dkr.ecr.us-east-1.amazonaws.com/logistics-platform/sync-agent:v2.4.1",
+     "ready": false,
+     "restart_count": 0,
+     "state": "waiting",
+     "reason": "ErrImagePull",
+     "message": "Failed to pull image \"123456789012.dkr.ecr.us-east-1.amazonaws.com/logistics-platform/sync-agent:v2.4.1\": rpc error: code = Unknown desc = Error response from daemon: pull access denied for logistics-platform/sync-agent, repository does not exist or may require 'docker login': denied: requested access to the resource is denied",
+     "exit_code": 0,
+     "last_reason": "",
+     "last_exit_code": 0,
+     "log": ""
+    }
+   ]
+  },
+  "events": [
+   {
+    "type": "Warning",
+    "reason": "Failed",
+    "message": "Failed to pull image \"123456789012.dkr.ecr.us-east-1.amazonaws.com/logistics-platform/sync-agent:v2.4.1\": rpc error: code = Unknown desc = Error response from daemon: pull access denied for logistics-platform/sync-agent, repository does not exist or may require 'docker login': denied: requested access to the resource is denied",
+    "count": 3,
+    "minutes_ago": 2
+   }
+  ]
+ }
+]

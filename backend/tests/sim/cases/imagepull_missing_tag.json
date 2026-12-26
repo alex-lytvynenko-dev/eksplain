@@ -1,0 +1,106 @@
+[
+ {
+  "pod": {
+   "name": "atmospheric-sounding-7x4kp",
+   "namespace": "weather-station-data",
+   "node_name": "node-met-03",
+   "phase": "Pending",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "atmospheric-sounding-7x4kp",
+   "init_containers": [],
+   "containers": [
+    {
+     "name": "radiosonde-collector",
+     "image": "registry.weatherdata.io/radiosonde-collector:v3.12.0-hotfix",
+     "ready": false,
+     "restart_count": 0,
+     "state": "waiting",
+     "reason": "ImagePullBackOff",
+     "message": "Back-off pulling image \"registry.weatherdata.io/radiosonde-collector:v3.12.0-hotfix\": Err: manifest for registry.weatherdata.io/radiosonde-collector:v3.12.0-hotfix not found: manifest unknown: manifest unknown",
+     "exit_code": 0,
+     "last_reason": "",
+     "last_exit_code": 0,
+     "log": ""
+    },
+    {
+     "name": "pressure-trend-analyzer",
+     "image": "registry.weatherdata.io/pressure-trend-analyzer:v1.8.3",
+     "ready": false,
+     "restart_count": 0,
+     "state": "waiting",
+     "reason": "PodInitializing",
+     "message": "",
+     "exit_code": 0,
+     "last_reason": "",
+     "last_exit_code": 0,
+     "log": ""
+    }
+   ]
+  },
+  "events": [
+   {
+    "type": "Warning",
+    "reason": "Failed",
+    "message": "Failed to pull image \"registry.weatherdata.io/radiosonde-collector:v3.12.0-hotfix\": rpc error: code = Unknown desc = Error response from daemon: manifest for registry.weatherdata.io/radiosonde-collector:v3.12.0-hotfix not found: manifest unknown: Failed to fetch \"v3.12.0-hotfix\" from request",
+    "count": 5,
+    "minutes_ago": 2
+   },
+   {
+    "type": "Warning",
+    "reason": "Failed",
+    "message": "Error: ErrImagePull",
+    "count": 5,
+    "minutes_ago": 2
+   },
+   {
+    "type": "Normal",
+    "reason": "Scheduled",
+    "message": "Successfully assigned weather-station-data/atmospheric-sounding-7x4kp to node-met-03",
+    "count": 1,
+    "minutes_ago": 3
+   },
+   {
+    "type": "Normal",
+    "reason": "Pulling",
+    "message": "Pulling image \"registry.weatherdata.io/radiosonde-collector:v3.12.0-hotfix\"",
+    "count": 1,
+    "minutes_ago": 3
+   }
+  ]
+ },
+ {
+  "pod": {
+   "name": "atmospheric-sounding-buoy-7x4k2",
+   "namespace": "meteo-ingest",
+   "node_name": "worker-node-eu-west-3a",
+   "phase": "Pending",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "atmospheric-sounding-buoy-7x4k2-9f8b6c",
+   "init_containers": [],
+   "containers": [
+    {
+     "name": "barometer-collector",
+     "image": "registry.meteo-services.io/ingest/barometer-collector:2.14.0-hotfix",
+     "ready": false,
+     "restart_count": 0,
+     "state": "waiting",
+     "reason": "ImagePullBackOff",
+     "message": "Back-off pulling image \"registry.meteo-services.io/ingest/barometer-collector:2.14.0-hotfix\"",
+     "exit_code": 0,
+     "last_reason": "",
+     "last_exit_code": 0,
+     "log": ""
+    }
+   ]
+  },
+  "events": [
+   {
+    "type": "Warning",
+    "reason": "Failed",
+    "message": "Failed to pull image \"registry.meteo-services.io/ingest/barometer-collector:2.14.0-hotfix\": rpc error: code = NotFound desc = failed to pull and unpack image \"registry.meteo-services.io/ingest/barometer-collector:2.14.0-hotfix\": failed to resolve reference \"registry.meteo-services.io/ingest/barometer-collector:2.14.0-hotfix\": pull from registry.meteo-services.io/ingest/barometer-collector:2.14.0-hotfix: not found",
+    "count": 5,
+    "minutes_ago": 3
+   }
+  ]
+ }
+]

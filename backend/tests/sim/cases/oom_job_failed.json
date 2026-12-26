@@ -1,0 +1,128 @@
+[
+ {
+  "pod": {
+   "name": "article-processor-j9x2k",
+   "namespace": "editorial-pipeline",
+   "node_name": "worker-node-04",
+   "phase": "Failed",
+   "owner_kind": "Job",
+   "owner_name": "article-processor-daily",
+   "init_containers": [],
+   "containers": [
+    {
+     "name": "article-processor",
+     "image": "registry.news.example.com/article-processor:3.8.1",
+     "ready": false,
+     "restart_count": 0,
+     "state": "terminated",
+     "reason": "OOMKilled",
+     "message": "Container article-processor exceeded memory limit of 512Mi and was killed.",
+     "exit_code": 137,
+     "last_reason": "",
+     "last_exit_code": 0,
+     "log": ""
+    }
+   ]
+  },
+  "events": [
+   {
+    "type": "Normal",
+    "reason": "Scheduled",
+    "message": "Successfully assigned editorial-pipeline/article-processor-j9x2k to worker-node-04",
+    "count": 1,
+    "minutes_ago": 3
+   },
+   {
+    "type": "Normal",
+    "reason": "Pulled",
+    "message": "Container image \"registry.news.example.com/article-processor:3.8.1\" already present on machine",
+    "count": 1,
+    "minutes_ago": 3
+   },
+   {
+    "type": "Normal",
+    "reason": "Created",
+    "message": "Created container article-processor",
+    "count": 1,
+    "minutes_ago": 2
+   },
+   {
+    "type": "Normal",
+    "reason": "Started",
+    "message": "Started container article-processor",
+    "count": 1,
+    "minutes_ago": 2
+   },
+   {
+    "type": "Warning",
+    "reason": "OOMKilling",
+    "message": "Container article-processor exceeded memory limit of 512Mi and was killed.",
+    "count": 1,
+    "minutes_ago": 1
+   }
+  ]
+ },
+ {
+  "pod": {
+   "name": "article-indexer-2xk9f",
+   "namespace": "editorial-pipeline",
+   "node_name": "worker-node-3",
+   "phase": "Failed",
+   "owner_kind": "Job",
+   "owner_name": "article-indexer-job",
+   "init_containers": [],
+   "containers": [
+    {
+     "name": "indexer",
+     "image": "registry.newsco.io/editorial/indexer:2.4.1",
+     "ready": false,
+     "restart_count": 0,
+     "state": "terminated",
+     "reason": "OOMKilled",
+     "message": "Container indexer terminated because it was using more memory than its limit of 512Mi.",
+     "exit_code": 137,
+     "last_reason": "",
+     "last_exit_code": 0,
+     "log": "[2024-11-14T08:12:03Z] Starting article index batch run\n[2024-11-14T08:12:03Z] Fetching articles from 2024-11-13 corpus\n[2024-11-14T08:12:17Z] Processed 4,210 / 9,800 documents\n[2024-11-14T08:12:22Z] Memory usage at 508Mi — approaching limit\n[2024-11-14T08:12:23Z] Killed"
+    }
+   ]
+  },
+  "events": [
+   {
+    "type": "Normal",
+    "reason": "Scheduled",
+    "message": "Successfully assigned editorial-pipeline/article-indexer-2xk9f to worker-node-3",
+    "count": 1,
+    "minutes_ago": 5
+   },
+   {
+    "type": "Normal",
+    "reason": "Pulled",
+    "message": "Container image \"registry.newsco.io/editorial/indexer:2.4.1\" already present on machine",
+    "count": 1,
+    "minutes_ago": 5
+   },
+   {
+    "type": "Normal",
+    "reason": "Created",
+    "message": "Created container indexer",
+    "count": 1,
+    "minutes_ago": 5
+   },
+   {
+    "type": "Normal",
+    "reason": "Started",
+    "message": "Started container indexer",
+    "count": 1,
+    "minutes_ago": 5
+   },
+   {
+    "type": "Warning",
+    "reason": "OOMKilling",
+    "message": "Container indexer exceeded memory limits and was terminated",
+    "count": 1,
+    "minutes_ago": 4
+   }
+  ]
+ }
+]

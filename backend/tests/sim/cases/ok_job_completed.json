@@ -1,0 +1,128 @@
+[
+ {
+  "pod": {
+   "name": "tf-training-job-x7k2p",
+   "namespace": "ml-pipelines",
+   "node_name": "gpu-worker-3",
+   "phase": "Succeeded",
+   "owner_kind": "Job",
+   "owner_name": "tf-training-job",
+   "init_containers": [],
+   "containers": [
+    {
+     "name": "trainer",
+     "image": "gcr.io/ml-pipelines/trainer:v2.14-cuda12",
+     "ready": false,
+     "restart_count": 0,
+     "state": "terminated",
+     "reason": "Completed",
+     "message": "Container exited with code 0 after completing training run (step 50000/50000)",
+     "exit_code": 0,
+     "last_reason": "",
+     "last_exit_code": 0,
+     "log": "[2024-11-14T09:02:01Z] Starting distributed training run\n[2024-11-14T09:02:03Z] Model: resnet50-v2 | dataset: imagenet-1k-tfrec\n[2024-11-14T10:47:58Z] Step 50000/50000 - loss: 0.9823 - accuracy: 0.8147\n[2024-11-14T10:47:59Z] Exporting saved model to /output/export/\n[2024-11-14T10:48:02Z] Training complete. Exiting with code 0."
+    }
+   ]
+  },
+  "events": [
+   {
+    "type": "Normal",
+    "reason": "Scheduled",
+    "message": "Successfully assigned ml-pipelines/tf-training-job-x7k2p to gpu-worker-3",
+    "count": 1,
+    "minutes_ago": 108
+   },
+   {
+    "type": "Normal",
+    "reason": "Pulling",
+    "message": "Pulling image \"gcr.io/ml-pipelines/trainer:v2.14-cuda12\"",
+    "count": 1,
+    "minutes_ago": 107
+   },
+   {
+    "type": "Normal",
+    "reason": "Pulled",
+    "message": "Successfully pulled image \"gcr.io/ml-pipelines/trainer:v2.14-cuda12\" in 42s (42.318s including waiting)",
+    "count": 1,
+    "minutes_ago": 106
+   },
+   {
+    "type": "Normal",
+    "reason": "Created",
+    "message": "Created container trainer",
+    "count": 1,
+    "minutes_ago": 106
+   },
+   {
+    "type": "Normal",
+    "reason": "Started",
+    "message": "Started container trainer",
+    "count": 1,
+    "minutes_ago": 105
+   }
+  ]
+ },
+ {
+  "pod": {
+   "name": "mnist-trainer-7xk2p",
+   "namespace": "ml-training",
+   "node_name": "worker-gpu-3",
+   "phase": "Succeeded",
+   "owner_kind": "Job",
+   "owner_name": "mnist-trainer",
+   "init_containers": [],
+   "containers": [
+    {
+     "name": "trainer",
+     "image": "registry.internal/ml/mnist-trainer:v2.4.1",
+     "ready": false,
+     "restart_count": 0,
+     "state": "terminated",
+     "reason": "Completed",
+     "message": "",
+     "exit_code": 0,
+     "last_reason": "",
+     "last_exit_code": 0,
+     "log": ""
+    }
+   ]
+  },
+  "events": [
+   {
+    "type": "Normal",
+    "reason": "Scheduled",
+    "message": "Successfully assigned ml-training/mnist-trainer-7xk2p to worker-gpu-3",
+    "count": 1,
+    "minutes_ago": 5
+   },
+   {
+    "type": "Normal",
+    "reason": "Pulling",
+    "message": "Pulling image \"registry.internal/ml/mnist-trainer:v2.4.1\"",
+    "count": 1,
+    "minutes_ago": 5
+   },
+   {
+    "type": "Normal",
+    "reason": "Pulled",
+    "message": "Successfully pulled image \"registry.internal/ml/mnist-trainer:v2.4.1\" in 3.214s (3.214s including waiting)",
+    "count": 1,
+    "minutes_ago": 5
+   },
+   {
+    "type": "Normal",
+    "reason": "Created",
+    "message": "Created container trainer",
+    "count": 1,
+    "minutes_ago": 5
+   },
+   {
+    "type": "Normal",
+    "reason": "Started",
+    "message": "Started container trainer",
+    "count": 1,
+    "minutes_ago": 5
+   }
+  ]
+ }
+]

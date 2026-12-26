@@ -1,0 +1,100 @@
+[
+ {
+  "pod": {
+   "name": "payment-gateway-7f8c9d6b5-x2lnq",
+   "namespace": "payments-production",
+   "node_name": "gke-payments-pool-a3f4-node-2",
+   "phase": "Pending",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "payment-gateway-7f8c9d6b5",
+   "init_containers": [],
+   "containers": [
+    {
+     "name": "payment-gateway",
+     "image": "registry.example.com/payments/payment-gateway:v3.12.4",
+     "ready": false,
+     "restart_count": 0,
+     "state": "waiting",
+     "reason": "ContainerCreating",
+     "message": "",
+     "exit_code": 0,
+     "last_reason": "",
+     "last_exit_code": 0,
+     "log": ""
+    }
+   ]
+  },
+  "events": [
+   {
+    "type": "Warning",
+    "reason": "FailedScheduling",
+    "message": "0/3 nodes are available: 3 Insufficient cpu.",
+    "count": 1,
+    "minutes_ago": 4
+   },
+   {
+    "type": "Normal",
+    "reason": "TriggeredScaleUp",
+    "message": "pod triggered scale-up: [{https://www.googleapis.com/compute/v1/projects/payments-prod/zones/us-central1-a/instanceGroups/gke-payments-pool-a3f4-node-group 2->3}]",
+    "count": 1,
+    "minutes_ago": 3
+   },
+   {
+    "type": "Normal",
+    "reason": "Scheduled",
+    "message": "Successfully assigned payments-production/payment-gateway-7f8c9d6b5-x2lnq to gke-payments-pool-a3f4-node-2",
+    "count": 1,
+    "minutes_ago": 0
+   }
+  ]
+ },
+ {
+  "pod": {
+   "name": "payment-gateway-7f8c6d5b4-x2l9p",
+   "namespace": "payments-prod",
+   "node_name": "gke-payments-pool-a3f2",
+   "phase": "Pending",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "payment-gateway-7f8c6d5b4",
+   "init_containers": [],
+   "containers": [
+    {
+     "name": "payment-gateway",
+     "image": "registry.example.com/payments/payment-gateway:v2.14.3",
+     "ready": false,
+     "restart_count": 0,
+     "state": "waiting",
+     "reason": "ContainerCreating",
+     "message": "",
+     "exit_code": 0,
+     "last_reason": "",
+     "last_exit_code": 0,
+     "log": ""
+    }
+   ]
+  },
+  "events": [
+   {
+    "type": "Warning",
+    "reason": "FailedScheduling",
+    "message": "0/3 nodes are available: 3 Insufficient cpu.",
+    "count": 1,
+    "minutes_ago": 4
+   },
+   {
+    "type": "Normal",
+    "reason": "TriggeredScaleUp",
+    "message": "pod triggered scale-up: [{https://www.googleapis.com/compute/v1/projects/example-prod/zones/us-central1-a/instanceGroups/payments-pool 3->4}]",
+    "count": 1,
+    "minutes_ago": 3
+   },
+   {
+    "type": "Normal",
+    "reason": "Scheduled",
+    "message": "Successfully assigned payments-prod/payment-gateway-7f8c6d5b4-x2l9p to gke-payments-pool-a3f2",
+    "count": 1,
+    "minutes_ago": 0
+   }
+  ]
+ }
+]

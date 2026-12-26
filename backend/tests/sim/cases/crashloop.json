@@ -1,0 +1,107 @@
+[
+ {
+  "pod": {
+   "name": "settlement-processor-6f8b7c9d5-x2rn4",
+   "namespace": "payments-prod",
+   "node_name": "ip-10-0-3-142.ec2.internal",
+   "phase": "Running",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "settlement-processor-6f8b7c9d5",
+   "init_containers": [],
+   "containers": [
+    {
+     "name": "settlement-processor",
+     "image": "registry.internal.io/payments/settlement-processor:v3.12.1",
+     "ready": false,
+     "restart_count": 7,
+     "state": "waiting",
+     "reason": "CrashLoopBackOff",
+     "message": "back-off restarting failed container settlement-processor in pod settlement-processor-6f8b7c9d5-x2rn4_payments-prod(1a2b3c4d)",
+     "exit_code": 0,
+     "last_reason": "Error",
+     "last_exit_code": 1,
+     "log": "2025-06-10T14:32:01.003Z INFO  settlement-processor starting v3.12.1\n2025-06-10T14:32:01.007Z INFO  loading configuration from /etc/payments/config.yaml\n2025-06-10T14:32:01.112Z ERROR failed to connect to PostgreSQL at settlement-db:5432: password authentication failed for user \"settlement_svc\"\n2025-06-10T14:32:01.112Z FATAL startup aborted, exiting with code 1"
+    }
+   ]
+  },
+  "events": [
+   {
+    "type": "Warning",
+    "reason": "BackOff",
+    "message": "Back-off restarting failed container settlement-processor in pod settlement-processor-6f8b7c9d5-x2rn4_payments-prod(1a2b3c4d)",
+    "count": 7,
+    "minutes_ago": 2
+   }
+  ]
+ },
+ {
+  "pod": {
+   "name": "video-ingest-worker-0",
+   "namespace": "streaming-pipeline",
+   "node_name": "worker-node-3",
+   "phase": "Running",
+   "owner_kind": "StatefulSet",
+   "owner_name": "video-ingest-worker",
+   "init_containers": [],
+   "containers": [
+    {
+     "name": "video-ingest-worker",
+     "image": "registry.internal/streaming/video-ingest:2.14.1",
+     "ready": false,
+     "restart_count": 7,
+     "state": "waiting",
+     "reason": "CrashLoopBackOff",
+     "message": "back-off restarting failed container",
+     "exit_code": 0,
+     "last_reason": "Error",
+     "last_exit_code": 1,
+     "log": "2024-03-15T08:21:03Z INFO  Starting video-ingest-worker v2.14.1\n2024-03-15T08:21:03Z INFO  Connecting to Kafka broker kafka-broker.streaming-pipeline:9092\n2024-03-15T08:21:06Z ERROR Failed to bind segment store directory /data/segments: permission denied\n2024-03-15T08:21:06Z FATAL Exiting with error code 1"
+    }
+   ]
+  },
+  "events": [
+   {
+    "type": "Warning",
+    "reason": "BackOff",
+    "message": "Back-off restarting failed container video-ingest-worker in pod video-ingest-worker-0_streaming-pipeline(9f3a1c2e-7b4d-4e5a-a1b2-c8d9e0f1a2b3)",
+    "count": 7,
+    "minutes_ago": 0
+   }
+  ]
+ },
+ {
+  "pod": {
+   "name": "payments-worker-6f8c9d7b5-x2z4l",
+   "namespace": "production-payments",
+   "node_name": "node-eu-west-1a-7k9m",
+   "phase": "Running",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "payments-worker-6f8c9d7b5",
+   "init_containers": [],
+   "containers": [
+    {
+     "name": "payment-settlement-service",
+     "image": "registry.internal.payments.io/settlement-worker:2.14.3",
+     "ready": false,
+     "restart_count": 7,
+     "state": "waiting",
+     "reason": "CrashLoopBackOff",
+     "message": "back-off restarting failed container payment-settlement-service in pod payments-worker-6f8c9d7b5-x2z4l_production-payments(3a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d)",
+     "exit_code": 0,
+     "last_reason": "Error",
+     "last_exit_code": 1,
+     "log": "2025-07-14T09:22:01.443Z [INFO] settlement-worker starting v2.14.3\n2025-07-14T09:22:01.444Z [INFO] loading configuration from /etc/settlement/config.yaml\n2025-07-14T09:22:01.892Z [FATAL] failed to connect to ledger-db.production-payments.svc:5432: password authentication failed for user settlement_svc\n2025-07-14T09:22:01.893Z [ERROR] startup aborted, exiting with code 1"
+    }
+   ]
+  },
+  "events": [
+   {
+    "type": "Warning",
+    "reason": "BackOff",
+    "message": "Back-off restarting failed container payment-settlement-service in pod payments-worker-6f8c9d7b5-x2z4l_production-payments(3a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d)",
+    "count": 7,
+    "minutes_ago": 0
+   }
+  ]
+ }
+]

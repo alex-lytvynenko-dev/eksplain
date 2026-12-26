@@ -1,0 +1,114 @@
+[
+ {
+  "pod": {
+   "name": "hls-packager-7f4c9b6d5-x2lk8",
+   "namespace": "video-streaming",
+   "node_name": "node-03.media.internal",
+   "phase": "Running",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "hls-packager-7f4c9b6d5",
+   "init_containers": [],
+   "containers": [
+    {
+     "name": "hls-packager",
+     "image": "registry.media.internal/packaging/hls-packer:v3.12.1",
+     "ready": true,
+     "restart_count": 4,
+     "state": "running",
+     "reason": "",
+     "message": "",
+     "exit_code": 0,
+     "last_reason": "Completed",
+     "last_exit_code": 0,
+     "log": "2025-06-10T08:14:02Z INFO starting HLS packager listener on :8080\n2025-06-10T08:14:02Z INFO segment cache warm complete (4096 entries)\n2025-06-10T08:14:03Z INFO health check endpoint ready\n2025-06-10T08:14:15Z INFO stream ingest connected: live-sports-channel-04\n2025-06-10T08:14:15Z INFO transmux pipeline active, 3 renditions"
+    }
+   ]
+  },
+  "events": [
+   {
+    "type": "Normal",
+    "reason": "Scheduled",
+    "message": "Successfully assigned video-streaming/hls-packager-7f4c9b6d5-x2lk8 to node-03.media.internal",
+    "count": 1,
+    "minutes_ago": 52
+   },
+   {
+    "type": "Normal",
+    "reason": "Pulled",
+    "message": "Container image \"registry.media.internal/packaging/hls-packer:v3.12.1\" already present on machine",
+    "count": 1,
+    "minutes_ago": 52
+   },
+   {
+    "type": "Normal",
+    "reason": "Created",
+    "message": "Created container hls-packager",
+    "count": 1,
+    "minutes_ago": 52
+   },
+   {
+    "type": "Normal",
+    "reason": "Started",
+    "message": "Started container hls-packager",
+    "count": 1,
+    "minutes_ago": 52
+   }
+  ]
+ },
+ {
+  "pod": {
+   "name": "hls-origin-7f4b6c5d8-x9q2z",
+   "namespace": "video-streaming-prod",
+   "node_name": "node-gpu-us-east-1a",
+   "phase": "Running",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "hls-origin-7f4b6c5d8",
+   "init_containers": [],
+   "containers": [
+    {
+     "name": "transcode-worker",
+     "image": "registry.example.com/video-streaming/transcode:2.14.1",
+     "ready": true,
+     "restart_count": 4,
+     "state": "running",
+     "reason": "",
+     "message": "",
+     "exit_code": 0,
+     "last_reason": "Completed",
+     "last_exit_code": 0,
+     "log": "2025-01-15T08:22:04Z INFO starting transcode worker pid=1\n2025-01-15T08:22:04Z INFO listening on :8080 protocol=hls\n2025-01-15T08:22:05Z INFO health check endpoint ready\n"
+    }
+   ]
+  },
+  "events": [
+   {
+    "type": "Normal",
+    "reason": "Scheduled",
+    "message": "Successfully assigned video-streaming-prod/hls-origin-7f4b6c5d8-x9q2z to node-gpu-us-east-1a",
+    "count": 1,
+    "minutes_ago": 3120
+   },
+   {
+    "type": "Normal",
+    "reason": "Pulled",
+    "message": "Container image \"registry.example.com/video-streaming/transcode:2.14.1\" already present on machine",
+    "count": 5,
+    "minutes_ago": 3119
+   },
+   {
+    "type": "Normal",
+    "reason": "Created",
+    "message": "Created container transcode-worker",
+    "count": 5,
+    "minutes_ago": 3118
+   },
+   {
+    "type": "Normal",
+    "reason": "Started",
+    "message": "Started container transcode-worker",
+    "count": 5,
+    "minutes_ago": 3118
+   }
+  ]
+ }
+]

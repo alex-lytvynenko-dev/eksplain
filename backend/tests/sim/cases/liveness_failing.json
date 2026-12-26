@@ -1,0 +1,86 @@
+[
+ {
+  "pod": {
+   "name": "regulatory-disclosure-reports-worker-7f4b9c6d5-x2lnk",
+   "namespace": "banking-reports-prod",
+   "node_name": "worker-node-03",
+   "phase": "Running",
+   "owner_kind": "StatefulSet",
+   "owner_name": "regulatory-disclosure-reports-worker",
+   "init_containers": [],
+   "containers": [
+    {
+     "name": "disclosure-report-generator",
+     "image": "registry.internal.bank/reports/disclosure-gen:4.2.1",
+     "ready": true,
+     "restart_count": 5,
+     "state": "running",
+     "reason": "",
+     "message": "",
+     "exit_code": 0,
+     "last_reason": "Error",
+     "last_exit_code": 137,
+     "log": ""
+    }
+   ]
+  },
+  "events": [
+   {
+    "type": "Warning",
+    "reason": "Unhealthy",
+    "message": "Liveness probe failed: HTTP probe failed with statuscode: 503",
+    "count": 1,
+    "minutes_ago": 1
+   },
+   {
+    "type": "Normal",
+    "reason": "Killing",
+    "message": "Container disclosure-report-generator failed liveness probe, will be restarted",
+    "count": 1,
+    "minutes_ago": 1
+   }
+  ]
+ },
+ {
+  "pod": {
+   "name": "finreg-daily-reports-7f4c9b6d5-x2lkv",
+   "namespace": "banking-compliance",
+   "node_name": "worker-node-03",
+   "phase": "Running",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "finreg-daily-reports-7f4c9b6d5",
+   "init_containers": [],
+   "containers": [
+    {
+     "name": "finreg-report-generator",
+     "image": "registry.internal.bank/compliance/finreg-report-gen:2.14.3",
+     "ready": true,
+     "restart_count": 5,
+     "state": "running",
+     "reason": "",
+     "message": "",
+     "exit_code": 0,
+     "last_reason": "Error",
+     "last_exit_code": 137,
+     "log": "[2024-01-15T08:32:01Z] INFO Starting FINREG daily report generation cycle\n[2024-01-15T08:32:01Z] INFO Loading regulatory filing templates v4.7\n[2024-01-15T08:32:03Z] INFO Connected to core-banking-db-replica:5432\n[2024-01-15T08:32:04Z] INFO Processing 1,247 accounts for Q4 FINREG-YD schedule\n[2024-01-15T08:32:06Z] INFO Health endpoint ready on :8080"
+    }
+   ]
+  },
+  "events": [
+   {
+    "type": "Warning",
+    "reason": "Unhealthy",
+    "message": "Liveness probe failed: Get \"http://10.244.3.17:8080/healthz\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)",
+    "count": 1,
+    "minutes_ago": 1
+   },
+   {
+    "type": "Normal",
+    "reason": "Killing",
+    "message": "Container finreg-report-generator failed liveness probe, will be restarted",
+    "count": 0,
+    "minutes_ago": 1
+   }
+  ]
+ }
+]

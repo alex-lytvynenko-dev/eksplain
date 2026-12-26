@@ -1,0 +1,128 @@
+[
+ {
+  "pod": {
+   "name": "fhir-record-sync-worker-7b4d9c6f5-x2lkq",
+   "namespace": "hospital-analytics",
+   "node_name": "worker-node-03",
+   "phase": "Running",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "fhir-record-sync-worker-7b4d9c6f5",
+   "init_containers": [],
+   "containers": [
+    {
+     "name": "fhir-record-sync-worker",
+     "image": "registry.hospital.local/analytics/fhir-record-sync:2.8.1",
+     "ready": true,
+     "restart_count": 0,
+     "state": "running",
+     "reason": "",
+     "message": "",
+     "exit_code": 0,
+     "last_reason": "",
+     "last_exit_code": 0,
+     "log": "INFO: monitoring 12 pods in namespace hospital-analytics\nWARN: pod icu-vitals-collector-6f8d9 OOMKilled (exit code 137)\nERROR: pod billing-codesync-5a4b3 CrashLoopBackOff (backoff 40s)\nWARN: liveness probe failed for ehr-export-service-9c2e1 (timeout 1s)\nINFO: next sync cycle in 30s"
+    }
+   ]
+  },
+  "events": [
+   {
+    "type": "Normal",
+    "reason": "Scheduled",
+    "message": "Successfully assigned hospital-analytics/fhir-record-sync-worker-7b4d9c6f5-x2lkq to worker-node-03",
+    "count": 1,
+    "minutes_ago": 14
+   },
+   {
+    "type": "Normal",
+    "reason": "Pulling",
+    "message": "Pulling image \"registry.hospital.local/analytics/fhir-record-sync:2.8.1\"",
+    "count": 1,
+    "minutes_ago": 14
+   },
+   {
+    "type": "Normal",
+    "reason": "Pulled",
+    "message": "Successfully pulled image \"registry.hospital.local/analytics/fhir-record-sync:2.8.1\" in 3.2s",
+    "count": 1,
+    "minutes_ago": 14
+   },
+   {
+    "type": "Normal",
+    "reason": "Created",
+    "message": "Created container fhir-record-sync-worker",
+    "count": 1,
+    "minutes_ago": 13
+   },
+   {
+    "type": "Normal",
+    "reason": "Started",
+    "message": "Started container fhir-record-sync-worker",
+    "count": 1,
+    "minutes_ago": 13
+   }
+  ]
+ },
+ {
+  "pod": {
+   "name": "ehr-monitor-agent-7f4c6d5b8-x2r9l",
+   "namespace": "hospital-clinical-systems",
+   "node_name": "worker-node-hc03",
+   "phase": "Running",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "ehr-monitor-agent-7f4c6d5b8",
+   "init_containers": [],
+   "containers": [
+    {
+     "name": "ehr-monitor-agent",
+     "image": "registry.hospital.local/clinical-tools/ehr-monitor:3.2.1",
+     "ready": true,
+     "restart_count": 0,
+     "state": "running",
+     "reason": "",
+     "message": "",
+     "exit_code": 0,
+     "last_reason": "",
+     "last_exit_code": 0,
+     "log": "WARN pod/patients-api-6b9f4c7d8-q1m3n OOMKilled restart=2\nWARN pod/lab-results-sync-5d8e2a1c9-k4p7v CrashLoopBackOff restart=5\nERROR Liveness probe failed: dial tcp 10.244.2.15:8080 connect: connection refused"
+    }
+   ]
+  },
+  "events": [
+   {
+    "type": "Normal",
+    "reason": "Scheduled",
+    "message": "Successfully assigned hospital-clinical-systems/ehr-monitor-agent-7f4c6d5b8-x2r9l to worker-node-hc03",
+    "count": 1,
+    "minutes_ago": 12
+   },
+   {
+    "type": "Normal",
+    "reason": "Pulling",
+    "message": "Pulling image \"registry.hospital.local/clinical-tools/ehr-monitor:3.2.1\"",
+    "count": 1,
+    "minutes_ago": 12
+   },
+   {
+    "type": "Normal",
+    "reason": "Pulled",
+    "message": "Successfully pulled image \"registry.hospital.local/clinical-tools/ehr-monitor:3.2.1\" in 4.82s (4.82s including waiting)",
+    "count": 1,
+    "minutes_ago": 12
+   },
+   {
+    "type": "Normal",
+    "reason": "Created",
+    "message": "Created container ehr-monitor-agent",
+    "count": 1,
+    "minutes_ago": 12
+   },
+   {
+    "type": "Normal",
+    "reason": "Started",
+    "message": "Started container ehr-monitor-agent",
+    "count": 1,
+    "minutes_ago": 12
+   }
+  ]
+ }
+]

@@ -1,0 +1,156 @@
+[
+ {
+  "pod": {
+   "name": "guild-raids-worker-7f4b9c6d5-x2lkz",
+   "namespace": "game-servers",
+   "node_name": "gke-europe-west1-default-node-pool-3-a8f2",
+   "phase": "Pending",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "guild-raids-worker-7f4b9c6d5",
+   "init_containers": [
+    {
+     "name": "fetch-loot-tables",
+     "image": "registry.gitlab.io/mmorpg-tools/loot-table-fetcher:v3.2.1",
+     "ready": false,
+     "restart_count": 0,
+     "state": "waiting",
+     "reason": "ImagePullBackOff",
+     "message": "Back-off pulling image \"registry.gitlab.io/mmorpg-tools/loot-table-fetcher:v3.2.1\"",
+     "exit_code": 0,
+     "last_reason": "",
+     "last_exit_code": 0,
+     "log": ""
+    }
+   ],
+   "containers": [
+    {
+     "name": "raid-instance-server",
+     "image": "registry.gitlab.io/mmorpg-tools/raid-instance-server:v5.8.0",
+     "ready": false,
+     "restart_count": 0,
+     "state": "waiting",
+     "reason": "PodInitializing",
+     "message": "",
+     "exit_code": 0,
+     "last_reason": "",
+     "last_exit_code": 0,
+     "log": ""
+    }
+   ]
+  },
+  "events": [
+   {
+    "type": "Normal",
+    "reason": "Scheduled",
+    "message": "Successfully assigned game-servers/guild-raids-worker-7f4b9c6d5-x2lkz to gke-europe-west1-default-node-pool-3-a8f2",
+    "count": 1,
+    "minutes_ago": 0
+   },
+   {
+    "type": "Normal",
+    "reason": "Pulling",
+    "message": "Pulling image \"registry.gitlab.io/mmorpg-tools/loot-table-fetcher:v3.2.1\"",
+    "count": 1,
+    "minutes_ago": 0
+   },
+   {
+    "type": "Warning",
+    "reason": "Failed",
+    "message": "Failed to pull image \"registry.gitlab.io/mmorpg-tools/loot-table-fetcher:v3.2.1\": rpc error: code = NotFound desc = failed to pull and unpack image \"registry.gitlab.io/mmorpg-tools/loot-table-fetcher:v3.2.1\": failed to resolve reference \"registry.gitlab.io/mmorpg-tools/loot-table-fetcher:v3.2.1\": not found",
+    "count": 1,
+    "minutes_ago": 0
+   },
+   {
+    "type": "Warning",
+    "reason": "Failed",
+    "message": "Error: ErrImagePull",
+    "count": 1,
+    "minutes_ago": 0
+   },
+   {
+    "type": "Warning",
+    "reason": "BackOff",
+    "message": "Back-off pulling image \"registry.gitlab.io/mmorpg-tools/loot-table-fetcher:v3.2.1\"",
+    "count": 1,
+    "minutes_ago": 0
+   }
+  ]
+ },
+ {
+  "pod": {
+   "name": "arena-matchmaker-7f4b9c6d5-x2lnq",
+   "namespace": "game-servers",
+   "node_name": "gke-node-pool-us-east1-b-3a7c",
+   "phase": "Pending",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "arena-matchmaker-7f4b9c6d5",
+   "init_containers": [
+    {
+     "name": "scoreboard-init",
+     "image": "registry.example.com/games/scoreboard-loader:v3.2.1",
+     "ready": false,
+     "restart_count": 0,
+     "state": "waiting",
+     "reason": "ImagePullBackOff",
+     "message": "Back-off pulling image \"registry.example.com/games/scoreboard-loader:v3.2.1\"",
+     "exit_code": 0,
+     "last_reason": "",
+     "last_exit_code": 0,
+     "log": ""
+    }
+   ],
+   "containers": [
+    {
+     "name": "matchmaker",
+     "image": "registry.example.com/games/matchmaker-service:v1.8.0",
+     "ready": false,
+     "restart_count": 0,
+     "state": "waiting",
+     "reason": "PodInitializing",
+     "message": "",
+     "exit_code": 0,
+     "last_reason": "",
+     "last_exit_code": 0,
+     "log": ""
+    }
+   ]
+  },
+  "events": [
+   {
+    "type": "Normal",
+    "reason": "Scheduled",
+    "message": "Successfully assigned game-servers/arena-matchmaker-7f4b9c6d5-x2lnq to gke-node-pool-us-east1-b-3a7c",
+    "count": 1,
+    "minutes_ago": 3
+   },
+   {
+    "type": "Normal",
+    "reason": "Pulling",
+    "message": "Pulling image \"registry.example.com/games/scoreboard-loader:v3.2.1\"",
+    "count": 1,
+    "minutes_ago": 3
+   },
+   {
+    "type": "Warning",
+    "reason": "Failed",
+    "message": "Failed to pull image \"registry.example.com/games/scoreboard-loader:v3.2.1\": rpc error: code = NotFound desc = failed to pull and unpack image \"registry.example.com/games/scoreboard-loader:v3.2.1\": failed to resolve reference \"registry.example.com/games/scoreboard-loader:v3.2.1\": not found",
+    "count": 1,
+    "minutes_ago": 3
+   },
+   {
+    "type": "Warning",
+    "reason": "Failed",
+    "message": "Error: ErrImagePull",
+    "count": 1,
+    "minutes_ago": 2
+   },
+   {
+    "type": "Normal",
+    "reason": "BackOff",
+    "message": "Back-off pulling image \"registry.example.com/games/scoreboard-loader:v3.2.1\"",
+    "count": 1,
+    "minutes_ago": 2
+   }
+  ]
+ }
+]

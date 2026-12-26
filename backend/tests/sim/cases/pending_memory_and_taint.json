@@ -1,0 +1,44 @@
+[
+ {
+  "pod": {
+   "name": "live-transcoder-worker-7k4zq",
+   "namespace": "streaming-pipeline",
+   "node_name": "",
+   "phase": "Pending",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "live-transcoder-worker-7k4zq-abc12",
+   "init_containers": [],
+   "containers": []
+  },
+  "events": [
+   {
+    "type": "Warning",
+    "reason": "FailedScheduling",
+    "message": "0/5 nodes are available: 3 Insufficient memory, 2 node(s) had untolerated taint {gpu-pool: transcode}. preemption: 0/5 nodes are available: 3 Preemption is not helpful for scheduling., 2 Preemption is not helpful for scheduling.",
+    "count": 4,
+    "minutes_ago": 1
+   }
+  ]
+ },
+ {
+  "pod": {
+   "name": "hls-packer-7f4c9b6d5-x2rnq",
+   "namespace": "streaming-prod",
+   "node_name": "",
+   "phase": "Pending",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "hls-packer-7f4c9b6d5",
+   "init_containers": [],
+   "containers": []
+  },
+  "events": [
+   {
+    "type": "Warning",
+    "reason": "FailedScheduling",
+    "message": "0/3 nodes are available: 2 Insufficient memory, 1 node(s) had untolerated taint {gpu-workload: true}. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.",
+    "count": 4,
+    "minutes_ago": 2
+   }
+  ]
+ }
+]

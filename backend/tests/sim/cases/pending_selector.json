@@ -1,0 +1,44 @@
+[
+ {
+  "pod": {
+   "name": "quarterly-financial-disclosure-processor",
+   "namespace": "regulatory-reporting",
+   "node_name": "",
+   "phase": "Pending",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "quarterly-financial-disclosure-processor-7f9c4b5d6",
+   "init_containers": [],
+   "containers": []
+  },
+  "events": [
+   {
+    "type": "Warning",
+    "reason": "FailedScheduling",
+    "message": "0/5 nodes are available: 2 node(s) didn't match Pod's node affinity/selector, 3 node(s) didn't match Pod's node affinity/selector. preemption: 0/5 nodes are available: 5 Preemption is not helpful for scheduling.",
+    "count": 4,
+    "minutes_ago": 2
+   }
+  ]
+ },
+ {
+  "pod": {
+   "name": "ml-inference-server-7f8c9b6d5-x2r4t",
+   "namespace": "ml-production",
+   "node_name": "",
+   "phase": "Pending",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "ml-inference-server-7f8c9b6d5",
+   "init_containers": [],
+   "containers": []
+  },
+  "events": [
+   {
+    "type": "Warning",
+    "reason": "FailedScheduling",
+    "message": "0/3 nodes are available: 3 node(s) didn't match Pod's node affinity/selector. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.",
+    "count": 1,
+    "minutes_ago": 0
+   }
+  ]
+ }
+]

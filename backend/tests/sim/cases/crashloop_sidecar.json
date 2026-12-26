@@ -1,0 +1,98 @@
+[
+ {
+  "pod": {
+   "name": "hls-packager-worker-7f4b9c6d5-x2lvq",
+   "namespace": "streaming-prod",
+   "node_name": "gke-video-pool-us-east1-b-node-3",
+   "phase": "Running",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "hls-packager-worker-7f4b9c6d5",
+   "init_containers": [],
+   "containers": [
+    {
+     "name": "packager",
+     "image": "registry.internal/streaming/hls-packager:v3.12.1",
+     "ready": true,
+     "restart_count": 0,
+     "state": "running",
+     "reason": "",
+     "message": "",
+     "exit_code": 0,
+     "last_reason": "",
+     "last_exit_code": 0,
+     "log": "2024-11-08T14:32:01Z INFO starting HLS packager worker\n2024-11-08T14:32:01Z INFO listening on :8080\n2024-11-08T14:32:02Z INFO transcode segment queue depth=0\n2024-11-08T14:32:15Z INFO health check OK"
+    },
+    {
+     "name": "fluent-bit-sidecar",
+     "image": "registry.internal/streaming/fluent-bit:v2.2.0",
+     "ready": false,
+     "restart_count": 12,
+     "state": "waiting",
+     "reason": "CrashLoopBackOff",
+     "message": "back-off restarting failed container fluent-bit-sidecar in pod hls-packager-worker-7f4b9c6d5-x2lvq_streaming-prod(3a1c8e2f-9b4d-4e7a-a1f0-5c6d8e9b0a12)",
+     "exit_code": 0,
+     "last_reason": "Error",
+     "last_exit_code": 2,
+     "log": "2024-11-08T14:31:48Z [error] invalid config key 'Log_Parser' in /fluent-bit/etc/fluent-bit.conf\n2024-11-08T14:31:48Z [error] configuration file parsing failed"
+    }
+   ]
+  },
+  "events": [
+   {
+    "type": "Warning",
+    "reason": "BackOff",
+    "message": "Back-off restarting failed container fluent-bit-sidecar in pod hls-packager-worker-7f4b9c6d5-x2lvq_streaming-prod(3a1c8e2f-9b4d-4e7a-a1f0-5c6d8e9b0a12)",
+    "count": 12,
+    "minutes_ago": 3
+   }
+  ]
+ },
+ {
+  "pod": {
+   "name": "hls-packer-worker-7f9c4b-x2lnj",
+   "namespace": "video-ingest",
+   "node_name": "worker-gpu-a10g-3",
+   "phase": "Running",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "hls-packer-worker-7f9c4b",
+   "init_containers": [],
+   "containers": [
+    {
+     "name": "transcoder",
+     "image": "registry.streamco.io/encoder/hls-packer:v4.12.1",
+     "ready": true,
+     "restart_count": 0,
+     "state": "running",
+     "reason": "",
+     "message": "",
+     "exit_code": 0,
+     "last_reason": "",
+     "last_exit_code": 0,
+     "log": "2025-06-10T14:22:03Z INFO  starting HLS packer worker v4.12.1\n2025-06-10T14:22:03Z INFO  listening on :8080, segment dir /data/hls\n2025-06-10T14:22:04Z INFO  connected to origin streamco-ingest:9000\n2025-06-10T14:22:07Z INFO  ready"
+    },
+    {
+     "name": "vector-sidecar",
+     "image": "registry.streamco.io/observability/vector:v0.38.0",
+     "ready": false,
+     "restart_count": 12,
+     "state": "waiting",
+     "reason": "CrashLoopBackOff",
+     "message": "back-off 5m0s restarting failed container=vector-sidecar pod=hls-packer-worker-7f9c4b-x2lnj_video-ingest(3a8e1f4c-7d2b-4a91-bc50-e6f3a1d82c07)",
+     "exit_code": 0,
+     "last_reason": "Error",
+     "last_exit_code": 2,
+     "log": "2025-06-10T14:21:55Z INFO  vector 0.38.0 starting up\n2025-06-10T14:21:55Z ERROR  config error: sink \"loki-stream\" has invalid label \"host\"\n2025-06-10T14:21:55Z ERROR  configuration check failed"
+    }
+   ]
+  },
+  "events": [
+   {
+    "type": "Warning",
+    "reason": "BackOff",
+    "message": "Back-off restarting failed container vector-sidecar in pod hls-packer-worker-7f9c4b-x2lnj_video-ingest(3a8e1f4c-7d2b-4a91-bc50-e6f3a1d82c07)",
+    "count": 12,
+    "minutes_ago": 1
+   }
+  ]
+ }
+]

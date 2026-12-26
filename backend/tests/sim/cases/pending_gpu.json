@@ -1,0 +1,44 @@
+[
+ {
+  "pod": {
+   "name": "ehr-nlp-extract-0",
+   "namespace": "hospital-ml-pipeline",
+   "node_name": "",
+   "phase": "Pending",
+   "owner_kind": "StatefulSet",
+   "owner_name": "ehr-nlp-extract",
+   "init_containers": [],
+   "containers": []
+  },
+  "events": [
+   {
+    "type": "Warning",
+    "reason": "FailedScheduling",
+    "message": "0/12 nodes are available: 12 Insufficient nvidia.com/gpu. preemption: 0/12 nodes are available: 12 No preemption victims found for incoming pod.",
+    "count": 3,
+    "minutes_ago": 2
+   }
+  ]
+ },
+ {
+  "pod": {
+   "name": "wx-gpu-forecast-inference",
+   "namespace": "weather-pipeline",
+   "node_name": "",
+   "phase": "Pending",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "wx-gpu-forecast-inference-7b4f8c6d5",
+   "init_containers": [],
+   "containers": []
+  },
+  "events": [
+   {
+    "type": "Warning",
+    "reason": "FailedScheduling",
+    "message": "0/3 nodes are available: 3 Insufficient nvidia.com/gpu. preemption: 0/3 nodes are available: 3 No preemption victims found for incoming pod.",
+    "count": 5,
+    "minutes_ago": 2
+   }
+  ]
+ }
+]

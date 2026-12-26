@@ -1,0 +1,72 @@
+[
+ {
+  "pod": {
+   "name": "quarterly-remittance-summary-0",
+   "namespace": "banking-reports",
+   "node_name": "worker-node-eu-west-1a",
+   "phase": "Pending",
+   "owner_kind": "StatefulSet",
+   "owner_name": "quarterly-remittance-summary",
+   "init_containers": [],
+   "containers": [
+    {
+     "name": "report-generator",
+     "image": "registry.internal.banking.example/reports/REMITTANCE_SUMMARY::v3.2.1",
+     "ready": false,
+     "restart_count": 0,
+     "state": "waiting",
+     "reason": "InvalidImageName",
+     "message": "Failed to inspect image \"registry.internal.banking.example/reports/REMITTANCE_SUMMARY::v3.2.1\": invalid reference format: repository name must be lowercase",
+     "exit_code": 0,
+     "last_reason": "",
+     "last_exit_code": 0,
+     "log": ""
+    }
+   ]
+  },
+  "events": [
+   {
+    "type": "Warning",
+    "reason": "InspectFailed",
+    "message": "Error response from daemon: failed to inspect image \"registry.internal.banking.example/reports/REMITTANCE_SUMMARY::v3.2.1\": invalid reference format: repository name must be lowercase",
+    "count": 4,
+    "minutes_ago": 1
+   }
+  ]
+ },
+ {
+  "pod": {
+   "name": "quarterly-liquidity-report",
+   "namespace": "banking-analytics",
+   "node_name": "worker-prod-eu-west-1a-3",
+   "phase": "Pending",
+   "owner_kind": "Job",
+   "owner_name": "generate-capital-adequacy-schedule",
+   "init_containers": [],
+   "containers": [
+    {
+     "name": "report-generator",
+     "image": "registry.internal.banking.example/analytics/liquidity-ratio-builder::latest",
+     "ready": false,
+     "restart_count": 0,
+     "state": "waiting",
+     "reason": "InvalidImageName",
+     "message": "Failed to inspect image \"registry.internal.banking.example/analytics/liquidity-ratio-builder::latest\": Invalid image name \"registry.internal.banking.example/analytics/liquidity-ratio-builder::latest\", cannot pull image with reference \"registry.internal.banking.example/analytics/liquidity-ratio-builder::latest\"",
+     "exit_code": 0,
+     "last_reason": "",
+     "last_exit_code": 0,
+     "log": ""
+    }
+   ]
+  },
+  "events": [
+   {
+    "type": "Warning",
+    "reason": "InspectFailed",
+    "message": "Failed to inspect image \"registry.internal.banking.example/analytics/liquidity-ratio-builder::latest\": Invalid image name \"registry.internal.banking.example/analytics/liquidity-ratio-builder::latest\", cannot pull image with reference \"registry.internal.banking.example/analytics/liquidity-ratio-builder::latest\"",
+    "count": 1,
+    "minutes_ago": 0
+   }
+  ]
+ }
+]

@@ -1,0 +1,44 @@
+[
+ {
+  "pod": {
+   "name": "barometer-gauge-readout-7c4d9f6b8-x2lnj",
+   "namespace": "weather-station-ingest",
+   "node_name": "",
+   "phase": "Pending",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "barometer-gauge-readout-7c4d9f6b8",
+   "init_containers": [],
+   "containers": []
+  },
+  "events": [
+   {
+    "type": "Warning",
+    "reason": "FailedScheduling",
+    "message": "0/3 nodes are available: 3 Too many pods. preemption: 0/3 nodes are available: 3 No preemption victims found for incoming pod.",
+    "count": 1,
+    "minutes_ago": 0
+   }
+  ]
+ },
+ {
+  "pod": {
+   "name": "atmospheric-sounding-7c4d9f6b8-x2kqz",
+   "namespace": "weather-observatory",
+   "node_name": "",
+   "phase": "Pending",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "atmospheric-sounding-7c4d9f6b8",
+   "init_containers": [],
+   "containers": []
+  },
+  "events": [
+   {
+    "type": "Warning",
+    "reason": "FailedScheduling",
+    "message": "0/5 nodes are available: 5 Too many pods. preemption: 0/5 nodes are available: 5 Preemption is not helpful for scheduling.",
+    "count": 3,
+    "minutes_ago": 1
+   }
+  ]
+ }
+]

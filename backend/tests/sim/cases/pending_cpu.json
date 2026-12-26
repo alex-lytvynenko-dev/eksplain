@@ -1,0 +1,44 @@
+[
+ {
+  "pod": {
+   "name": "payment-gateway-7f8c9d6b5-x2l4n",
+   "namespace": "payments-prod",
+   "node_name": "",
+   "phase": "Pending",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "payment-gateway-7f8c9d6b5",
+   "init_containers": [],
+   "containers": []
+  },
+  "events": [
+   {
+    "type": "Warning",
+    "reason": "FailedScheduling",
+    "message": "0/3 nodes are available: 3 Insufficient cpu. preemption: 0/3 nodes are available: 3 No preemption victims found for incoming pod.",
+    "count": 1,
+    "minutes_ago": 0
+   }
+  ]
+ },
+ {
+  "pod": {
+   "name": "hls-packager-7f4b9c6d5-x2lnq",
+   "namespace": "streaming-prod",
+   "node_name": "",
+   "phase": "Pending",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "hls-packager-7f4b9c6d5",
+   "init_containers": [],
+   "containers": []
+  },
+  "events": [
+   {
+    "type": "Warning",
+    "reason": "FailedScheduling",
+    "message": "0/5 nodes are available: 3 Insufficient cpu, 2 node(s) had untolerated taint {dedicated: gpu}. preemption: 0/5 nodes are available: 5 Preemption is not helpful for scheduling.",
+    "count": 14,
+    "minutes_ago": 2
+   }
+  ]
+ }
+]

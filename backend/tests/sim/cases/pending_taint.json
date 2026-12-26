@@ -1,0 +1,44 @@
+[
+ {
+  "pod": {
+   "name": "freight-scheduler-v2",
+   "namespace": "logistics-ops",
+   "node_name": "",
+   "phase": "Pending",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "freight-scheduler-v2-7b9f4c6d8",
+   "init_containers": [],
+   "containers": []
+  },
+  "events": [
+   {
+    "type": "Warning",
+    "reason": "FailedScheduling",
+    "message": "0/3 nodes are available: 3 node(s) had untolerated taint {dedicated: freight}. preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.",
+    "count": 1,
+    "minutes_ago": 0
+   }
+  ]
+ },
+ {
+  "pod": {
+   "name": "warehouse-dispatch-controller-7f8c6d9b4-x2lnr",
+   "namespace": "logistics-systems",
+   "node_name": "",
+   "phase": "Pending",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "warehouse-dispatch-controller-7f8c6d9b4",
+   "init_containers": [],
+   "containers": []
+  },
+  "events": [
+   {
+    "type": "Warning",
+    "reason": "FailedScheduling",
+    "message": "0/5 nodes are available: 5 node(s) had untolerated taint {dedicated: cold-storage}. preemption: 0/5 nodes are available: 5 Preemption is not helpful for scheduling.",
+    "count": 3,
+    "minutes_ago": 1
+   }
+  ]
+ }
+]

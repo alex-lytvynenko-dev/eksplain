@@ -1,0 +1,72 @@
+[
+ {
+  "pod": {
+   "name": "payments-gateway-7f8c9d6b5-x2lk4",
+   "namespace": "production-payments",
+   "node_name": "ip-10-0-3-142.ec2.internal",
+   "phase": "Running",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "payments-gateway-7f8c9d6b5",
+   "init_containers": [],
+   "containers": [
+    {
+     "name": "payment-api",
+     "image": "registry.payments.io/payment-gateway:2.14.3-jre17",
+     "ready": false,
+     "restart_count": 0,
+     "state": "running",
+     "reason": "",
+     "message": "",
+     "exit_code": 0,
+     "last_reason": "",
+     "last_exit_code": 0,
+     "log": "2024-01-15T09:32:04.112Z INFO  Spring Boot v3.2.1 starting on port 8443\n2024-01-15T09:32:05.447Z INFO  Initializing HikariPool-1 (maximumPoolSize=20)\n2024-01-15T09:32:06.831Z INFO  Connected to settlement-db:5432\n2024-01-15T09:32:07.002Z INFO  Loading PCI tokenization keys from vault\n2024-01-15T09:32:08.340Z WARN  Actuator readiness endpoint not yet available"
+    }
+   ]
+  },
+  "events": [
+   {
+    "type": "Warning",
+    "reason": "Unhealthy",
+    "message": "Readiness probe failed: Get \"https://10.244.3.27:8443/actuator/health/readiness\": dial tcp 10.244.3.27:8443: connect: connection refused",
+    "count": 3,
+    "minutes_ago": 0
+   }
+  ]
+ },
+ {
+  "pod": {
+   "name": "editorial-api-7b4f9c6d8-x2lnz",
+   "namespace": "newsroom",
+   "node_name": "worker-node-3",
+   "phase": "Running",
+   "owner_kind": "ReplicaSet",
+   "owner_name": "editorial-api-7b4f9c6d8",
+   "init_containers": [],
+   "containers": [
+    {
+     "name": "editorial-api",
+     "image": "registry.news.example.com/editorial-api:2.14.3",
+     "ready": false,
+     "restart_count": 0,
+     "state": "running",
+     "reason": "",
+     "message": "",
+     "exit_code": 0,
+     "last_reason": "",
+     "last_exit_code": 0,
+     "log": "2024-11-14T09:32:05.112Z  INFO 1 --- [           main] c.e.editorial.EditorialApiApplication    : Starting EditorialApiApplication v2.14.3\n2024-11-14T09:32:07.841Z  INFO 1 --- [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port(s): 8080 (http)\n2024-11-14T09:32:11.330Z  INFO 1 --- [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 14 endpoint(s) beneath base path '/actuator'\n2024-11-14T09:32:18.507Z  INFO 1 --- [           main] c.e.editorial.config.KafkaConfig         : Consumer groups joined: [breaking-news, world-desk]\n2024-11-14T09:32:24.663Z  WARN 1 --- [  main-actuator] o.s.b.a.w.r.s.WebFluxResponseTimeout     : /actuator/health/readiness not yet available"
+    }
+   ]
+  },
+  "events": [
+   {
+    "type": "Warning",
+    "reason": "Unhealthy",
+    "message": "Readiness probe failed: HTTP probe failed with statuscode: 503, body: {\"status\":\"DOWN\",\"components\":{\"db\":{\"status\":\"UP\"},\"kafka\":{\"status\":\"UNKNOWN\"}}}",
+    "count": 2,
+    "minutes_ago": 0
+   }
+  ]
+ }
+]
