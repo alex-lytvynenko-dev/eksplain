@@ -13,6 +13,8 @@ All notable changes to eksplain are recorded here. The format follows
 - `make scenario ID=<id>`: verify one scenario against the mock lab without a deploy.
 - `make env-status`: a read-only health report for the mock lab.
 - Agent rules and role skills for bb under `.bb/`.
+- `docs/how-it-works.md`: a short guide to the project and the mock lab for newcomers.
+- A simulator in `backend/tests/sim/`: random clusters with known problems, run through the real Kubernetes collector and all checks. It lists the known gaps.
 
 ### Changed
 

@@ -24,7 +24,7 @@ AWS calls go through boto3 with a configurable endpoint, so the same code can ta
 
 <sub>The Findings page, showing sample data.</sub>
 
-[Run it locally](#run-it-locally) · [Deploy](#deploy) · [Checks](docs/checks.md) · [REST API](docs/api.md)
+[Run it locally](#run-it-locally) · [Deploy](#deploy) · [How it works](docs/how-it-works.md) · [Checks](docs/checks.md) · [REST API](docs/api.md)
 
 ## Architecture
 
