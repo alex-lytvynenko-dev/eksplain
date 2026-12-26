@@ -19,7 +19,8 @@ Write the brief to a file: goal, acceptance criteria, relevant files, known pitf
 
 ```bash
 bb thread spawn --project "$BB_PROJECT_ID" --parent-self --new-environment worktree \
-  --base-branch main --title "Build: <topic>" --prompt-file <brief> --json
+  --base-branch main --title "Build: <topic>" --prompt-file <brief> --json \
+  --provider claude-code --model claude-sonnet-5-6 --reasoning-level medium
 ```
 
 End your turn. bb wakes you with the builder's report.
@@ -29,10 +30,13 @@ Get the builder's environment ID from `bb thread show <builder-id> --json`, and 
 
 ```bash
 bb thread spawn --project "$BB_PROJECT_ID" --parent-self --environment <env-id> \
-  --title "Review: <topic>" --prompt-file <brief> --json
+  --title "Review: <topic>" --prompt-file <brief> --json \
+  --provider claude-code --model claude-opus-5-6 --reasoning-level medium
 ```
 
-The review brief holds the goal, the acceptance criteria, the commit range and "Use the check-review skill". Leave out the builder's reasoning, so the reviewer judges the code itself. If the owner asks for a second model, add `--provider`.
+Always pass the models as shown: without them a new thread can take over yours. The reviewer runs on a stronger model on purpose.
+
+The review brief holds the goal, the acceptance criteria, the commit range and "Use the check-review skill". Leave out the builder's reasoning, so the reviewer judges the code itself. If the owner asks for another model, change `--provider` and `--model`.
 
 After the review, confirm that the builder's worktree is unchanged (`git status`, `git log -1`): the reviewer is told not to edit, but nothing enforces it.
 
@@ -48,3 +52,5 @@ Needed when a check, a collector or a scenario changed. Find the thread titled `
 
 ## 6. Report
 Tell the owner what changed, what was verified and how (unit, live, or not at all), and what is still open. Archive the builder and reviewer threads once the push has succeeded.
+
+If nothing is open and `env-keeper` has reported back, end with a reminder that the owner can clear both threads (`bb thread clear <id>`), because a long history makes every later turn cost more. Before that, make sure that facts worth keeping are in the repository, not only in the thread.
