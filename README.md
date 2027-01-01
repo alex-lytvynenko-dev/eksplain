@@ -213,7 +213,7 @@ make test
 
 `make check` runs everything that needs no cluster: these three plus the frontend lint and build. Run `make setup` once to install dependencies and the pre-push hook, which runs `make check` before every push. CI runs the same target.
 
-`make ui-e2e` runs the Playwright specs against a running backend. `make scenario ID=pod.crashloop LIVE=1` checks one scenario against the mock cluster using your local code, then cleans up. `make e2e` checks a live API against every scenario that is already applied.
+`make test-ui` runs the browser tests against a made-up cluster, without a cluster or AWS. `make scenario ID=pod.crashloop LIVE=1` checks one scenario against the mock cluster using your local code, then cleans up. `make e2e` checks a live API against every scenario that is already applied.
 
 ## Deploy
 
