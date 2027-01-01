@@ -28,7 +28,7 @@ NO_LIVE_SCENARIO = {
 
 READ_VERBS = {"get", "list", "watch"}
 
-# Adding a call here also means adding its IAM permission to the README.
+# Adding a call here also means adding its IAM permission to deploy/iam/ and the README.
 ALLOWED_AWS_CALLS = {
     "eks": {
         "describe_cluster",
@@ -122,6 +122,19 @@ def test_aws_calls_are_approved_and_read_only() -> None:
         operations = {xform_name(op) for op in session.get_service_model(service).operation_names}
         assert names & operations == allowed
         assert all(call.startswith(("describe_", "list_", "get_")) for call in allowed)
+
+
+def test_iam_policy_matches_the_aws_calls() -> None:
+    """The policy file users apply grants what the collector calls, and nothing more."""
+    policy = json.loads((ROOT / "deploy/iam/eksplain-readonly-policy.json").read_text())
+    granted = {action for statement in policy["Statement"] for action in statement["Action"]}
+    called = {
+        f"{service}:{''.join(part.title() for part in call.split('_'))}"
+        for service, calls in ALLOWED_AWS_CALLS.items()
+        for call in calls
+    }
+    assert granted == called
+    assert {statement["Effect"] for statement in policy["Statement"]} == {"Allow"}
 
 
 @pytest.mark.parametrize("recipe", ["false | tee /dev/null", "false; true"])

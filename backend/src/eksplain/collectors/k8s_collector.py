@@ -18,6 +18,7 @@ import structlog
 from kubernetes import client, config
 from kubernetes.client import ApiException
 
+from eksplain.collectors.host_access import reach_host_cluster
 from eksplain.collectors.k8s_snapshot import (
     ClusterSnapshot,
     ConfigMapInfo,
@@ -54,6 +55,9 @@ def _ensure_config_loaded() -> None:
         # themselves unannotated, so mypy flags the call as untyped even though the
         # rest of the client is otherwise type-checked (see pyproject.toml note).
         config.load_kube_config()  # type: ignore[no-untyped-call]
+        configuration = client.Configuration.get_default_copy()
+        reach_host_cluster(configuration)
+        client.Configuration.set_default(configuration)
     except Exception:
         config.load_incluster_config()  # type: ignore[no-untyped-call]
     _config_loaded = True

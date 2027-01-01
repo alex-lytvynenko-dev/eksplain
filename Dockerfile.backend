@@ -27,6 +27,7 @@ COPY --from=frontend /app/frontend/dist /app/frontend-dist
 RUN mkdir /data
 
 ENV EKSPLAIN_FRONTEND_DIST_PATH=/app/frontend-dist \
+    EKSPLAIN_IN_CONTAINER=1 \
     EKSPLAIN_DB_PATH=/data/eksplain.db \
     PATH="/app/backend/.venv/bin:${PATH}"
 
