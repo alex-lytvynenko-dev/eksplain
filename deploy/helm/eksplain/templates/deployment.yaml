@@ -8,9 +8,14 @@ metadata:
     app.kubernetes.io/instance: {{ .Release.Name }}
 spec:
   replicas: {{ .Values.replicaCount }}
-  # The history database has one writer, so the old pod stops before the new one starts.
+  # The history database has one writer, so no extra pod is started during an update.
+  # Not `type: Recreate`: an upgrade from 0.1.0 with server-side apply (Helm 4) cannot
+  # remove the rollingUpdate block that the live Deployment already has.
   strategy:
-    type: Recreate
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: eksplain
@@ -90,7 +95,7 @@ spec:
             {{- toYaml .Values.resources | nindent 12 }}
       volumes:
         - name: data
-          {{- if .Values.persistence.enabled }}
+          {{- if (.Values.persistence | default dict).enabled }}
           persistentVolumeClaim:
             claimName: eksplain-data
           {{- else }}

@@ -4,6 +4,15 @@ All notable changes to eksplain are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may include breaking changes.
 
+## [Unreleased]
+
+## [0.2.1] - 2027-01-01
+
+### Fixed
+
+- `helm upgrade` from 0.1.0 failed with Helm 4 (`spec.strategy.rollingUpdate: Forbidden`).
+- `helm upgrade --reuse-values` from 0.1.0 failed on the missing `persistence` value.
+
 ## [0.2.0] - 2027-01-01
 
 ### Added

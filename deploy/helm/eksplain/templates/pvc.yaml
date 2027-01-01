@@ -1,4 +1,4 @@
-{{- if .Values.persistence.enabled }}
+{{- if (.Values.persistence | default dict).enabled }}
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
