@@ -2,6 +2,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import {
+  getAlerts,
   getAllFindings,
   getChanges,
   getChecks,
@@ -47,3 +48,5 @@ export const useChanges = (hours: number) =>
 
 export const useHistory = (hours: number) =>
   useQuery({ queryKey: ['history', hours], queryFn: () => getHistory(hours) })
+
+export const useAlerts = () => useQuery({ queryKey: ['alerts'], queryFn: getAlerts })

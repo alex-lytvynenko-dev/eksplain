@@ -86,6 +86,40 @@ test('the history shows the score and what changed', async ({ page }) => {
   await expect(page.getByText('2 workloads have no CPU or memory settings')).toBeVisible()
 })
 
+test('alerts can be tested from the history page', async ({ page }) => {
+  const status = {
+    configured: true,
+    min_severity: 'high',
+    delay_seconds: 60,
+    last_sent_at: null as string | null,
+    last_error: null,
+  }
+  await page.route('**/api/alerts', (route) => route.fulfill({ json: status }))
+  await page.route('**/api/alerts/test', (route) =>
+    route.fulfill({ json: { ...status, last_sent_at: new Date().toISOString() } }),
+  )
+  await page.goto('/history')
+  const alerts = page.getByTestId('alerts')
+  await expect(alerts).toContainText('Nothing has been sent yet')
+  await alerts.getByRole('button', { name: 'Send a test' }).click()
+  await expect(alerts).toContainText('Last message: just now')
+})
+
+test('scans with skipped checks are marked in the history', async ({ page }) => {
+  await page.route('**/api/history*', async (route) => {
+    const response = await route.fetch()
+    const history = await response.json()
+    history.points.at(-1).aws_skipped = true
+    await route.fulfill({ json: history })
+  })
+  await page.goto('/history')
+  const chart = page.getByRole('group', { name: /Health score over time/ })
+  await chart.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(chart.getByRole('status')).toContainText('its checks were skipped')
+  await expect(page.getByTestId('score-history')).toContainText('the score may be too high')
+})
+
 test('an unreadable cluster never looks healthy', async ({ page }) => {
   await show(page, 'unreadable')
   for (const path of ['/', '/findings', '/checks']) {
@@ -113,6 +147,13 @@ test('nothing is wider than a phone, in both themes', async ({ page }) => {
     )
     expect(extra, path).toBeLessThanOrEqual(0)
   }
+})
+
+test('a phone shows the first problem before any scrolling', async ({ page }) => {
+  await page.setViewportSize(PHONE)
+  await page.goto('/')
+  await expect(page.getByTestId('problem-row').first()).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('link', { name: /checkout-api keeps crashing/ }).first()).toBeVisible()
 })
 
 test('on a phone a problem opens on its own screen and leads back', async ({ page }) => {

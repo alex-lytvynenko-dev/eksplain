@@ -99,7 +99,8 @@ They run in [bb](https://getbb.app). Their instructions are in `.bb/skills/`.
 | Question | File |
 |---|---|
 | What does a check look for? | `docs/checks.md` (long: search for the check's name) |
-| Architecture, installation, real EKS | `README.md` |
+| Installation, real EKS | `README.md` |
+| Architecture, tests, adding a check | `docs/development.md` |
 | REST API | `docs/api.md` |
 | Dashboard code | `docs/dashboard.md` |
 | Lab scripts | `Makefile`, `deploy/` |

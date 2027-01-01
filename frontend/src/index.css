@@ -426,7 +426,7 @@ input::placeholder {
   grid-template-columns: minmax(0, 1fr);
 }
 
-.clear {
+.spread {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -813,6 +813,10 @@ pre {
   gap: 10px;
 }
 
+.filters select {
+  flex: 0 1 190px;
+}
+
 .filters input {
   flex: 1 1 220px;
 }
@@ -1102,6 +1106,7 @@ tbody th {
 
 .result {
   display: flex;
+  white-space: nowrap;
   align-items: center;
   gap: 8px;
 }
@@ -1131,10 +1136,28 @@ tbody th {
   stroke: var(--line);
 }
 
-.chart .line {
+.line {
+  fill: none;
   stroke: var(--accent);
   stroke-width: 2;
   stroke-linejoin: round;
+}
+
+.line.incomplete {
+  stroke: var(--high);
+  stroke-dasharray: 5 4;
+}
+
+.chart-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 18px 16px;
+  font-size: 13px;
+}
+
+.chart-note svg {
+  flex: none;
 }
 
 .chart .cursor {
@@ -1240,7 +1263,9 @@ tbody th {
     padding: 14px 14px 32px;
   }
 
-  .top .button {
+  /* The button sits beside the cluster's name, so that the first problem is on the first screen. */
+  .connections {
+    order: 3;
     width: 100%;
   }
 
@@ -1256,6 +1281,16 @@ tbody th {
 
   .score {
     width: 100%;
+  }
+
+  .score ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 0 20px;
+  }
+
+  .number {
+    font-size: 64px;
   }
 
   .fleet {

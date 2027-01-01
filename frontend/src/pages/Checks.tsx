@@ -5,7 +5,7 @@ import { useChecks } from '../api/queries'
 import type { CheckMeta } from '../api/types'
 import { Mark } from '../components/Mark'
 import { ClusterGate } from '../components/StatusScreens'
-import { AREAS, CATEGORIES, checkName } from '../lib/areas'
+import { AREAS, CATEGORIES, checkLooksFor, checkName } from '../lib/areas'
 import type { MarkKind } from '../lib/severity'
 import { plural } from '../lib/text'
 
@@ -80,7 +80,7 @@ function Content() {
                 <tr key={check.id} data-check-id={check.id} data-result={check.result}>
                   <th scope="row">
                     {checkName(check.id, check.title)}
-                    <span className="muted">{check.description}</span>
+                    <span className="muted">{checkLooksFor(check.id)}</span>
                   </th>
                   <td className="wide-only">{AREAS[check.category]}</td>
                   <td>

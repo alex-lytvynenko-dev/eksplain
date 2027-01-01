@@ -37,6 +37,10 @@ function ClusterUnreadable({ error }: { error: string | null }) {
               command: 'kubectl get nodes',
             },
             {
+              text: 'If Eksplain runs with `docker run`, read its log. For a cluster on this computer, see “Local clusters” in the README.',
+              command: 'docker logs eksplain',
+            },
+            {
               text: 'If Eksplain runs in the cluster, read its log.',
               command: 'kubectl logs -n eksplain deployment/eksplain --tail=50',
             },

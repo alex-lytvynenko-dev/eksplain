@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 
 import { useChanges, useHealth, useHistory } from '../api/queries'
 import type { Finding } from '../api/types'
+import { AlertsPanel } from '../components/AlertsPanel'
 import { ProblemRow } from '../components/ProblemRow'
 import { ScoreChart } from '../components/ScoreChart'
 import { groupFindings } from '../lib/problems'
@@ -82,7 +83,7 @@ export function History() {
           <h2>Health score</h2>
         </div>
         {points.length > 1 ? (
-          <ScoreChart points={points} hours={hours} />
+          <ScoreChart points={points} />
         ) : (
           <p className="muted padded">
             {history.data ? 'The line starts after the second scan.' : 'Loading…'}
@@ -105,6 +106,7 @@ export function History() {
           />
         </div>
       )}
+      <AlertsPanel />
       <p className="muted">
         Muted problems are left out. <Link to="/findings?muted=1">See muted problems</Link>
       </p>

@@ -4,6 +4,7 @@
 // the backend serves this build) and defaults to
 // http://localhost:8000 in dev (.env.development).
 import type {
+  AlertStatus,
   Changes,
   CheckMeta,
   ClusterMap,
@@ -76,6 +77,12 @@ export const getFinding = (id: string) =>
 export const getLastChanges = () => getJson<Changes>('/api/changes')
 export const getChanges = (hours: number) => getJson<Changes>(`/api/changes?hours=${hours}`)
 export const getHistory = (hours: number) => getJson<History>(`/api/history?hours=${hours}`)
+
+export const getAlerts = () => getJson<AlertStatus>('/api/alerts')
+
+export async function sendTestAlert(): Promise<AlertStatus> {
+  return (await (await send('POST', '/api/alerts/test', {})).json()) as AlertStatus
+}
 
 export async function postScan(): Promise<ScanTriggerResponse> {
   return (await (await send('POST', '/api/scan')).json()) as ScanTriggerResponse

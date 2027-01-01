@@ -151,7 +151,7 @@ async def _past_scans() -> None:
         f.model_copy(update={"id": "0" * 16}) for f in findings if f.check_id == "pod.imagepull"
     ]
     now = datetime.now(UTC)
-    for hours in range(24 * 7, 0, -1):
+    for hours in [*range(24 * 7, 0, -1), 0.1]:
         share = 1 - hours / (24 * 8)
         known = findings[: int(len(findings) * share)] + (gone if 20 < hours < 60 else [])
         aws_skipped = 8 <= hours <= 10  # AWS did not answer for a while

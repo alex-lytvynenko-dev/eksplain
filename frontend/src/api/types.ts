@@ -146,6 +146,17 @@ export interface HistoryPoint {
   info: number
   new: number
   resolved: number
+  /** Some checks could not run, so the score may be too high. */
+  aws_skipped?: boolean
+  failed_checks?: number
+}
+
+export interface AlertStatus {
+  configured: boolean
+  min_severity: Severity
+  delay_seconds: number
+  last_sent_at: string | null
+  last_error: string | null
 }
 
 export interface History {

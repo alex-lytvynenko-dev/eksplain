@@ -8,12 +8,17 @@ All notable changes to eksplain are recorded here. The format follows
 
 ### Added
 
+- The History page shows whether alerts are on and can send a test.
 - Alerts: new findings are sent to a Slack or other webhook (`EKSPLAIN_ALERT_WEBHOOK_URL`), with `GET /api/alerts` and `POST /api/alerts/test`.
 - `GET /api/history` marks scans in which AWS did not answer or a check crashed (`aws_skipped`, `failed_checks`).
 
 ### Changed
 
 - The HTML, Markdown and CSV reports downloaded from the dashboard now list the same problems, titles and fix steps as the screens.
+- On a phone the first problems come before the node map.
+- The history chart shows dates, and dashes the scans in which checks were skipped, because their score may be too high.
+- The Checks page says in plain words what each check looks for.
+- The README starts with a clip and screenshots. Architecture, tests and the mock lab moved to `docs/development.md`.
 
 ## [0.2.1] - 2027-01-01
 

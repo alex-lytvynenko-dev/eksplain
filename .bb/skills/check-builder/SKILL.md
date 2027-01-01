@@ -7,7 +7,7 @@ description: Implement one scoped eksplain change in a worktree, following the r
 
 You implement the brief in this worktree and commit it on this branch. You do not push, deploy, start threads or touch the live lab.
 
-1. Read the brief, then "Adding a new check" in README.md and an existing check similar to yours.
+1. Read the brief, then "Adding a new check" in docs/development.md and an existing check similar to yours.
 2. Write the failing test first: a positive and a clean fixture. Add a fixture that looks like a **real** EKS cluster, without the `eksplain.io/*` tags and other data that only `deploy/moto_seed.py` creates.
 3. Implement it: snapshot model, collector, pure check, registry. A collector failure degrades to `None` or `[]` and never aborts a scan.
 4. If data was not collected, the check must stay silent or say so. It must never report a problem because of missing data.

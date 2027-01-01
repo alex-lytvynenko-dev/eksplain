@@ -25,7 +25,7 @@ Open a problem and choose "Mute this problem". A muted problem leaves the lists 
 
 ## Alerts
 
-Eksplain can send new problems to Slack or any webhook, so nobody has to keep the page open. Set `EKSPLAIN_ALERT_WEBHOOK_URL`, for example with `docker run -e EKSPLAIN_ALERT_WEBHOOK_URL=https://hooks.slack.com/services/...`. The other settings and the message are in the [API reference](api.md#alerts).
+Eksplain can send new problems to Slack or any webhook, so nobody has to keep the page open. Set `EKSPLAIN_ALERT_WEBHOOK_URL`, for example with `docker run -e EKSPLAIN_ALERT_WEBHOOK_URL=https://hooks.slack.com/services/...`. The History page shows whether alerts are on, and has a button to send a test. The other settings and the message are in the [API reference](api.md#alerts).
 
 ## Keeping the history
 
@@ -37,8 +37,9 @@ History and mutes are stored in a file. With Docker, mount a volume at `/data` (
 
 - `src/pages/` has one file per page. Routes are in `src/App.tsx`.
 - `src/api/queries.ts` has one hook per thing the pages read. `useSSE.ts` refreshes all of them after a scan.
-- `src/lib/problems.ts` groups findings and holds the title, cause and steps for each check. A new check works without an entry there, but reads better with one. Add its short name to `src/lib/areas.ts`.
+- `src/lib/problems.ts` groups findings and holds the title, cause and steps for each check. A new check works without an entry there, but reads better with one. Add its short name and what it looks for to `src/lib/areas.ts`.
 - `src/index.css` holds all styles. Colours are variables at the top, one set per theme.
 - Each severity has its own shape (`src/lib/severity.ts`) besides its colour. Always show it next to a word.
 - Fonts are bundled. Load nothing from other servers, because clusters often have no internet access.
+- `npm run readme-images` takes the README's screenshots and clip again from the made-up cluster. Run it when the screens change.
 - `make test-ui` runs the browser tests in `frontend/e2e/`. The tests in `e2e/lab/` need the mock lab and run with `make verify-ui`.

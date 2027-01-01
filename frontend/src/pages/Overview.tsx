@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 
 import { useChecks, useCluster, useHistory, useLastChanges, useMap, useScanStatus } from '../api/queries'
-import type { CheckMeta, Finding } from '../api/types'
+import type { CheckMeta, Finding, HistoryPoint } from '../api/types'
 import { SEVERITY_ORDER } from '../api/types'
 import { Fleet } from '../components/Fleet'
 import { Mark } from '../components/Mark'
@@ -9,16 +9,21 @@ import { ProblemRow } from '../components/ProblemRow'
 import { ClusterGate } from '../components/StatusScreens'
 import { AREAS, CATEGORIES } from '../lib/areas'
 import type { Problem } from '../lib/problems'
+import { isIncomplete } from '../lib/history'
 import type { MarkKind } from '../lib/severity'
 import { SEVERITY_COST, SEVERITY_NAME, scoreVerdict } from '../lib/severity'
 import { plural } from '../lib/text'
+import { useIsPhone } from '../lib/useIsPhone'
 import { useProblems } from '../lib/useProblems'
 
 const SHOWN_PROBLEMS = 5
 
-function scoreChange(scores: (number | null)[]): string {
-  const [before, now] = scores.slice(-2)
+function scoreChange(points: HistoryPoint[]): string {
+  const last = points.slice(-2)
+  const [before, now] = last.map((p) => p.health_score)
   if (typeof before !== 'number' || typeof now !== 'number') return 'Compared from the next scan on'
+  // Skipped checks find nothing, which would look like an improvement.
+  if (last.some(isIncomplete) && before !== now) return 'Not comparable: some checks were skipped'
   if (before === now) return 'Same as the last scan'
   return `${now > before ? 'Up' : 'Down'} ${Math.abs(now - before)} since the last scan`
 }
@@ -39,7 +44,7 @@ function Score({ score, findings }: { score: number; findings: Finding[] }) {
       </p>
       <div>
         <h2>{scoreVerdict(score)}</h2>
-        {history && <p className="muted">{scoreChange(history.points.map((p) => p.health_score))}</p>}
+        {history && <p className="muted">{scoreChange(history.points)}</p>}
       </div>
       <ul>
         {counts
@@ -115,6 +120,7 @@ function Content() {
   const checks = useChecks().data ?? []
   const scanning = useScanStatus().data?.state === 'running'
   const newIds = new Set(useLastChanges().data?.new.map((f) => f.id))
+  const phone = useIsPhone()
   const { problems, findings, loading, failed } = useProblems()
 
   if (loading) return <p className="muted">Loading…</p>
@@ -134,7 +140,7 @@ function Content() {
           {typeof cluster?.health_score === 'number' && (
             <Score score={cluster.health_score} findings={findings} />
           )}
-          {map && <Fleet map={map} problems={problems} />}
+          {map && !phone && <Fleet map={map} problems={problems} />}
         </div>
       </div>
 
@@ -151,7 +157,7 @@ function Content() {
       )}
 
       {clear && (
-        <section className="panel padded clear" data-testid="all-clear">
+        <section className="panel padded spread" data-testid="all-clear">
           <div>
             <h2>{passed === checks.length ? `All ${passed} checks passed` : 'No problems found'}</h2>
             <p className="muted">
@@ -183,6 +189,14 @@ function Content() {
               />
             ))}
           </section>
+        )}
+        {/* On a phone the map would push the problems off the first screen. */}
+        {map && phone && (
+          <div className="frame">
+            <div className="hero">
+              <Fleet map={map} problems={problems} />
+            </div>
+          </div>
         )}
         <Areas problems={problems} checks={checks} />
       </div>
