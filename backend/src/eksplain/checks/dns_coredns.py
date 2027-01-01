@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from eksplain.checks.base import Snapshot
-from eksplain.collectors.k8s_snapshot import PodInfo
+from eksplain.collectors.k8s_snapshot import PodInfo, is_crash_looping
 from eksplain.models import Category, Finding, ResourceRef, Severity
 
 CHECK_ID = "dns.coredns"
@@ -53,7 +53,7 @@ class DnsCorednsCheck:
             pod.name
             for pod in coredns_pods
             for container in pod.containers
-            if container.state.waiting_reason == "CrashLoopBackOff"
+            if is_crash_looping(container, pod.phase, snapshot.cluster.collected_at)
         ]
 
         unhealthy = False

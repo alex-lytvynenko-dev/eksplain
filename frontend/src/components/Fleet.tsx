@@ -73,6 +73,13 @@ function Waves({ width }: { width: number }) {
   )
 }
 
+/** What the hull's colour means, in two or three words. */
+function trouble(node: MapNode, problem: Problem) {
+  if (!node.ready) return 'not ready'
+  if (node.pressures.length) return 'under pressure'
+  return problem.findings[0].check_id === 'eks.nodegroup' ? 'unknown node group' : 'needs a look'
+}
+
 function Ship({ node, width, index, onPoint }: { node: MapNode; width: number; index: ReturnType<typeof useProblemIndex>; onPoint: (text: string) => void }) {
   const problem = index.ofNode(node)
   const columns = Math.floor((width - 40) / CONTAINER)
@@ -109,7 +116,7 @@ function Ship({ node, width, index, onPoint }: { node: MapNode; width: number; i
         </span>
         {problem ? (
           <Link to={`/findings/${problem.id}`} className={problem.severity} aria-label={problem.title}>
-            {note}, {node.ready ? 'under pressure' : 'not ready'}
+            {note}, {trouble(node, problem)}
           </Link>
         ) : (
           <span className="muted">{note}</span>

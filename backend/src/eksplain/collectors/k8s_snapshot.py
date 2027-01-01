@@ -11,7 +11,7 @@ so collectors don't need a second pass.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from pydantic import BaseModel, Field
 
@@ -46,6 +46,27 @@ class ContainerStatus(BaseModel):
     collector only for containers that look crashed/OOMKilled. None if unavailable
     (no previous container, fetch failed, or RBAC denied — soft-degrade)."""
     init: bool = False
+
+
+# The kubelet forgets a container's crash loop after it has run this long.
+_CRASH_LOOP_RESET = timedelta(minutes=10)
+
+
+def is_crash_looping(container: ContainerStatus, pod_phase: str, now: datetime) -> bool:
+    """Whether the container is in a crash loop, including the moments between two
+    restarts, when it runs or has just exited and does not say CrashLoopBackOff."""
+    state, last = container.state, container.last_state
+    if state.waiting_reason == "CrashLoopBackOff":
+        return True
+    # One restart can be anything. "Unknown" is what a reboot of the node leaves.
+    if container.restart_count < 2 or last.terminated_exit_code is None:
+        return False
+    if last.terminated_reason == "Unknown" or pod_phase in ("Succeeded", "Failed"):
+        return False
+    if state.terminated_exit_code is not None:
+        return state.terminated_exit_code != 0 or last.terminated_exit_code == 0
+    started = state.running_started_at
+    return started is not None and now - started < _CRASH_LOOP_RESET
 
 
 class PodInfo(BaseModel):

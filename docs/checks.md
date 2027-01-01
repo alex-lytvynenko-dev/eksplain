@@ -24,7 +24,10 @@ on a badly broken cluster too.
 - **Category**: `workload`
 - **Severity**: `high`
 - **Detection**: a container's current status has `state.waiting.reason ==
-  "CrashLoopBackOff"`.
+  "CrashLoopBackOff"`. Between two restarts a looping container runs or has just
+  exited instead, so a container with at least two restarts also counts while it has
+  exited with an error, or has run for less than 10 minutes since the last exit. A
+  restart caused by a node reboot (reason `Unknown`) does not count.
 - **Evidence**:
   - `container`: container name
   - `restart_count`: current restart count

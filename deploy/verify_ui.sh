@@ -6,8 +6,8 @@
 #
 # Scenario subset chosen:
 #   - svc.noendpoints      — a Service object with zero matching pods; the
-#                            Endpoints object is empty the instant it's created, no
-#                            wait needed.
+#                            Endpoints object is empty the instant it's created; the
+#                            grace period for new Services is turned off below.
 #   - workload.noresources — a static property of the Deployment's pod template
 #                            spec, true the instant it's applied, no wait needed.
 #   - eks.irsa             — expectation-only: `default/bad-irsa-sa` is part of the
@@ -48,6 +48,9 @@ export EKSPLAIN_AWS_ENDPOINT_URL="http://${VM_IP}:5005"
 export AWS_ACCESS_KEY_ID=eksplain
 export AWS_SECRET_ACCESS_KEY=eksplain
 export AWS_DEFAULT_REGION=us-east-1
+# The scenarios are scanned right after they are applied, and a Service is only
+# reported once it is older than this.
+export EKSPLAIN_SVC_GRACE_PERIOD_S=0
 
 BACKEND_LOG="$(mktemp -t eksplain-backend-XXXXXX.log)"
 BACKEND_PID=""

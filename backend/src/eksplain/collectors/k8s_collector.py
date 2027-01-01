@@ -44,6 +44,7 @@ from eksplain.collectors.k8s_snapshot import (
     WebhookInfo,
     WorkloadContainerInfo,
     WorkloadInfo,
+    is_crash_looping,
 )
 
 logger = structlog.get_logger(__name__)
@@ -102,13 +103,6 @@ def _convert_state(state: Any) -> ContainerState:
     return cs
 
 
-def _needs_log_excerpt(state: ContainerState, last_state: ContainerState) -> bool:
-    return state.waiting_reason == "CrashLoopBackOff" or "OOMKilled" in (
-        state.terminated_reason,
-        last_state.terminated_reason,
-    )
-
-
 def _fetch_previous_log(
     core: client.CoreV1Api, namespace: str, pod_name: str, container_name: str
 ) -> str | None:
@@ -161,21 +155,22 @@ def _convert_pod(core: client.CoreV1Api, pod: Any) -> PodInfo:
     for raw_cs, is_init in statuses:
         state = _convert_state(raw_cs.state)
         last_state = _convert_state(raw_cs.last_state)
-        log_excerpt: str | None = None
-        if _needs_log_excerpt(state, last_state):
-            log_excerpt = _fetch_previous_log(core, meta.namespace, meta.name, raw_cs.name)
-        containers.append(
-            ContainerStatus(
-                name=raw_cs.name,
-                ready=raw_cs.ready,
-                restart_count=raw_cs.restart_count,
-                image=raw_cs.image,
-                state=state,
-                last_state=last_state,
-                log_excerpt=log_excerpt,
-                init=is_init,
-            )
+        container = ContainerStatus(
+            name=raw_cs.name,
+            ready=raw_cs.ready,
+            restart_count=raw_cs.restart_count,
+            image=raw_cs.image,
+            state=state,
+            last_state=last_state,
+            init=is_init,
         )
+        if is_crash_looping(container, status.phase or "Unknown", dt.datetime.now(dt.UTC)) or (
+            "OOMKilled" in (state.terminated_reason, last_state.terminated_reason)
+        ):
+            container.log_excerpt = _fetch_previous_log(
+                core, meta.namespace, meta.name, raw_cs.name
+            )
+        containers.append(container)
 
     pvc_claim_names: list[str] = []
     for volume in (pod.spec.volumes if pod.spec else None) or []:
@@ -401,7 +396,7 @@ def _count_cr_instances(
         items = resp.get("items", []) if isinstance(resp, dict) else []
         return len(items)
     except ApiException as exc:
-        logger.warning(
+        logger.info(
             "cr_instance_count_failed",
             group=group,
             version=version,
@@ -427,9 +422,11 @@ def _convert_crd(custom_objects: client.CustomObjectsApi, crd: Any) -> CrdInfo:
     for v in spec.versions or []:
         served = bool(v.served)
         deprecated = bool(getattr(v, "deprecated", False))
+        # Only a deprecated version's finding shows the count, and listing custom
+        # resources needs a permission that the chart's role does not grant.
         instance_count = (
             _count_cr_instances(custom_objects, spec.group, v.name, names.plural)
-            if served
+            if served and deprecated
             else None
         )
         versions.append(

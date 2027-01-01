@@ -11,23 +11,28 @@ report that, and the stalled rollout is not reported a second time.
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from eksplain.checks.base import Snapshot
 from eksplain.checks.common import finding
-from eksplain.collectors.k8s_snapshot import PodInfo, WorkloadInfo
+from eksplain.collectors.k8s_snapshot import PodInfo, WorkloadInfo, is_crash_looping
 from eksplain.models import Category, Finding, ResourceRef, Severity
 
 CHECK_ID = "deployment.rollout"
-_POD_FAULTS = {"CrashLoopBackOff", "ImagePullBackOff", "ErrImagePull", "InvalidImageName"}
+_POD_FAULTS = {"ImagePullBackOff", "ErrImagePull", "InvalidImageName"}
 
 
-def _explained_by_pods(workload: WorkloadInfo, pods: list[PodInfo]) -> bool:
+def _explained_by_pods(workload: WorkloadInfo, pods: list[PodInfo], now: datetime) -> bool:
     return any(
         pod.namespace == workload.namespace
         and pod.owner_kind == "ReplicaSet"
         and (pod.owner_name or "").startswith(f"{workload.name}-")
         and (
             (pod.phase == "Pending" and pod.node_name is None)
-            or any(c.state.waiting_reason in _POD_FAULTS for c in pod.containers)
+            or any(
+                c.state.waiting_reason in _POD_FAULTS or is_crash_looping(c, pod.phase, now)
+                for c in pod.containers
+            )
         )
         for pod in pods
     )
@@ -52,7 +57,9 @@ class DeploymentRolloutCheck:
                 progressing
                 and progressing.status == "False"
                 and progressing.reason == "ProgressDeadlineExceeded"
-                and not _explained_by_pods(workload, snapshot.cluster.pods)
+                and not _explained_by_pods(
+                    workload, snapshot.cluster.pods, snapshot.cluster.collected_at
+                )
             ):
                 condition, what = progressing, "has new pods that did not become ready in time"
             else:
