@@ -13,7 +13,7 @@ To test the inspector safely, there is a small practice port: the **lab**. It ru
 1. **Collect.** The collectors read the cluster through the Kubernetes API, and AWS through boto3. The result is a *snapshot*: plain data about one moment.
 2. **Check.** 19 checks look at the snapshot. Each one knows one kind of problem, for example `pod.crashloop`. Checks never call an API, so they can be tested without a cluster.
 3. **Report.** Each problem becomes a *finding*: severity, resource, evidence, probable cause, and how to fix it.
-4. **Show.** The findings are kept in memory and served by a REST API. The dashboard updates live. A new scan starts every 60 seconds, or when you press "Scan now".
+4. **Show.** The latest findings are served by a REST API, and their history and mutes are kept in a small SQLite database. The dashboard updates live. A new scan starts every 60 seconds, or when you press "Scan now".
 
 ## The lab on the Raspberry Pi
 

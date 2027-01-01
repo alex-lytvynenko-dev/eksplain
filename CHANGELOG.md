@@ -13,6 +13,10 @@ All notable changes to eksplain are recorded here. The format follows
 - A published image for amd64 and arm64 (`ghcr.io/alex-lytvynenko-dev/eksplain`) and Helm chart (`oci://ghcr.io/alex-lytvynenko-dev/charts/eksplain`).
 - `docker run` with your kubeconfig. For an EKS kubeconfig, the cluster name, region and profile are taken from it.
 - Chart option `persistence.enabled` to keep findings history on a volume.
+- Findings history that survives a restart: when each finding was first seen, what is new or resolved, and the health score over time (`/api/changes`, `/api/history`).
+- Muting a finding, a check in one namespace, or a check everywhere, with an optional reason and expiry. Muted findings do not count against the health score.
+- Report download as HTML, Markdown, CSV or JSON (`/api/export`).
+- `GET /api/findings` can search (`q`), and now lists the worst findings first and leaves out muted ones.
 
 - `make check`: one gate for lint, types, unit tests and the frontend build. A pre-push hook (`make setup`) and GitHub Actions run it.
 - Guard tests: every check needs docs, a unit test and a live scenario; the Helm chart may only grant read verbs; the AWS collector may only call approved read-only operations.
