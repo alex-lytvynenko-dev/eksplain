@@ -1,9 +1,11 @@
 """Findings history and mute rules, kept in SQLite so they survive a restart.
 
-One row per finding id holds the current "episode" of that fault: when it was first
-seen, and when it was resolved. A fault that comes back after being resolved starts a
-new episode. Each recorded scan also leaves one summary row, for the score trend and
-"what changed since the last scan".
+One row per finding id holds when that finding's problem was first seen and when the
+finding was resolved. "New", "resolved" and "first seen" are about problems (findings
+that share `problem_key`), so a replaced pod is neither a fixed fault nor a new one. A
+problem that comes back within `REOPEN_WITHIN` carries on; after that it counts as new.
+Each recorded scan also leaves one summary row, for the score trend and "what changed
+since the last scan".
 
 If the database file cannot be used, history is kept in memory and `persistent` is
 False, so a read-only filesystem never stops the scans.
@@ -22,16 +24,18 @@ from pathlib import Path
 import structlog
 from pydantic import BaseModel
 
-from eksplain.models import Finding, Mute, MuteScope, Severity, health_score
+from eksplain.models import SEVERITY_ORDER, Finding, Mute, MuteScope, health_score
 
 logger = structlog.get_logger(__name__)
 
 MEMORY = ":memory:"
+# The gap a replaced pod can leave before its successor shows the same fault.
+REOPEN_WITHIN = timedelta(minutes=10)
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS findings (
     id TEXT PRIMARY KEY, check_id TEXT NOT NULL, first_seen TEXT NOT NULL,
-    last_seen TEXT NOT NULL, resolved_at TEXT, data TEXT NOT NULL);
+    last_seen TEXT NOT NULL, resolved_at TEXT, data TEXT NOT NULL, problem TEXT);
 CREATE TABLE IF NOT EXISTS scans (
     at TEXT PRIMARY KEY, health_score INTEGER NOT NULL, critical INTEGER NOT NULL,
     high INTEGER NOT NULL, medium INTEGER NOT NULL, low INTEGER NOT NULL,
@@ -79,8 +83,10 @@ def _migrate(db: sqlite3.Connection) -> None:
     for column in ("aws_skipped", "failed_checks"):
         if column not in columns:
             db.execute(f"ALTER TABLE scans ADD COLUMN {column} INTEGER NOT NULL DEFAULT 0")
+    if "problem" not in {row[1] for row in db.execute("PRAGMA table_info(findings)")}:
+        db.execute("ALTER TABLE findings ADD COLUMN problem TEXT")
     # Writing also proves that the file can be written to.
-    db.execute("PRAGMA user_version = 2")
+    db.execute("PRAGMA user_version = 3")
     db.commit()
 
 
@@ -139,37 +145,65 @@ class History:
                 ).rowcount
                 == 1
             )
-            open_rows: dict[str, str] = dict(
-                self._db.execute("SELECT id, check_id FROM findings WHERE resolved_at IS NULL")
-            )
-            new = 0
+            # Rows that are open, or were until recently: their problems carry on.
+            open_rows: dict[str, tuple[str, str]] = {}
+            since: dict[str, str] = {}
+            for finding_id, check_id, problem, first_seen, resolved_at in self._db.execute(
+                "SELECT id, check_id, COALESCE(problem, id), first_seen, resolved_at "
+                "FROM findings WHERE resolved_at IS NULL OR resolved_at >= ?",
+                (_stamp(at - REOPEN_WITHIN),),
+            ):
+                since[problem] = min(first_seen, since.get(problem, first_seen))
+                if resolved_at is None:
+                    open_rows[finding_id] = (check_id, problem)
             for finding in current.values():
                 data = finding.model_dump_json()
                 if finding.id in open_rows:
                     self._db.execute(
-                        "UPDATE findings SET last_seen = ?, data = ? WHERE id = ?",
-                        (now, data, finding.id),
+                        "UPDATE findings SET last_seen = ?, data = ?, problem = ? WHERE id = ?",
+                        (now, data, finding.problem_key, finding.id),
                     )
                 else:
-                    new += 0 if baseline else 1
                     self._db.execute(
-                        "INSERT OR REPLACE INTO findings VALUES (?, ?, ?, ?, NULL, ?)",
-                        (finding.id, finding.check_id, now, now, data),
+                        "INSERT OR REPLACE INTO findings (id, check_id, first_seen, last_seen, "
+                        "resolved_at, data, problem) VALUES (?, ?, ?, ?, NULL, ?, ?)",
+                        (
+                            finding.id,
+                            finding.check_id,
+                            since.get(finding.problem_key, now),
+                            now,
+                            data,
+                            finding.problem_key,
+                        ),
                     )
-            gone = [
-                (now, finding_id)
-                for finding_id, check_id in open_rows.items()
+            gone = {
+                finding_id: problem
+                for finding_id, (check_id, problem) in open_rows.items()
                 if finding_id not in current and not keep_open(check_id)
-            ]
-            self._db.executemany("UPDATE findings SET resolved_at = ? WHERE id = ?", gone)
+            }
+            self._db.executemany(
+                "UPDATE findings SET resolved_at = ? WHERE id = ?",
+                [(now, finding_id) for finding_id in gone],
+            )
+            problems = {f.problem_key for f in current.values()}
+            kept = {p for i, (_, p) in open_rows.items() if i not in gone}
+            new = 0 if baseline else len(problems - since.keys())
+            resolved = len(set(gone.values()) - problems - kept)
 
             active = self._active(list(current.values()), at)
-            counts = [sum(f.severity == severity for f in active) for severity in Severity]
+            worst: dict[str, int] = {}
+            for f in active:
+                rank = SEVERITY_ORDER.index(f.severity)
+                worst[f.problem_key] = min(rank, worst.get(f.problem_key, rank))
+            counts = [
+                sum(rank == index for rank in worst.values())
+                for index in range(len(SEVERITY_ORDER))
+            ]
             self._db.execute(
                 "INSERT OR REPLACE INTO scans (at, health_score, critical, high, medium, low, "
                 "info, new, resolved, aws_skipped, failed_checks) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (now, health_score(active), *counts, new, len(gone), aws_skipped, failed_checks),
+                (now, health_score(active), *counts, new, resolved, aws_skipped, failed_checks),
             )
             self._db.execute("DELETE FROM scans WHERE at < ?", (cutoff,))
             self._db.execute(
@@ -200,8 +234,9 @@ class History:
         return _parse(row[0]) if row else None
 
     def changes(self, since: datetime) -> tuple[list[Record], list[Record]]:
-        """Findings that appeared and are still open, and findings resolved, after
-        `since`. What the very first scan found does not count as new."""
+        """The findings of problems that appeared after `since` and are still there,
+        and of problems that went away after it. What the very first scan found does
+        not count as new."""
         after = _stamp(since)
         with self._lock:
             baseline = self._db.execute(
@@ -212,11 +247,18 @@ class History:
                 "WHERE resolved_at IS NULL AND first_seen > ? AND first_seen != ?",
                 (after, baseline[0] if baseline else ""),
             ).fetchall()
-            resolved = self._db.execute(
-                "SELECT data, first_seen, resolved_at FROM findings WHERE resolved_at > ? "
+            rows = self._db.execute(
+                "SELECT data, first_seen, resolved_at, COALESCE(problem, id) FROM findings "
+                "WHERE resolved_at > ? AND COALESCE(problem, id) NOT IN "
+                "(SELECT COALESCE(problem, id) FROM findings WHERE resolved_at IS NULL) "
                 "ORDER BY resolved_at DESC",
                 (after,),
             ).fetchall()
+        # Only what was still there when the problem ended: not pods replaced earlier.
+        ended: dict[str, str] = {}
+        for _, _, resolved_at, problem in rows:
+            ended.setdefault(problem, resolved_at)
+        resolved = [row[:3] for row in rows if row[2] == ended[row[3]]]
         return [self._record(*r) for r in new], [self._record(*r) for r in resolved]
 
     def points(self, since: datetime, limit: int = 200) -> list[HistoryPoint]:
@@ -250,10 +292,10 @@ class History:
     def unsent(
         self, findings: list[Finding], since: datetime, until: datetime, resend_after: datetime
     ) -> list[Finding]:
-        """The unmuted findings among `findings` whose current occurrence started
-        between `since` and `until` and has not been sent. One sent after
-        `resend_after` stays quiet even if it went away and came back. What the very
-        first scan found is the starting point, not news."""
+        """The unmuted findings of the problems among `findings` that started between
+        `since` and `until` and have not been sent. A problem sent after `resend_after`
+        stays quiet even if it went away and came back. What the very first scan found
+        is the starting point, not news."""
         records = self.records([f.id for f in findings])
         with self._lock:
             sent = dict(self._db.execute("SELECT id, sent_at FROM alerts"))
@@ -268,17 +310,17 @@ class History:
             first = _stamp(record.first_seen)
             if not _stamp(since) <= first <= _stamp(until) or (baseline and first == baseline[0]):
                 continue
-            last = sent.get(finding.id)
+            last = sent.get(finding.problem_key)
             if last is not None and (last >= first or last > _stamp(resend_after)):
                 continue
             unsent.append(finding)
         return unsent
 
-    def mark_sent(self, finding_ids: list[str], at: datetime) -> None:
+    def mark_sent(self, problems: list[str], at: datetime) -> None:
         with self._lock, self._db:
             self._db.executemany(
                 "INSERT OR REPLACE INTO alerts VALUES (?, ?)",
-                [(finding_id, _stamp(at)) for finding_id in finding_ids],
+                [(problem, _stamp(at)) for problem in problems],
             )
 
     # -- mutes -----------------------------------------------------------------

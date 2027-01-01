@@ -49,6 +49,9 @@ export function indexPods(map: ClusterMap | undefined): Map<string, MapPod> {
 
 function workloadOf(finding: Finding, pods: Map<string, MapPod>): Workload {
   const { kind, namespace, name } = finding.resource
+  // The backend names the workload in `problem`, which outlives the pod it was found on.
+  const parts = finding.problem?.split('|')
+  if (parts?.length === 4) return { kind: parts[2], name: parts[3] }
   const pod = kind === 'Pod' ? pods.get(podKey(namespace, name)) : undefined
   return pod ? { kind: pod.workload_kind, name: pod.workload } : { kind, name }
 }

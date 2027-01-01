@@ -97,14 +97,48 @@ def test_changes_resolution_and_return(tmp_path: Path) -> None:
     assert new == []
     assert [(r.finding.id, r.resolved_at) for r in resolved] == [(a.id, _at(2))]
 
-    history.record_scan(_at(3), [a, b], _never)
-    assert history.records()[a.id].first_seen == _at(3)
+    history.record_scan(_at(30), [a, b], _never)
+    assert history.records()[a.id].first_seen == _at(30)
     assert history.records()[a.id].resolved_at is None
     assert [(p.new, p.resolved) for p in history.points(_at(-1))] == [
         (0, 0),
         (1, 0),
         (0, 1),
         (1, 0),
+    ]
+
+
+def _pod(pod: str, workload: str = "web") -> Finding:
+    finding = _finding(pod)
+    finding.problem = f"pod.crashloop|default|Deployment|{workload}"
+    return finding
+
+
+def test_a_replaced_pod_is_neither_fixed_nor_new() -> None:
+    history = History(":memory:")
+    history.record_scan(_at(0), [], _never)
+    history.record_scan(_at(1), [_pod("web-1"), _pod("web-2")], _never)
+    history.record_scan(_at(2), [_pod("web-2"), _pod("web-3")], _never)
+    # A gap before the successor crashes is the same problem still.
+    history.record_scan(_at(3), [], _never)
+    history.record_scan(_at(8), [_pod("web-4")], _never)
+
+    new, resolved = history.changes(_at(0))
+    assert [(r.finding.resource.name, r.first_seen) for r in new] == [("web-4", _at(1))]
+    assert resolved == []
+    assert history.changes(_at(2)) == ([], [])
+
+    history.record_scan(_at(9), [], _never)
+    new, resolved = history.changes(_at(0))
+    # Only the pods that had the fault when it ended, not the ones replaced earlier.
+    assert (new, [r.finding.resource.name for r in resolved]) == ([], ["web-4"])
+    assert [(p.high, p.new, p.resolved) for p in history.points(_at(-1))] == [
+        (0, 0, 0),
+        (1, 1, 0),
+        (1, 0, 0),
+        (0, 0, 1),
+        (1, 0, 0),
+        (0, 0, 1),
     ]
 
 

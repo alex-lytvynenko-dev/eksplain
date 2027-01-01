@@ -25,12 +25,13 @@ Set `EKSPLAIN_ALERT_WEBHOOK_URL` to have new findings POSTed to a webhook. A Sla
 | `EKSPLAIN_ALERT_DELAY_SECONDS` | `120` | How long a fault must last first |
 | `EKSPLAIN_PUBLIC_URL` | empty | The dashboard's address, added to the message |
 
-One message lists everything that became due after a scan. A finding is sent once, and one that goes away and comes back is not sent again for six hours. Muted findings are not sent. What the very first scan finds is not sent. A failed delivery is retried after the next scan, for up to an hour. Redirects are not followed.
+One message lists everything that became due after a scan, one line per problem, titled as on the screens. A problem is sent once, however its pods are replaced, and one that goes away and comes back is not sent again for six hours. Muted findings are not sent. What the very first scan finds is not sent. A failed delivery is retried after the next scan, for up to an hour. Redirects are not followed.
 
 ```json
 {
-  "text": "Eksplain found 1 new problem in shop-prod:\n• [high] Pod in CrashLoopBackOff: Pod shop/cart-7d9f",
+  "text": "Eksplain found 1 new problem in shop-prod:\n• [high] cart keeps crashing (shop, 2 pods)",
   "cluster": "shop-prod",
+  "problems": [{ "title": "cart keeps crashing", "severity": "high", "check_id": "pod.crashloop", "finding_ids": ["0123456789abcdef", "fedcba9876543210"] }],
   "findings": [{ "id": "0123456789abcdef", "check_id": "pod.crashloop", "title": "Pod in CrashLoopBackOff", "severity": "high", "resource": { "kind": "Pod", "namespace": "shop", "name": "cart-7d9f", "uid": null }, "probable_cause": "..." }]
 }
 ```
@@ -163,7 +164,7 @@ The latest findings. Filters are combined with AND. `total` is the filtered coun
 }
 ```
 
-`first_seen` is when the current occurrence appeared. A finding that was resolved and comes back starts again. `resolved_at` is `null` while the finding is open. `mute` is `null`, or the mute that hides it (see `GET /api/mutes`).
+`problem` names what there is to fix: findings that share it are one problem. `first_seen` is when that problem appeared, so a replaced pod keeps it. A problem that goes away and comes back within 10 minutes carries on; later it starts again. `resolved_at` is `null` while the finding is open. `mute` is `null`, or the mute that hides it (see `GET /api/mutes`).
 
 ## GET /api/findings/{id}
 
@@ -216,7 +217,7 @@ Remove a mute. `204`, or `404` when there is no such mute.
 
 ## GET /api/changes
 
-What appeared and what was resolved, worst first. Muted findings are left out.
+What appeared and what was resolved, worst first. Muted findings are left out. Both are about problems: `new` holds the findings of problems that did not exist before, and `resolved` those of problems that have no finding left. A replaced pod is in neither.
 
 | Query | Default | Meaning |
 |---|---|---|

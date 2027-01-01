@@ -37,6 +37,7 @@ export interface Finding {
   remediation: string
   docs_link: string
   timestamp: string
+  problem: string | null
   first_seen: string
   resolved_at: string | null
   mute: Mute | null

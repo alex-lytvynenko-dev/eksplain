@@ -19,7 +19,7 @@ from unittest.mock import patch
 import uvicorn
 from fastapi import FastAPI, HTTPException
 
-from eksplain import runner
+from eksplain import runner, titles
 from eksplain.collectors.aws_snapshot import (
     AwsSnapshot,
     EksClusterInfo,
@@ -150,13 +150,18 @@ async def _past_scans() -> None:
     """A week of history, in which the faults came one after the other."""
     store = runner.store
     findings = sorted(store.findings, key=lambda f: f.id)
+    # A fault of its own that was fixed during the week.
     gone = [
-        f.model_copy(update={"id": "0" * 16}) for f in findings if f.check_id == "pod.imagepull"
+        f.model_copy(update={"id": "0" * 16, "problem": "pod.imagepull|shop|Deployment|mailer"})
+        for f in findings
+        if f.check_id == "pod.imagepull"
     ]
+    late = "workload.noresources"  # appeared a few hours ago
     now = datetime.now(UTC)
     for hours in [*range(24 * 7, 0, -1), 0.1]:
         share = 1 - hours / (24 * 8)
-        known = findings[: int(len(findings) * share)] + (gone if 20 < hours < 60 else [])
+        known = findings[: int(len(findings) * share)] + (gone if 10 < hours < 60 else [])
+        known = [f for f in known if f.check_id != late]
         aws_skipped = 8 <= hours <= 10  # AWS did not answer for a while
         if aws_skipped:
             known = [f for f in known if not f.check_id.startswith("eks.")]
@@ -192,6 +197,12 @@ def main() -> None:
     from eksplain.main import app  # reads the settings above
 
     app.router.lifespan_context = _lifespan
+
+    # A POST, because the dashboard takes every unknown GET. Before "/sim/{name}".
+    @app.post("/sim/titles")
+    async def problem_titles() -> list[str]:
+        """The titles alerts would use, to compare with the screens'."""
+        return [titles.title(problem) for problem in titles.group(runner.store.findings)]
 
     @app.post("/sim/{name}")
     async def switch(name: str) -> None:

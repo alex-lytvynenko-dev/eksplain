@@ -141,6 +141,26 @@ async def test_a_fault_must_last_before_it_is_sent(
     assert [_names(b) for b in receiver.bodies] == [["lasting"]]
 
 
+async def test_one_line_per_problem_and_no_repeat_for_a_new_pod(receiver: _Receiver) -> None:
+    def _pod(name: str) -> Finding:
+        finding = _finding(name)
+        finding.problem = "pod.crashloop|default|Deployment|web"
+        return finding
+
+    history, alerter = History(":memory:"), Alerter()
+    _record(history, [], minutes_ago=5)
+    _record(history, [_pod("web-1"), _pod("web-2")])
+    await _notify(alerter, history, [_pod("web-1"), _pod("web-2")])
+    _record(history, [_pod("web-3")])
+    await _notify(alerter, history, [_pod("web-3")])
+
+    assert len(receiver.bodies) == 1
+    assert receiver.bodies[0]["text"].splitlines()[1] == (
+        "• [high] web keeps crashing (default, 2 pods)"
+    )
+    assert len(receiver.bodies[0]["problems"][0]["finding_ids"]) == 2
+
+
 def test_message_escapes_cluster_text_and_is_cut_short() -> None:
     payload = message([_finding(f"<!channel>{i}") for i in range(25)], None)
 

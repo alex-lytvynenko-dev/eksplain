@@ -67,6 +67,10 @@ class Finding(BaseModel):
     problem: str | None = None
     """What there is to fix: findings that share it are one problem (see problems.py)."""
 
+    @property
+    def problem_key(self) -> str:
+        return self.problem or self.id
+
     @staticmethod
     def make_id(check_id: str, resource: ResourceRef) -> str:
         """Stable short hash of check_id + resource identity, so the same fault
@@ -121,6 +125,6 @@ def health_score(findings: list[Finding]) -> int:
     fixing a problem raises the score on a badly broken cluster too."""
     problems: dict[str, int] = {}
     for f in findings:
-        key = f.problem or f.id
+        key = f.problem_key
         problems[key] = max(problems.get(key, 0), SCORE_WEIGHTS.get(f.severity, 0))
     return round(100 * SCORE_HALF / (SCORE_HALF + sum(problems.values())))

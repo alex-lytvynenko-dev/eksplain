@@ -18,6 +18,7 @@ import structlog
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
+from eksplain import titles
 from eksplain.config import settings
 from eksplain.history import History
 from eksplain.models import SEVERITY_ORDER, Finding, Severity
@@ -71,23 +72,33 @@ def _escape(text: str) -> str:
 
 
 def message(findings: list[Finding], cluster: str | None) -> dict[str, Any]:
+    """One line per problem, as the dashboard names them."""
     findings = sorted(findings, key=lambda f: SEVERITY_ORDER.index(f.severity))
+    problems = titles.group(findings)
     where = f" in {cluster}" if cluster else ""
-    count = "1 new problem" if len(findings) == 1 else f"{len(findings)} new problems"
+    count = "1 new problem" if len(problems) == 1 else f"{len(problems)} new problems"
     lines = [f"Eksplain found {count}{where}:"]
-    for f in findings[:_LINES]:
-        namespace = f"{f.resource.namespace}/" if f.resource.namespace else ""
+    for problem in problems[:_LINES]:
         lines.append(
-            f"• [{f.severity.value}] {f.title}: {f.resource.kind} {namespace}{f.resource.name}"
+            f"• [{problem[0].severity.value}] {titles.title(problem)} ({titles.where(problem)})"
         )
-    if len(findings) > _LINES:
-        lines.append(f"and {len(findings) - _LINES} more")
+    if len(problems) > _LINES:
+        lines.append(f"and {len(problems) - _LINES} more")
     text = _escape("\n".join(lines))
     if settings.public_url:
         text += f"\n{settings.public_url}"
     return {
         "text": text,
         "cluster": cluster,
+        "problems": [
+            {
+                "title": titles.title(problem),
+                "severity": problem[0].severity.value,
+                "check_id": problem[0].check_id,
+                "finding_ids": [f.id for f in problem],
+            }
+            for problem in problems
+        ],
         "findings": [
             f.model_dump(
                 mode="json",
@@ -151,6 +162,8 @@ class Alerter:
                 now - REPEAT_AFTER,
             )
             if due and await self.send(message(due, cluster)):
-                await run_in_threadpool(history.mark_sent, [f.id for f in due], now)
+                await run_in_threadpool(
+                    history.mark_sent, sorted({f.problem_key for f in due}), now
+                )
         except Exception:
             logger.error("alerting_failed", exc_info=True)

@@ -6,6 +6,11 @@ All notable changes to eksplain are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Alerts have one line per problem, titled as on the screens, and a replaced pod does not send a new one.
+- History is about problems too: a replaced pod is neither a fixed problem nor a new one, and gone pods are listed under their workload's name.
+
 ## [0.3.0] - 2027-01-01
 
 ### Added

@@ -83,7 +83,7 @@ test('the history shows the score and what changed', async ({ page }) => {
   await page.keyboard.press('ArrowLeft')
   await expect(chart.getByRole('status')).toContainText('new')
   await expect(page.getByTestId('history-not-kept')).toBeVisible()
-  await expect(page.getByText('2 workloads have no CPU or memory settings')).toBeVisible()
+  await expect(page.getByText('3 workloads have no CPU or memory settings')).toBeVisible()
 })
 
 test('alerts can be tested from the history page', async ({ page }) => {
@@ -175,4 +175,15 @@ test('the page loads nothing from outside', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByTestId('health-score-value')).toBeVisible()
   expect(outside).toEqual([])
+})
+
+test('alerts name problems in the words of the screens', async ({ page, request }) => {
+  for (const scene of ['faulty', 'large']) {
+    await request.post(`/sim/${scene}`)
+    const titles = (await (await request.post('/sim/titles')).json()) as string[]
+    await page.goto('/findings')
+    await expect(page.locator('.row-title')).toHaveCount(titles.length)
+    expect((await page.locator('.row-title').allTextContents()).sort()).toEqual(titles.sort())
+  }
+  await request.post('/sim/faulty')
 })
