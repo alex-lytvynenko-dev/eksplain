@@ -7,9 +7,10 @@ from __future__ import annotations
 import boto3
 import boto3.session
 import pytest
+from botocore.exceptions import ClientError
 from moto import mock_aws
 
-from eksplain.collectors.aws_collector import collect_aws_snapshot
+from eksplain.collectors.aws_collector import _lookup_iam_roles, collect_aws_snapshot
 from eksplain.config import settings
 
 _TRUST_POLICY = (
@@ -149,3 +150,15 @@ def test_real_aws_mode_uses_default_endpoints_and_configured_cluster(
     assert snapshot.cluster is not None
     assert snapshot.cluster.name == "prod-cluster"
     assert _RecordingSession.endpoints == [None, None, None]
+
+
+def test_a_failed_role_lookup_is_not_a_missing_role() -> None:
+    class Iam:
+        def get_role(self, RoleName: str) -> None:
+            code = "NoSuchEntity" if RoleName == "gone" else "AccessDenied"
+            raise ClientError({"Error": {"Code": code}}, "GetRole")
+
+    arns = ["arn:aws:iam::1:role/gone", "arn:aws:iam::1:role/hidden"]
+    results = _lookup_iam_roles(Iam(), arns)
+
+    assert {arn: info.exists for arn, info in results.items()} == {arns[0]: False}

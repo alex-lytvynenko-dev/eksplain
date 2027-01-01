@@ -17,7 +17,7 @@ The API returns one finding per object. The dashboard joins findings of one chec
 
 ## Health score
 
-The score starts at 100. Each finding that is not muted takes away 25 points if it is critical, 10 if high, 3 if medium and 1 if low. Below 40 the dashboard says "Needs attention now", up to 75 "Needs work", and above that "Healthy". There is no score when the cluster cannot be read.
+The score says how much there is to fix. It counts problems, as the list does, not objects: five crashing pods of one Deployment are one problem. Each problem that is not muted adds 25 points of penalty if critical, 10 if high, 3 if medium and 1 if low, and the score is `100 * 75 / (75 + penalty)`. One critical problem gives 75 and one high problem 88. The score never reaches 0, so each fix raises it, however large the cluster is. Below 40 the dashboard says "Needs attention now", up to 75 "Needs work", and above that "Healthy". There is no score when the cluster cannot be read.
 
 ## Muting
 

@@ -25,14 +25,16 @@ class PodCrashloopCheck:
     def run(self, snapshot: Snapshot) -> list[Finding]:
         findings: list[Finding] = []
         for pod in snapshot.cluster.pods:
-            for container in pod.containers:
-                if container.state.waiting_reason != "CrashLoopBackOff":
-                    continue
+            failing = [c for c in pod.containers if c.state.waiting_reason == "CrashLoopBackOff"]
+            # One finding per pod, which names every container that has the fault.
+            if failing:
+                container = failing[0]
                 resource = ResourceRef(
                     kind="Pod", namespace=pod.namespace, name=pod.name, uid=pod.uid
                 )
                 evidence: dict[str, object] = {
                     "container": container.name,
+                    "containers": [c.name for c in failing],
                     "restart_count": container.restart_count,
                     "last_exit_code": container.last_state.terminated_exit_code,
                     "last_terminated_reason": container.last_state.terminated_reason,

@@ -1,0 +1,9 @@
+{
+  "check_id": "job.failed",
+  "resource": {
+    "kind": "Job",
+    "namespace": "eksplain-scenario-job-failed",
+    "name": "job-failed-demo"
+  },
+  "min_severity": "medium"
+}

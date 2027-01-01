@@ -6,7 +6,7 @@ from helpers import load_cluster_snapshot
 
 from eksplain.checks.base import Snapshot
 from eksplain.checks.eks_irsa import check
-from eksplain.collectors.aws_snapshot import AwsSnapshot, IamRoleInfo
+from eksplain.collectors.aws_snapshot import AwsSnapshot, EksClusterInfo, IamRoleInfo
 from eksplain.models import Severity
 
 _MISSING_ROLE_ARN = "arn:aws:iam::123456789012:role/eksplain-demo-missing-role"
@@ -56,3 +56,19 @@ def test_no_aws_snapshot_soft_degrades_to_no_findings() -> None:
     findings = check.run(Snapshot(cluster=cluster, aws=None))
 
     assert findings == []
+
+
+def test_role_of_another_account_is_not_judged() -> None:
+    cluster = load_cluster_snapshot("eks_irsa_positive")
+    aws = AwsSnapshot(
+        cluster=EksClusterInfo(
+            name="demo",
+            version="1.34",
+            status="ACTIVE",
+            arn="arn:aws:eks:us-east-1:999999999999:cluster/demo",
+        ),
+        iam_roles={_MISSING_ROLE_ARN: IamRoleInfo(arn=_MISSING_ROLE_ARN, exists=False)},
+        collected_at=datetime.now(UTC),
+    )
+
+    assert check.run(Snapshot(cluster=cluster, aws=aws)) == []

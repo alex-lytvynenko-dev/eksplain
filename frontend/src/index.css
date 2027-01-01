@@ -496,11 +496,6 @@ input::placeholder {
   background: var(--hover);
 }
 
-.lost {
-  margin-left: auto;
-  font-family: 'IBM Plex Mono', monospace;
-}
-
 .fleet {
   position: relative;
   z-index: 2;

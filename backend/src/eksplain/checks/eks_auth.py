@@ -18,9 +18,10 @@ One Finding per scan referencing the ConfigMap itself (not one per missing role)
 all the missing-role ARNs are listed in `evidence.missing_role_arns`, since they're
 all symptoms of the same root object being wrong.
 
-Access entries note: moto does not implement EKS's access-entries API either, so
-this check only looks at the legacy aws-auth ConfigMap path. Checking access
-entries instead is out of scope until there is access-entries data to report.
+Access entries: with authentication mode `API` the ConfigMap is not used, and this
+check reports nothing. With `API_AND_CONFIG_MAP`, managed nodegroups get access entries,
+so only a ConfigMap that cannot be parsed is reported. A failed read of the ConfigMap
+(for example a 403) is never reported as a missing one.
 """
 
 from __future__ import annotations
@@ -54,6 +55,13 @@ class EksAuthCheck:
         if snapshot.aws is None or snapshot.aws.cluster is None:
             return []
 
+        mode = snapshot.aws.cluster.authentication_mode
+        if mode == "API" or snapshot.cluster.aws_auth_unreadable:
+            return []  # aws-auth is not used, or nothing is known about it
+        # With access entries on, EKS gives managed nodegroups an access entry instead of
+        # an aws-auth entry, so a role that aws-auth does not list is no fault.
+        uses_access_entries = mode == "API_AND_CONFIG_MAP"
+
         required_role_arns = _active_nodegroup_role_arns(snapshot)
         if not required_role_arns:
             return []  # nothing to cross-check against; avoid a baseless finding
@@ -68,6 +76,8 @@ class EksAuthCheck:
             None,
         )
         if cm is None:
+            if uses_access_entries:
+                return []
             return [self._finding(resource, "aws-auth ConfigMap is missing entirely", {})]
 
         raw_map_roles = cm.data.get("mapRoles", "")
@@ -87,7 +97,7 @@ class EksAuthCheck:
             if isinstance(entry, dict) and entry.get("rolearn")
         }
         missing = [arn for arn in required_role_arns if arn not in mapped_role_arns]
-        if not missing:
+        if not missing or uses_access_entries:
             return []
 
         evidence = {

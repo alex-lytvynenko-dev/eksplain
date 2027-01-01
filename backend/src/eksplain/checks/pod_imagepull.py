@@ -14,7 +14,7 @@ from eksplain.models import Category, Finding, ResourceRef, Severity
 
 CHECK_ID = "pod.imagepull"
 DOCS_LINK = "docs/checks.md#podimagepull"
-_BAD_REASONS = {"ImagePullBackOff", "ErrImagePull"}
+_BAD_REASONS = {"ImagePullBackOff", "ErrImagePull", "InvalidImageName"}
 
 
 class PodImagePullCheck:
@@ -25,14 +25,16 @@ class PodImagePullCheck:
     def run(self, snapshot: Snapshot) -> list[Finding]:
         findings: list[Finding] = []
         for pod in snapshot.cluster.pods:
-            for container in pod.containers:
-                if container.state.waiting_reason not in _BAD_REASONS:
-                    continue
+            failing = [c for c in pod.containers if c.state.waiting_reason in _BAD_REASONS]
+            # One finding per pod, which names every container that has the fault.
+            if failing:
+                container = failing[0]
                 resource = ResourceRef(
                     kind="Pod", namespace=pod.namespace, name=pod.name, uid=pod.uid
                 )
                 evidence: dict[str, object] = {
                     "container": container.name,
+                    "containers": [c.name for c in failing],
                     "image": container.image,
                     "waiting_reason": container.state.waiting_reason,
                     "waiting_message": container.state.waiting_message,

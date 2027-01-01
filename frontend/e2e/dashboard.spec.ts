@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 
 test('the overview puts the worst problem one click from its fix', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByTestId('health-score-value')).toHaveText('33')
+  await expect(page.getByTestId('health-score-value')).toHaveText('54')
   await expect(page.getByTestId('severity-tile-high')).toHaveAttribute('data-count', '3')
   await page.getByTestId('problem-row').first().click()
   await expect(title(page)).toHaveText('Node ip-10-0-1-1 is running out of disk')
@@ -45,14 +45,14 @@ test('muting hides a problem and raises the score, and unmuting brings it back',
   await page.getByRole('button', { name: 'Mute', exact: true }).click()
   await expect(page.getByTestId('problem-row')).toHaveCount(0)
   await page.goto('/')
-  await expect(page.getByTestId('health-score-value')).toHaveText('43')
+  await expect(page.getByTestId('health-score-value')).toHaveText('58')
 
   await page.goto('/findings?muted=1')
   await expect(page.getByTestId('muted-note')).toContainText('planned work')
   await page.getByRole('button', { name: 'Unmute' }).click()
   await expect(page.getByTestId('problem-row')).toHaveCount(0)
   await page.goto('/')
-  await expect(page.getByTestId('health-score-value')).toHaveText('33')
+  await expect(page.getByTestId('health-score-value')).toHaveText('54')
 })
 
 test('commands can be copied without https', async ({ page }) => {
@@ -133,7 +133,7 @@ test('a healthy cluster says what was checked', async ({ page }) => {
   await show(page, 'healthy')
   await page.goto('/')
   await expect(page.getByTestId('health-score-value')).toHaveText('100')
-  await expect(page.getByTestId('all-clear')).toContainText('All 19 checks passed')
+  await expect(page.getByTestId('all-clear')).toContainText('All 24 checks passed')
 })
 
 test('nothing is wider than a phone, in both themes', async ({ page }) => {

@@ -1,0 +1,9 @@
+{
+  "check_id": "deployment.rollout",
+  "resource": {
+    "kind": "Deployment",
+    "namespace": "eksplain-scenario-deployment-rollout",
+    "name": "rollout-demo"
+  },
+  "min_severity": "high"
+}

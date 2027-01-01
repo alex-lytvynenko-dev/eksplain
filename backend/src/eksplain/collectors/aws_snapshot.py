@@ -25,6 +25,10 @@ class EksClusterInfo(BaseModel):
     status: str
     arn: str
     tags: dict[str, str] = Field(default_factory=dict)
+    authentication_mode: str | None = None
+    """`CONFIG_MAP`, `API_AND_CONFIG_MAP` or `API`. None if AWS did not say."""
+    auto_mode: bool = False
+    """EKS Auto Mode runs the nodes, DNS, load balancing and block storage."""
 
 
 class NodegroupInfo(BaseModel):
@@ -32,6 +36,8 @@ class NodegroupInfo(BaseModel):
     status: str
     role_arn: str | None = None
     subnet_ids: list[str] = Field(default_factory=list)
+    health_issues: list[str] = Field(default_factory=list)
+    """`health.issues` of DescribeNodegroup as "code: message"."""
 
 
 class SubnetInfo(BaseModel):

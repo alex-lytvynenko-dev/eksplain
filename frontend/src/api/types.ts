@@ -97,7 +97,7 @@ export interface ScanStatusResponse {
 }
 
 export type CheckResult = 'passed' | 'problems' | 'skipped' | 'partial' | 'failed' | 'not_run'
-export type CheckReason = 'cluster_unreadable' | 'aws_unreachable' | 'aws_off' | 'error'
+export type CheckReason = 'cluster_unreadable' | 'aws_unreachable' | 'aws_off' | 'error' | 'no_permission'
 
 export interface CheckMeta {
   id: string

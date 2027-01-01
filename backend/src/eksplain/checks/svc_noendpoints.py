@@ -8,13 +8,25 @@ Endpoints object at all, e.g. just created / never populated).
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from eksplain.checks.base import Snapshot
+from eksplain.collectors.k8s_snapshot import ServiceInfo
+from eksplain.config import settings
 from eksplain.models import Category, Finding, ResourceRef, Severity
 
 CHECK_ID = "svc.noendpoints"
 DOCS_LINK = "docs/checks.md#svcnoendpoints"
+
+
+def _scaled_to_zero(snapshot: Snapshot, svc: ServiceInfo) -> bool:
+    """True if every workload behind the Service is scaled to 0, which someone chose."""
+    behind = [
+        w
+        for w in snapshot.cluster.workloads
+        if w.namespace == svc.namespace and svc.selector.items() <= w.pod_labels.items()
+    ]
+    return bool(behind) and all(w.desired_replicas == 0 for w in behind)
 
 
 class SvcNoEndpointsCheck:
@@ -31,6 +43,13 @@ class SvcNoEndpointsCheck:
             endpoints = endpoints_by_key.get((svc.namespace, svc.name))
             address_count = endpoints.address_count if endpoints is not None else 0
             if address_count > 0:
+                continue
+            created = svc.creation_timestamp
+            if created and snapshot.cluster.collected_at - created < timedelta(
+                seconds=settings.svc_grace_period_s
+            ):
+                continue
+            if _scaled_to_zero(snapshot, svc):
                 continue
 
             resource = ResourceRef(kind="Service", namespace=svc.namespace, name=svc.name)

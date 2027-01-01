@@ -62,11 +62,17 @@ def _describe_cluster(eks: Any, cluster_name: str) -> EksClusterInfo | None:
         status=cluster["status"],
         arn=cluster["arn"],
         tags=cluster.get("tags", {}),
+        authentication_mode=(cluster.get("accessConfig") or {}).get("authenticationMode"),
+        auto_mode=bool((cluster.get("computeConfig") or {}).get("enabled")),
     )
 
 
 def _describe_nodegroups(eks: Any, cluster_name: str) -> list[NodegroupInfo]:
-    names = eks.list_nodegroups(clusterName=cluster_name).get("nodegroups", [])
+    names = [
+        name
+        for page in eks.get_paginator("list_nodegroups").paginate(clusterName=cluster_name)
+        for name in page.get("nodegroups", [])
+    ]
     nodegroups: list[NodegroupInfo] = []
     for name in names:
         ng = eks.describe_nodegroup(clusterName=cluster_name, nodegroupName=name)["nodegroup"]
@@ -76,6 +82,10 @@ def _describe_nodegroups(eks: Any, cluster_name: str) -> list[NodegroupInfo]:
                 status=ng["status"],
                 role_arn=ng.get("nodeRole"),
                 subnet_ids=ng.get("subnets", []),
+                health_issues=[
+                    f"{issue.get('code', 'Unknown')}: {issue.get('message', '')}"
+                    for issue in (ng.get("health") or {}).get("issues", [])
+                ],
             )
         )
     return nodegroups
@@ -202,29 +212,22 @@ def _role_name_from_arn(arn: str) -> str:
 
 
 def _lookup_iam_roles(iam: Any, arns: list[str]) -> dict[str, IamRoleInfo]:
-    """Per-ARN `iam.get_role` existence lookup (not a bulk list — the
-    `eks.irsa`/`eks.auth` checks need to know about specific ARNs referenced by k8s
-    objects, which the AWS side can't enumerate on its own). Any error — a real
-    `NoSuchEntity` ClientError, any other AWS error, or an unexpected exception — is
-    treated as "role not found" rather than raised, per the project's soft-degrade
-    convention: a lookup failure must never abort the whole AWS
-    snapshot, and callers (eks.irsa) can't usefully distinguish "doesn't exist" from
-    "couldn't check" anyway, so folding them together is the simplest safe choice.
-    Deduped by caller; a role is looked up once even if several objects reference it."""
+    """Per-ARN `iam.get_role` existence lookup (not a bulk list: `eks.irsa` asks about
+    specific ARNs that Kubernetes objects reference). Only `NoSuchEntity` means that a
+    role is missing. After any other error, such as AccessDenied or throttling, the ARN
+    is left out, so that a failed lookup is never reported as a missing role."""
     results: dict[str, IamRoleInfo] = {}
     for arn in arns:
-        role_name = _role_name_from_arn(arn)
         try:
-            iam.get_role(RoleName=role_name)
+            iam.get_role(RoleName=_role_name_from_arn(arn))
             results[arn] = IamRoleInfo(arn=arn, exists=True)
         except ClientError as exc:
-            code = exc.response.get("Error", {}).get("Code")
-            if code != "NoSuchEntity":
+            if exc.response.get("Error", {}).get("Code") == "NoSuchEntity":
+                results[arn] = IamRoleInfo(arn=arn, exists=False)
+            else:
                 logger.warning("iam_role_lookup_failed", arn=arn, error=str(exc))
-            results[arn] = IamRoleInfo(arn=arn, exists=False)
         except Exception:
             logger.warning("iam_role_lookup_failed_unexpected", arn=arn, exc_info=True)
-            results[arn] = IamRoleInfo(arn=arn, exists=False)
     return results
 
 

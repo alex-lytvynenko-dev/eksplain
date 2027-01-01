@@ -67,15 +67,16 @@ class ApiDeprecatedCheck:
         findings: list[Finding] = []
         for crd in snapshot.cluster.crds:
             served_versions = [v.name for v in crd.versions if v.served]
-            for version in crd.versions:
-                if not (version.served and version.deprecated):
-                    continue
+            deprecated = [v for v in crd.versions if v.served and v.deprecated]
+            if deprecated:
+                version = deprecated[0]
                 resource = ResourceRef(kind="CustomResourceDefinition", name=crd.name)
                 evidence: dict[str, object] = {
                     "crd": crd.name,
                     "group": crd.group,
                     "kind": crd.kind,
                     "deprecated_version": version.name,
+                    "deprecated_versions": [v.name for v in deprecated],
                     "deprecation_warning": version.deprecation_warning,
                     "served_versions": served_versions,
                     "example_instance_count": version.example_instance_count,
@@ -91,8 +92,8 @@ class ApiDeprecatedCheck:
                         evidence=evidence,
                         probable_cause=(
                             f"CustomResourceDefinition '{crd.name}' still serves version "
-                            f"'{version.name}' of {crd.group}/{crd.kind}, which is marked "
-                            "deprecated."
+                            f"'{', '.join(v.name for v in deprecated)}' of "
+                            f"{crd.group}/{crd.kind}, marked deprecated."
                             + (
                                 f" ({version.deprecation_warning})"
                                 if version.deprecation_warning

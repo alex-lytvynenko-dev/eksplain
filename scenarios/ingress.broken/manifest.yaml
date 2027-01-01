@@ -1,0 +1,17 @@
+# Scenario for check ingress.broken: an Ingress whose backend Service does not exist.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: eksplain-scenario-ingress-broken
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ingress-broken-demo
+  namespace: eksplain-scenario-ingress-broken
+spec:
+  defaultBackend:
+    service:
+      name: no-such-service
+      port:
+        number: 80

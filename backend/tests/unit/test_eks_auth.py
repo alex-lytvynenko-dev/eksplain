@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+import pytest
 from helpers import load_cluster_snapshot
 
 from eksplain.checks.base import Snapshot
@@ -81,3 +82,21 @@ def test_nonactive_nodegroup_skipped_from_cross_check() -> None:
     findings = check.run(Snapshot(cluster=cluster, aws=_aws_snapshot(nodegroup_status="CREATING")))
 
     assert findings == []
+
+
+@pytest.mark.parametrize("mode", ["API", "API_AND_CONFIG_MAP"])
+def test_missing_configmap_is_fine_with_access_entries(mode: str) -> None:
+    cluster = ClusterSnapshot(k8s_version="v1.34.0", collected_at=datetime.now(UTC))
+    aws = _aws_snapshot()
+    assert aws.cluster
+    aws.cluster.authentication_mode = mode
+
+    assert check.run(Snapshot(cluster=cluster, aws=aws)) == []
+
+
+def test_unreadable_configmap_is_not_reported_as_missing() -> None:
+    cluster = ClusterSnapshot(
+        k8s_version="v1.34.0", collected_at=datetime.now(UTC), aws_auth_unreadable=True
+    )
+
+    assert check.run(Snapshot(cluster=cluster, aws=_aws_snapshot())) == []

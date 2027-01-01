@@ -1,0 +1,9 @@
+{
+  "check_id": "ingress.broken",
+  "resource": {
+    "kind": "Ingress",
+    "namespace": "eksplain-scenario-ingress-broken",
+    "name": "ingress-broken-demo"
+  },
+  "min_severity": "high"
+}

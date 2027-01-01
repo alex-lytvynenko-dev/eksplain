@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from helpers import load_cluster_snapshot
+from helpers import load_cluster_snapshot, snapshot_of
 
 from eksplain.checks.base import Snapshot
 from eksplain.checks.dns_coredns import check
@@ -24,3 +24,10 @@ def test_healthy_coredns_not_flagged() -> None:
     findings = check.run(Snapshot(cluster=cluster))
 
     assert findings == []
+
+
+def test_auto_mode_needs_no_coredns_deployment() -> None:
+    auto = {"name": "n", "labels": {"eks.amazonaws.com/compute-type": "auto"}}
+
+    assert check.run(snapshot_of(nodes=[auto])) == []
+    assert len(check.run(snapshot_of(nodes=[auto, {"name": "other"}]))) == 1

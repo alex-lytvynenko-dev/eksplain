@@ -11,17 +11,25 @@ All notable changes to eksplain are recorded here. The format follows
 - `docker run` on macOS and Windows reaches a cluster on the same computer (`127.0.0.1` in the kubeconfig).
 - The EKS permissions as a policy file, `deploy/iam/eksplain-readonly-policy.json`.
 - Chart values `alerts.*` and `publicUrl` for webhook alerts.
+- Five checks: stuck Deployment rollouts, failed Jobs and CronJobs, autoscalers that cannot scale, broken Ingress routes and admission webhooks that nothing answers. The chart's ClusterRole now also lists ingresses, ingress classes, jobs, cronjobs, autoscalers and webhook configurations. After an upgrade that keeps the old role, these checks show as skipped.
 - The History page shows whether alerts are on and can send a test.
 - Alerts: new findings are sent to a Slack or other webhook (`EKSPLAIN_ALERT_WEBHOOK_URL`), with `GET /api/alerts` and `POST /api/alerts/test`.
 - `GET /api/history` marks scans in which AWS did not answer or a check crashed (`aws_skipped`, `failed_checks`).
 
 ### Changed
 
+- The health score counts problems instead of objects and no longer drops to 0: `100 * 75 / (75 + penalty)`. Scores in older history were computed the old way.
 - The HTML, Markdown and CSV reports downloaded from the dashboard now list the same problems, titles and fix steps as the screens.
 - On a phone the first problems come before the node map.
 - The history chart shows dates, and dashes the scans in which checks were skipped, because their score may be too high.
 - The Checks page says in plain words what each check looks for.
 - The README starts with a clip and screenshots. Architecture, tests and the mock lab moved to `docs/development.md`.
+
+### Fixed
+
+- No more false alarms for: a missing `aws-auth` on clusters that use access entries or that eksplain may not read; Services that are new or whose workload is scaled to 0; node groups being created or updated; nodes with prefix delegation; old scheduling events of placed pods; IAM roles that could not be looked up or belong to another account; CoreDNS on EKS Auto Mode.
+- Now reported: faults in init containers, `InvalidImageName`, OOM kills of Jobs, pods waiting for GPUs or pod slots, volume claims with a missing StorageClass or stuck although the EBS driver runs, claims of EKS's in-tree `gp2` class, and health issues of node groups.
+- Several containers of one pod, or versions of one CRD, are one finding with one ID.
 
 ## [0.2.1] - 2027-01-01
 

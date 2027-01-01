@@ -23,6 +23,7 @@ const ORDER = Object.keys(RESULTS) as CheckMeta['result'][]
 const REASONS: Record<NonNullable<CheckMeta['reason']>, string> = {
   cluster_unreadable: 'The cluster could not be read.',
   aws_off: 'Needs AWS, which is not set up.',
+  no_permission: 'Eksplain may not list these objects. Upgrade its Helm chart or give its account read access.',
   aws_unreachable: 'Needs AWS, which did not answer.',
   error: 'Its result is unknown. The Eksplain log has the details.',
 }

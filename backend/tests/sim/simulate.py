@@ -35,25 +35,7 @@ Key = tuple[str, str, str]  # check, resource kind, resource name
 
 # Differences between the right answer and what eksplain does today. Each one is a decision or a
 # fix for later: remove the line when it is done. A test fails if a line is no longer true.
-KNOWN_GAPS = {
-    "crashloop_init": "init containers are not read, so the crash is not reported",
-    "imagepull_init": "init containers are not read, so the pull error is not reported",
-    "imagepull_invalid_name": "InvalidImageName is not recognised",
-    "oom_job_failed": "OOMKilled is only read from the previous run of a container",
-    "pending_gpu": "only cpu and memory count as resources; reported as a scheduling constraint",
-    "pending_too_many_pods": "reported as a scheduling constraint instead of missing capacity",
-    "ok_scheduled_after_scale_up": "old FailedScheduling events count after the pod got a node",
-    "two_containers_crash": "two findings share one ID",
-    "crd_two_deprecated": "two findings share one ID",
-    "pvc_missing_class": "a PVC whose StorageClass does not exist is skipped",
-    "pvc_ebs_stuck": "a stuck EBS volume is skipped when the EBS CSI driver is installed",
-    "ok_svc_scaled_to_zero": "a Service of a workload scaled to 0 on purpose is reported",
-    "ok_svc_new": "no grace period for a Service that was just created",
-    "ok_nodegroup_updating": "a nodegroup that is being created or updated is reported",
-    "ok_access_entries": "a missing aws-auth is reported although access entries replace it",
-    "ok_aws_auth_forbidden": "a 403 when reading aws-auth is reported as 'missing entirely'",
-    "ok_prefix_delegation": "nodes with prefix delegation may run more pods than the table says",
-}
+KNOWN_GAPS: dict[str, str] = {}
 
 
 @dataclass
@@ -471,6 +453,8 @@ def aws_auth_role_missing(sim: Sim) -> None:
 
 def ok_access_entries(sim: Sim) -> None:
     sim.world.aws_auth = None
+    assert sim.aws.cluster
+    sim.aws.cluster.authentication_mode = "API"
 
 
 def ok_aws_auth_forbidden(sim: Sim) -> None:

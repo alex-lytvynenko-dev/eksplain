@@ -35,6 +35,7 @@ from eksplain.collectors.k8s_snapshot import IRSA_ROLE_ARN_ANNOTATION, ClusterSn
 from eksplain.config import settings
 from eksplain.history import History
 from eksplain.models import Category, Finding, ResourceRef, Severity
+from eksplain.problems import assign_problems
 
 logger = structlog.get_logger(__name__)
 
@@ -81,6 +82,14 @@ def _build_aws_unreachable_finding() -> Finding:
     )
 
 
+def unreadable_checks(cluster: ClusterSnapshot) -> set[str]:
+    return {
+        check.id
+        for check in CHECKS
+        if (needs := getattr(check, "needs", None)) and getattr(cluster, needs) is None
+    }
+
+
 class ScanState(StrEnum):
     IDLE = "idle"
     RUNNING = "running"
@@ -116,6 +125,8 @@ class ScanStore:
         self.cluster_error: str | None = None
         self.failed_checks: set[str] = set()
         """Ids of the checks that raised in the last finished scan."""
+        self.forbidden_checks: set[str] = set()
+        """Ids of the checks whose objects eksplain was not allowed to list."""
         self.k8s_consecutive_failures: int = 0
         """consecutive failed k8s collection attempts, reset to 0 on
         any success. `GET /api/health` returns 503 once this reaches
@@ -220,6 +231,7 @@ class ScanStore:
 
         findings: list[Finding] = []
         failed_checks: set[str] = set()
+        forbidden_checks = unreadable_checks(cluster_snapshot) if cluster_snapshot else set()
 
         # AWS was configured (an attempt was expected) but this scan's
         # collection came back empty -- surface that as an info finding rather than
@@ -253,13 +265,14 @@ class ScanStore:
                 return results
 
             findings.extend(await run_in_threadpool(_run_checks))
+            assign_problems(findings, cluster_snapshot)
 
         # Only a scan that read the cluster says anything about what is resolved.
         if cluster_snapshot is not None:
             aws_missing = settings.aws_collection_enabled and aws_snapshot is None
 
             def _unevaluated(check_id: str) -> bool:
-                return check_id in failed_checks or (
+                return check_id in failed_checks | forbidden_checks or (
                     aws_missing
                     and check_id.startswith("eks.")
                     and check_id != AWS_UNREACHABLE_CHECK_ID
@@ -285,6 +298,7 @@ class ScanStore:
 
         self.findings = findings
         self.failed_checks = failed_checks
+        self.forbidden_checks = forbidden_checks
         self.cluster_readable = cluster_snapshot is not None
         self.cluster_error = error
         finished_at = datetime.now(UTC)

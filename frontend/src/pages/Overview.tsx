@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 
 import { useChecks, useCluster, useHistory, useLastChanges, useMap, useScanStatus } from '../api/queries'
-import type { CheckMeta, Finding, HistoryPoint } from '../api/types'
+import type { CheckMeta, HistoryPoint } from '../api/types'
 import { SEVERITY_ORDER } from '../api/types'
 import { Fleet } from '../components/Fleet'
 import { Mark } from '../components/Mark'
@@ -11,7 +11,7 @@ import { AREAS, CATEGORIES } from '../lib/areas'
 import type { Problem } from '../lib/problems'
 import { isIncomplete } from '../lib/history'
 import type { MarkKind } from '../lib/severity'
-import { SEVERITY_COST, SEVERITY_NAME, scoreVerdict } from '../lib/severity'
+import { SEVERITY_NAME, scoreVerdict } from '../lib/severity'
 import { plural } from '../lib/text'
 import { useIsPhone } from '../lib/useIsPhone'
 import { useProblems } from '../lib/useProblems'
@@ -28,11 +28,11 @@ function scoreChange(points: HistoryPoint[]): string {
   return `${now > before ? 'Up' : 'Down'} ${Math.abs(now - before)} since the last scan`
 }
 
-function Score({ score, findings }: { score: number; findings: Finding[] }) {
+function Score({ score, problems }: { score: number; problems: Problem[] }) {
   const history = useHistory(1).data
   const counts = SEVERITY_ORDER.map((severity) => ({
     severity,
-    count: findings.filter((f) => f.severity === severity).length,
+    count: problems.filter((p) => p.severity === severity).length,
   }))
   return (
     <div className="score">
@@ -48,7 +48,8 @@ function Score({ score, findings }: { score: number; findings: Finding[] }) {
       </div>
       <ul>
         {counts
-          .filter(({ severity, count }) => count > 0 && SEVERITY_COST[severity] > 0)
+          // Info is a note and does not lower the score.
+          .filter(({ severity, count }) => count > 0 && severity !== 'info')
           .map(({ severity, count }) => (
             <li key={severity}>
               <Link
@@ -57,8 +58,7 @@ function Score({ score, findings }: { score: number; findings: Finding[] }) {
                 data-count={count}
               >
                 <Mark kind={severity} size={15} />
-                {SEVERITY_NAME[severity]}, {plural(count, 'object')}
-                <span className="lost">−{count * SEVERITY_COST[severity]}</span>
+                {SEVERITY_NAME[severity]}, {plural(count, 'problem')}
               </Link>
             </li>
           ))}
@@ -108,6 +108,9 @@ function Areas({ problems, checks }: { problems: Problem[]; checks: CheckMeta[] 
 
 function skippedText(skipped: CheckMeta[]): string {
   const many = `${plural(skipped.length, 'check')} ${skipped.length === 1 ? 'was' : 'were'} skipped`
+  if (skipped.every((c) => c.reason === 'no_permission')) {
+    return `Eksplain may not list some objects, so ${many}.`
+  }
   if (skipped.some((c) => c.reason === 'aws_off')) {
     return `AWS is not set up, so ${many}. The score covers Kubernetes only.`
   }
@@ -121,7 +124,7 @@ function Content() {
   const scanning = useScanStatus().data?.state === 'running'
   const newIds = new Set(useLastChanges().data?.new.map((f) => f.id))
   const phone = useIsPhone()
-  const { problems, findings, loading, failed } = useProblems()
+  const { problems, loading, failed } = useProblems()
 
   if (loading) return <p className="muted">Loading…</p>
   if (failed) return <p role="alert">The problems could not be loaded. Reload the page to try again.</p>
@@ -138,7 +141,7 @@ function Content() {
       <div className={scanning ? 'frame scanning' : 'frame'}>
         <div className="hero">
           {typeof cluster?.health_score === 'number' && (
-            <Score score={cluster.health_score} findings={findings} />
+            <Score score={cluster.health_score} problems={problems} />
           )}
           {map && !phone && <Fleet map={map} problems={problems} />}
         </div>

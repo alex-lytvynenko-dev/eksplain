@@ -61,7 +61,7 @@ class PodPendingSchedulingCheck:
         # of re-scanning the full event list per candidate pod.
         events_by_pod = index_events_by_pod(snapshot.cluster.events)
         for pod in snapshot.cluster.pods:
-            if pod.phase != "Pending":
+            if pod.phase != "Pending" or pod.node_name:
                 continue
             failed_scheduling_events = [
                 event

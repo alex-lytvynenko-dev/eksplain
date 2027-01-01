@@ -21,15 +21,6 @@ export const SEVERITY_NAME: Record<Severity, string> = {
   info: 'Info',
 }
 
-// Mirrors _SEVERITY_WEIGHTS in backend/src/eksplain/api/routes.py.
-export const SEVERITY_COST: Record<Severity, number> = {
-  critical: 25,
-  high: 10,
-  medium: 3,
-  low: 1,
-  info: 0,
-}
-
 export function scoreVerdict(score: number): string {
   if (score < 40) return 'Needs attention now'
   if (score <= 75) return 'Needs work'

@@ -60,7 +60,10 @@ def _base(nodes: int) -> Sim:
     with patch.object(sim.rng, "randint", lambda low, high: 1 if (low, high) == (1, 6) else nodes):
         healthy = simulate.healthy_cluster(sim.rng)
     healthy.aws.cluster = EksClusterInfo(
-        name="shop-prod", version="1.34", status="ACTIVE", arn="arn:aws:eks:eu-west-1:1:shop-prod"
+        name="shop-prod",
+        version="1.34",
+        status="ACTIVE",
+        arn="arn:aws:eks:eu-west-1:111122223333:cluster/shop-prod",
     )
     for name, namespace, replicas in (
         ("storefront", "shop", 4), ("cart", "shop", 3), ("catalog", "shop", 3),

@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     # AvailableIpAddressCount drops below this. EKSPLAIN_SUBNET_LOW_IP_THRESHOLD.
     subnet_low_ip_threshold: int = 20
 
+    # svc.noendpoints: a Service younger than this may still be waiting for its pods.
+    # EKSPLAIN_SVC_GRACE_PERIOD_S.
+    svc_grace_period_s: int = 60
+
     # eks.lb_controller: grace period (seconds) a type: LoadBalancer Service may sit
     # with no status.loadBalancer.ingress before it's a candidate fault. EKSPLAIN_LB_GRACE_PERIOD_S.
     lb_grace_period_s: int = 60

@@ -23,15 +23,23 @@ class PodOomKilledCheck:
     def run(self, snapshot: Snapshot) -> list[Finding]:
         findings: list[Finding] = []
         for pod in snapshot.cluster.pods:
-            for container in pod.containers:
-                if container.last_state.terminated_reason != "OOMKilled":
-                    continue
+            failing = [
+                c
+                for c in pod.containers
+                if "OOMKilled" in (c.state.terminated_reason, c.last_state.terminated_reason)
+            ]
+            # One finding per pod, which names every container that has the fault.
+            if failing:
+                container = failing[0]
                 resource = ResourceRef(
                     kind="Pod", namespace=pod.namespace, name=pod.name, uid=pod.uid
                 )
                 evidence: dict[str, object] = {
                     "container": container.name,
-                    "exit_code": container.last_state.terminated_exit_code,
+                    "containers": [c.name for c in failing],
+                    "exit_code": container.last_state.terminated_exit_code
+                    if container.last_state.terminated_reason == "OOMKilled"
+                    else container.state.terminated_exit_code,
                     "restart_count": container.restart_count,
                 }
                 findings.append(

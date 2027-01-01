@@ -1,0 +1,9 @@
+{
+  "check_id": "hpa.unhealthy",
+  "resource": {
+    "kind": "HorizontalPodAutoscaler",
+    "namespace": "eksplain-scenario-hpa-unhealthy",
+    "name": "hpa-unhealthy-demo"
+  },
+  "min_severity": "medium"
+}

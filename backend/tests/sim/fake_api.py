@@ -34,6 +34,13 @@ _LISTS = {
     "list_stateful_set_for_all_namespaces": "V1StatefulSet",
     "list_event_for_all_namespaces": "CoreV1Event",
     "list_custom_resource_definition": "V1CustomResourceDefinition",
+    "list_ingress_for_all_namespaces": "V1Ingress",
+    "list_ingress_class": "V1IngressClass",
+    "list_job_for_all_namespaces": "V1Job",
+    "list_cron_job_for_all_namespaces": "V1CronJob",
+    "list_horizontal_pod_autoscaler_for_all_namespaces": "V2HorizontalPodAutoscaler",
+    "list_validating_webhook_configuration": "V1ValidatingWebhookConfiguration",
+    "list_mutating_webhook_configuration": "V1MutatingWebhookConfiguration",
 }
 
 
@@ -54,6 +61,8 @@ class World:
         self.logs: dict[tuple[str, str, str], str] = {}
         self.aws_auth: Obj | None = None
         self.aws_auth_status = 404
+        self.forbidden: set[str] = set()
+        """Kinds that may not be listed."""
 
     def add(self, kind: str, obj: Obj) -> Obj:
         self.objects[kind].append(obj)
@@ -69,6 +78,8 @@ class _FakeApi:
         objects = self._world.objects[kind]
 
         def list_objects(limit: int, _continue: str | None = None) -> Any:
+            if kind in self._world.forbidden:
+                raise client.ApiException(status=403)
             start = int(_continue or 0)
             end = start + min(limit, _PAGE)
             page = json.dumps(objects[start:end])
@@ -103,6 +114,10 @@ class _FakeApi:
 def collect(world: World) -> ClusterSnapshot:
     apis = (
         "CoreV1Api",
+        "NetworkingV1Api",
+        "BatchV1Api",
+        "AutoscalingV2Api",
+        "AdmissionregistrationV1Api",
         "AppsV1Api",
         "StorageV1Api",
         "ApiextensionsV1Api",

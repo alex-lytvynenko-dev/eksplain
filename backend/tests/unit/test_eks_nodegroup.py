@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+import pytest
 from helpers import load_cluster_snapshot
 
 from eksplain.checks.base import Snapshot
@@ -44,13 +45,30 @@ def test_node_label_matching_known_nodegroup_not_flagged() -> None:
 
 def test_nonactive_nodegroup_status_detected() -> None:
     cluster = load_cluster_snapshot("eks_nodegroup_clean")
-    findings = check.run(Snapshot(cluster=cluster, aws=_aws_snapshot(["CREATING", "ACTIVE"])))
+    findings = check.run(Snapshot(cluster=cluster, aws=_aws_snapshot(["DEGRADED", "ACTIVE"])))
 
     assert len(findings) == 1
     finding = findings[0]
     assert finding.resource.kind == "EksNodegroup"
     assert finding.resource.name == "ng-standard-1"
-    assert finding.evidence["status"] == "CREATING"
+    assert finding.evidence["status"] == "DEGRADED"
+
+
+@pytest.mark.parametrize("status", ["CREATING", "UPDATING", "DELETING"])
+def test_nodegroup_work_in_progress_not_flagged(status: str) -> None:
+    cluster = load_cluster_snapshot("eks_nodegroup_clean")
+
+    assert check.run(Snapshot(cluster=cluster, aws=_aws_snapshot([status, "ACTIVE"]))) == []
+
+
+def test_health_issue_of_an_active_nodegroup_detected() -> None:
+    cluster = load_cluster_snapshot("eks_nodegroup_clean")
+    aws = _aws_snapshot(["ACTIVE", "ACTIVE"])
+    aws.nodegroups[0].health_issues = ["AsgInstanceLaunchFailures: no capacity"]
+    findings = check.run(Snapshot(cluster=cluster, aws=aws))
+
+    assert [f.resource.name for f in findings] == ["ng-standard-1"]
+    assert "no capacity" in findings[0].probable_cause
 
 
 def test_no_aws_snapshot_soft_degrades_to_no_findings() -> None:

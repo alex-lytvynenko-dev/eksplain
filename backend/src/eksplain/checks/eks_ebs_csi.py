@@ -18,9 +18,8 @@ anywhere (permanent mock-environment fixture state), so there is nothing to stan
 as a live "present and healthy" fixture without faking a controller that would
 provision nothing anyway.
 
-Overlap with `pvc.unbound`: `pvc.unbound` already skips any PVC
-whose StorageClass provisioner is `ebs.csi.aws.com`, specifically so this check owns
-that case exclusively — no duplicate finding on the same PVC.
+Overlap with `pvc.unbound`: that check skips EBS claims while no driver runs, so a
+claim is reported once.
 """
 
 from __future__ import annotations
@@ -33,11 +32,13 @@ from eksplain.models import Category, Finding, ResourceRef, Severity
 
 CHECK_ID = "eks.ebs_csi"
 DOCS_LINK = "docs/checks.md#eksebscsi"
-_EBS_CSI_PROVISIONER = "ebs.csi.aws.com"
+# The second is the in-tree name that EKS's own gp2 class still uses. Since Kubernetes
+# 1.23 the EBS CSI driver serves those claims too.
+EBS_PROVISIONERS = ("ebs.csi.aws.com", "kubernetes.io/aws-ebs")
 _EBS_CSI_NAME_SUBSTRING = "ebs-csi"
 
 
-def _ebs_csi_controller_present(cluster: ClusterSnapshot) -> bool:
+def ebs_csi_controller_present(cluster: ClusterSnapshot) -> bool:
     if any(_EBS_CSI_NAME_SUBSTRING in w.name.lower() for w in cluster.workloads):
         return True
     return any(_EBS_CSI_NAME_SUBSTRING in p.name.lower() for p in cluster.pods)
@@ -49,7 +50,7 @@ class EksEbsCsiCheck:
     category = Category.EKS_ADDONS
 
     def run(self, snapshot: Snapshot) -> list[Finding]:
-        if _ebs_csi_controller_present(snapshot.cluster):
+        if ebs_csi_controller_present(snapshot.cluster):
             return []
 
         storage_classes_by_name = {sc.name: sc for sc in snapshot.cluster.storage_classes}
@@ -58,7 +59,7 @@ class EksEbsCsiCheck:
             if pvc.phase == "Bound" or pvc.storage_class is None:
                 continue
             storage_class = storage_classes_by_name.get(pvc.storage_class)
-            if storage_class is None or storage_class.provisioner != _EBS_CSI_PROVISIONER:
+            if storage_class is None or storage_class.provisioner not in EBS_PROVISIONERS:
                 continue
 
             resource = ResourceRef(

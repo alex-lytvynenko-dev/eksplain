@@ -83,7 +83,7 @@ It is free and open source. It needs no account, has no telemetry, and can only 
 
 ## What it checks
 
-Generic Kubernetes checks include crash loops, OOMKilled, image pull failures, pending pods, unbound PVCs, failing probes, NotReady nodes, services with no endpoints, CoreDNS, missing resource requests, and deprecated APIs.
+Generic Kubernetes checks include crash loops, OOMKilled, image pull failures, pending pods, unbound PVCs, failing probes, NotReady nodes, services with no endpoints, CoreDNS, missing resource requests, deprecated APIs, stuck rollouts, failed Jobs and CronJobs, autoscalers that cannot scale, broken Ingress routes, and admission webhooks that nothing answers.
 
 EKS checks include cluster and add-on version, CNI IP exhaustion, aws-auth, IRSA, managed node groups, the EBS CSI driver, and load balancer provisioning.
 

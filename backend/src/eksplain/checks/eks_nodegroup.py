@@ -47,10 +47,16 @@ class EksNodegroupCheck:
         findings: list[Finding] = []
         assert snapshot.aws is not None
         for ng in snapshot.aws.nodegroups:
-            if ng.status == "ACTIVE":
+            # Creating, updating and deleting are normal work in progress.
+            failing = ng.status not in ("ACTIVE", "CREATING", "UPDATING", "DELETING")
+            if not failing and not (ng.status == "ACTIVE" and ng.health_issues):
                 continue
             resource = ResourceRef(kind="EksNodegroup", name=ng.name)
-            evidence: dict[str, object] = {"status": ng.status, "role_arn": ng.role_arn}
+            evidence: dict[str, object] = {
+                "status": ng.status,
+                "role_arn": ng.role_arn,
+                "health_issues": ng.health_issues,
+            }
             findings.append(
                 Finding(
                     id=Finding.make_id(CHECK_ID, resource),
@@ -61,7 +67,12 @@ class EksNodegroupCheck:
                     resource=resource,
                     evidence=evidence,
                     probable_cause=(
-                        f"Managed nodegroup '{ng.name}' is in status '{ng.status}', not ACTIVE."
+                        (
+                            f"Managed nodegroup '{ng.name}' is in status '{ng.status}'."
+                            if failing
+                            else f"EKS reports a health issue for managed nodegroup '{ng.name}'."
+                        )
+                        + (f" {ng.health_issues[0]}" if ng.health_issues else "")
                     ),
                     remediation=(
                         "Check the nodegroup's recent update/scaling activity in the EKS "

@@ -45,6 +45,7 @@ class ContainerStatus(BaseModel):
     """Last ~20 lines of the previous terminated container's log, fetched by the
     collector only for containers that look crashed/OOMKilled. None if unavailable
     (no previous container, fetch failed, or RBAC denied — soft-degrade)."""
+    init: bool = False
 
 
 class PodInfo(BaseModel):
@@ -88,6 +89,9 @@ class ServiceInfo(BaseModel):
     load_balancer_ingress_count: int = 0
     """len(status.loadBalancer.ingress) — 0 means no external IP/hostname has been
     provisioned for this Service yet (only meaningful for type: LoadBalancer)."""
+    load_balancer_class: str | None = None
+    ports: list[str] = Field(default_factory=list)
+    """Port numbers and port names, both as strings."""
 
 
 class ServiceEndpointsInfo(BaseModel):
@@ -100,6 +104,7 @@ class StorageClassInfo(BaseModel):
     name: str
     provisioner: str
     volume_binding_mode: str | None = None
+    is_default: bool = False
 
 
 class PvcInfo(BaseModel):
@@ -132,6 +137,14 @@ class WorkloadContainerInfo(BaseModel):
     has_limits: bool
 
 
+class ConditionInfo(BaseModel):
+    type: str
+    status: str
+    reason: str | None = None
+    message: str | None = None
+    last_transition: datetime | None = None
+
+
 class WorkloadInfo(BaseModel):
     kind: str
     """Deployment | DaemonSet | StatefulSet"""
@@ -141,6 +154,73 @@ class WorkloadInfo(BaseModel):
     ready_replicas: int | None = None
     available_replicas: int | None = None
     containers: list[WorkloadContainerInfo] = Field(default_factory=list)
+    pod_labels: dict[str, str] = Field(default_factory=dict)
+    """Labels of the pod template."""
+    conditions: list[ConditionInfo] = Field(default_factory=list)
+
+
+class IngressBackendInfo(BaseModel):
+    service: str
+    port: str | None = None
+
+
+class IngressInfo(BaseModel):
+    name: str
+    namespace: str
+    ingress_class: str | None = None
+    backends: list[IngressBackendInfo] = Field(default_factory=list)
+    address_count: int = 0
+    creation_timestamp: datetime | None = None
+
+
+class IngressClassInfo(BaseModel):
+    name: str
+    controller: str | None = None
+    is_default: bool = False
+
+
+class JobInfo(BaseModel):
+    name: str
+    namespace: str
+    cronjob: str | None = None
+    """Name of the CronJob that owns the Job."""
+    creation_timestamp: datetime | None = None
+    conditions: list[ConditionInfo] = Field(default_factory=list)
+
+
+class CronJobInfo(BaseModel):
+    name: str
+    namespace: str
+    suspended: bool = False
+    schedule: str = ""
+
+
+class HpaInfo(BaseModel):
+    name: str
+    namespace: str
+    target_kind: str
+    target_name: str
+    min_replicas: int | None = None
+    max_replicas: int
+    current_replicas: int | None = None
+    creation_timestamp: datetime | None = None
+    conditions: list[ConditionInfo] = Field(default_factory=list)
+
+
+class WebhookInfo(BaseModel):
+    """One webhook of a Validating- or MutatingWebhookConfiguration."""
+
+    configuration: str
+    kind: str
+    """ValidatingWebhookConfiguration | MutatingWebhookConfiguration"""
+    name: str
+    failure_policy: str = "Fail"
+    service_namespace: str | None = None
+    service_name: str | None = None
+    """None for a webhook that is called by URL."""
+    resources: list[str] = Field(default_factory=list)
+    namespace_selected: bool = False
+    """True if a selector limits the webhook to some namespaces or objects."""
 
 
 class EventInfo(BaseModel):
@@ -189,4 +269,13 @@ class ClusterSnapshot(BaseModel):
     events: list[EventInfo] = Field(default_factory=list)
     crds: list[CrdInfo] = Field(default_factory=list)
     karpenter_crds_present: bool = False
+    aws_auth_unreadable: bool = False
+    """True if reading aws-auth failed for another reason than "not found"."""
+    # None: eksplain could not list them (no permission), which is not the same as none.
+    ingresses: list[IngressInfo] | None = None
+    ingress_classes: list[IngressClassInfo] | None = None
+    jobs: list[JobInfo] | None = None
+    cronjobs: list[CronJobInfo] | None = None
+    hpas: list[HpaInfo] | None = None
+    webhooks: list[WebhookInfo] | None = None
     collected_at: datetime

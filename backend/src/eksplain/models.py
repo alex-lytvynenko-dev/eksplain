@@ -64,6 +64,8 @@ class Finding(BaseModel):
     remediation: str
     docs_link: str
     timestamp: datetime
+    problem: str | None = None
+    """What there is to fix: findings that share it are one problem (see problems.py)."""
 
     @staticmethod
     def make_id(check_id: str, resource: ResourceRef) -> str:
@@ -108,7 +110,17 @@ class FindingView(Finding):
     mute: Mute | None = None
 
 
+SCORE_WEIGHTS = {Severity.CRITICAL: 25, Severity.HIGH: 10, Severity.MEDIUM: 3, Severity.LOW: 1}
+SCORE_HALF = 75
+"""The penalty at which the score is 50."""
+
+
 def health_score(findings: list[Finding]) -> int:
-    """max(0, 100 - 25*critical - 10*high - 3*medium - 1*low). `info` does not deduct."""
-    weights = {Severity.CRITICAL: 25, Severity.HIGH: 10, Severity.MEDIUM: 3, Severity.LOW: 1}
-    return max(0, 100 - sum(weights.get(f.severity, 0) for f in findings))
+    """100 * 75 / (75 + penalty). The penalty adds up each problem once, with its worst
+    finding: critical 25, high 10, medium 3, low 1, info 0. The curve never reaches 0, so
+    fixing a problem raises the score on a badly broken cluster too."""
+    problems: dict[str, int] = {}
+    for f in findings:
+        key = f.problem or f.id
+        problems[key] = max(problems.get(key, 0), SCORE_WEIGHTS.get(f.severity, 0))
+    return round(100 * SCORE_HALF / (SCORE_HALF + sum(problems.values())))

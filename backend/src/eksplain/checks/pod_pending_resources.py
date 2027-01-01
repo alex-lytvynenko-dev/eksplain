@@ -1,15 +1,13 @@
 """pod.pending.resources — detects pods Pending due to insufficient CPU/memory.
 
-Detection: pod `phase == "Pending"` AND a `FailedScheduling` Warning event (for that
-pod) whose message contains "Insufficient cpu" or "Insufficient memory"
-(case-insensitive substring match). The taint/affinity sibling check
-(`pod.pending.scheduling`) and the "unclassified scheduling failure" fallback for
-`FailedScheduling` messages matching neither known pattern — not in
-scope here.
+Detection: a Pending pod without a node that has a `FailedScheduling` Warning event
+saying "Insufficient <resource>" (CPU, memory, GPU, ...) or "Too many pods". Other
+scheduling failures belong to `pod.pending.scheduling`.
 """
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime
 
 from eksplain.checks.base import Snapshot, index_events_by_pod
@@ -18,7 +16,8 @@ from eksplain.models import Category, Finding, ResourceRef, Severity
 
 CHECK_ID = "pod.pending.resources"
 DOCS_LINK = "docs/checks.md#podpendingresources"
-_INSUFFICIENT_MARKERS = ("insufficient cpu", "insufficient memory")
+# "Insufficient cpu", "Insufficient nvidia.com/gpu", or "Too many pods".
+_SHORT_OF = re.compile(r"insufficient ([\w./-]*[\w])|too many (pods)", re.IGNORECASE)
 
 
 def _is_insufficient_resources_event(event: EventInfo, pod_name: str, pod_namespace: str) -> bool:
@@ -28,13 +27,13 @@ def _is_insufficient_resources_event(event: EventInfo, pod_name: str, pod_namesp
         and event.involved_kind == "Pod"
         and event.involved_name == pod_name
         and event.namespace == pod_namespace
-        and any(marker in event.message.lower() for marker in _INSUFFICIENT_MARKERS)
+        and _SHORT_OF.search(event.message) is not None
     )
 
 
 class PodPendingResourcesCheck:
     id = CHECK_ID
-    title = "Pod Pending — insufficient CPU/memory"
+    title = "Pod Pending — no node has room for it"
     category = Category.SCHEDULING
 
     def run(self, snapshot: Snapshot) -> list[Finding]:
@@ -43,7 +42,8 @@ class PodPendingResourcesCheck:
         # of re-scanning the full event list per candidate pod.
         events_by_pod = index_events_by_pod(snapshot.cluster.events)
         for pod in snapshot.cluster.pods:
-            if pod.phase != "Pending":
+            # A pod that has a node was placed: its scheduling events are history.
+            if pod.phase != "Pending" or pod.node_name:
                 continue
             matching_events = [
                 event
@@ -53,7 +53,15 @@ class PodPendingResourcesCheck:
             if not matching_events:
                 continue
             resource = ResourceRef(kind="Pod", namespace=pod.namespace, name=pod.name, uid=pod.uid)
+            short_of = sorted(
+                {
+                    (m[1] or m[2]).lower()
+                    for event in matching_events
+                    for m in _SHORT_OF.finditer(event.message)
+                }
+            )
             evidence: dict[str, object] = {
+                "short_of": short_of,
                 "event_messages": [event.message for event in matching_events],
                 "event_count": sum(event.count for event in matching_events),
             }
@@ -67,13 +75,13 @@ class PodPendingResourcesCheck:
                     resource=resource,
                     evidence=evidence,
                     probable_cause=(
-                        "The scheduler could not place the pod because no node currently has "
-                        "enough free CPU or memory to satisfy its resource requests."
+                        "The scheduler could not place the pod because no node has enough "
+                        f"of what it needs free ({', '.join(short_of)})."
                     ),
                     remediation=(
-                        "Scale the cluster/nodegroup, reduce the pod's resource requests, or free "
-                        "capacity on existing nodes. Run `kubectl describe pod <pod>` to see the "
-                        "exact resource and amount that was short."
+                        "Add nodes, lower the pod's requests, or free capacity on the nodes "
+                        "that exist. Run `kubectl describe pod <pod>` to see the exact amount "
+                        "that was short."
                     ),
                     docs_link=DOCS_LINK,
                     timestamp=datetime.now(UTC),

@@ -120,11 +120,13 @@ Counts and versions from the latest snapshots, plus a health score over the curr
 
 Before a successful collection, counts are `0` and the version fields are `null`.
 
-`cluster_readable` is `true` or `false` for the last finished scan, and `null` before the first one. `cluster_error` holds that scan's collection error. `health_score` is `null` unless `cluster_readable` is `true`, so an unread cluster is never scored as healthy. Otherwise it is an integer from 0 to 100:
+`cluster_readable` is `true` or `false` for the last finished scan, and `null` before the first one. `cluster_error` holds that scan's collection error. `health_score` is `null` unless `cluster_readable` is `true`, so an unread cluster is never scored as healthy. Otherwise it is an integer from 1 to 100:
 
 ```
-max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
+score = round(100 * 75 / (75 + penalty))
 ```
+
+`penalty` adds 25, 10, 3 or 1 for each critical, high, medium or low problem. Findings with the same `problem` value count once (see [checks.md](checks.md)).
 
 `info` findings and muted findings do not change the score. `muted_count` is the number of muted findings in the latest scan.
 

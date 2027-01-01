@@ -128,6 +128,12 @@ const KIND_WORDS: Record<string, string> = {
   EksCluster: 'cluster',
   EksAddon: 'add-on',
   EksNodegroup: 'node group',
+  Ingress: 'ingress',
+  Job: 'job',
+  CronJob: 'cron job',
+  HorizontalPodAutoscaler: 'autoscaler',
+  ValidatingWebhookConfiguration: 'webhook',
+  MutatingWebhookConfiguration: 'webhook',
 }
 
 // ---- Wording per check. Evidence shapes are documented in docs/checks.md. ----
@@ -226,12 +232,13 @@ const WORDINGS: Record<string, Worder> = {
     ],
   }),
   'pod.pending.resources': (f, _all, w) => {
-    const message = list(f, 'event_messages').join(' ').toLowerCase()
-    const short = ['cpu', 'memory'].filter((r) => message.includes(`insufficient ${r}`))
-    const what = short.join(' and ').replace('cpu', 'CPU') || 'CPU or memory'
+    const short = list(f, 'short_of').map((r) => (r === 'cpu' ? 'CPU' : r))
+    const what = short.filter((r) => r !== 'pods').join(' and ')
     return {
       title: `No node has room for ${w.name}`,
-      short: `It asks for more ${what} than any node has free, so it cannot start.`,
+      short: what
+        ? `It asks for more ${what} than any node has free, so it cannot start.`
+        : 'Every node that could run it already has as many pods as it may.',
       steps: [
         { text: 'See how much it asks for and what the scheduler answered.', command: describePod(f) },
         { text: 'See how much each node has left.', command: 'kubectl describe nodes' },
@@ -384,9 +391,10 @@ const WORDINGS: Record<string, Worder> = {
   'eks.cni.ip_exhaustion': (f) => {
     if (f.resource.kind === 'Node') {
       return {
-        title: `Node ${shortNode(f.resource.name)} holds more pods than it has addresses for`,
-        short: `It runs ${str(f, 'pod_count')} pods. A ${str(f, 'instance_type')} supports ${str(f, 'max_pods')}.`,
+        title: `Node ${shortNode(f.resource.name)} has no IP address left for new pods`,
+        short: `${plural(list(f, 'waiting_pods').length, 'pod')} on it cannot start.`,
         steps: [
+          { text: 'See how many addresses are free in each subnet.', command: `aws ec2 describe-subnets --query 'Subnets[].[SubnetId,AvailableIpAddressCount]'` },
           { text: 'Add nodes, or use a larger instance type.' },
           { text: 'Or turn on prefix delegation in the VPC CNI, which gives each node more addresses.' },
         ],
@@ -444,8 +452,11 @@ const WORDINGS: Record<string, Worder> = {
           ],
         }
       : {
-          title: `Node group ${f.resource.name} is not active`,
-          short: `EKS reports its status as ${str(f, 'status')}.`,
+          title:
+            str(f, 'status') === 'ACTIVE'
+              ? `Node group ${f.resource.name} has a health issue`
+              : `Node group ${f.resource.name} is not active`,
+          short: list(f, 'health_issues')[0] || `EKS reports its status as ${str(f, 'status')}.`,
           steps: [
             { text: 'Open the node group in the EKS console and read its health issues and latest update.' },
             { text: 'An update that is stuck, a failed scale-up or a mistake in the launch template are the usual reasons.' },
@@ -464,9 +475,7 @@ const WORDINGS: Record<string, Worder> = {
   }),
   'eks.lb_controller': (f) => ({
     title: `Service ${f.resource.name} has no public address`,
-    short: f.evidence.controller_present
-      ? 'AWS has not created its load balancer.'
-      : 'The controller that creates load balancers is not installed.',
+    short: 'AWS has not created its load balancer.',
     steps: [
       { text: 'Look for errors on the service.', command: `kubectl describe service ${f.resource.name}${ns(f)}` },
       ...(f.evidence.controller_present
@@ -477,9 +486,93 @@ const WORDINGS: Record<string, Worder> = {
             },
             { text: 'Check its IAM permissions, the subnet tags and your load balancer quota.' },
           ]
-        : [{ text: 'Install the AWS Load Balancer Controller.' }]),
+        : f.evidence.auto_mode
+          ? [{ text: 'EKS Auto Mode creates the load balancer. The service’s events say why it did not.' }]
+          : [
+              {
+                text: str(f, 'load_balancer_class')
+                  ? 'Install the controller that serves this load balancer class, usually the AWS Load Balancer Controller.'
+                  : 'Check the subnet tags and your load balancer quota. Installing the AWS Load Balancer Controller is the recommended way to get one.',
+              },
+            ]),
     ],
   }),
+  'deployment.rollout': (f, _all, w) => ({
+    title: `${w.name} is stuck rolling out`,
+    short: str(f, 'message') || 'Its new pods did not become ready in time.',
+    steps: [
+      { text: 'See where the rollout stops.', command: `kubectl rollout status deployment/${w.name}${ns(f)} --timeout=10s` },
+      { text: 'Read its conditions and events.', command: `kubectl describe deployment ${w.name}${ns(f)}` },
+      { text: 'Fix the cause, or go back to the release before.', command: `kubectl rollout undo deployment/${w.name}${ns(f)}` },
+    ],
+  }),
+  'job.failed': (f) => {
+    const cron = f.resource.kind === 'CronJob'
+    const job = str(f, 'job')
+    return {
+      title: cron ? `The last run of ${f.resource.name} failed` : `Job ${f.resource.name} failed`,
+      short: `Kubernetes gave up on it (${str(f, 'reason')}), so its work was not done.`,
+      steps: [
+        { text: 'See what happened.', command: `kubectl describe job ${job}${ns(f)}` },
+        { text: 'Read the log of its last pod.', command: `kubectl logs job/${job}${ns(f)}` },
+        cron
+          ? { text: 'Fix the cause and run it again.', command: `kubectl create job ${f.resource.name}-retry --from=cronjob/${f.resource.name}${ns(f)}` }
+          : { text: 'Fix the cause, delete the job and apply it again.' },
+      ],
+    }
+  },
+  'hpa.unhealthy': (f) => {
+    const full = str(f, 'condition') === 'ScalingLimited'
+    const target = str(f, 'target')
+    return {
+      title: full
+        ? `${target} is at its largest size`
+        : `Autoscaler ${f.resource.name} cannot scale ${target}`,
+      short: full
+        ? `It runs the ${str(f, 'max_replicas')} pods its autoscaler allows and needs more.`
+        : str(f, 'message') || 'Its conditions say it cannot work.',
+      steps: [
+        { text: 'See what the autoscaler reports.', command: `kubectl describe hpa ${f.resource.name}${ns(f)}` },
+        full
+          ? { text: 'Raise `maxReplicas` if the load is real, and check that the nodes have room.' }
+          : { text: 'Check that the target exists, that metrics-server runs and that the pods set requests.' },
+      ],
+    }
+  },
+  'ingress.broken': (f) => {
+    const missing = list(f, 'missing_services')
+    const ports = list(f, 'wrong_ports')
+    const missingClass = str(f, 'missing_ingress_class')
+    return {
+      title: `Ingress ${f.resource.name} cannot route traffic`,
+      short: missing.length
+        ? `It sends traffic to ${missing.join(', ')}, which does not exist.`
+        : ports.length
+          ? `It uses the port ${ports.join(', ')}, which the service does not have.`
+          : missingClass
+            ? `Its ingress class “${missingClass}” does not exist.`
+            : 'No load balancer has been created for it.',
+      steps: [
+        { text: 'See its routes and the controller’s events.', command: `kubectl describe ingress ${f.resource.name}${ns(f)}` },
+        { text: 'Compare them with the services that exist.', command: `kubectl get services${ns(f)}` },
+        f.evidence.no_address
+          ? { text: 'Read the log of the load balancer controller.', command: 'kubectl logs -n kube-system deployment/aws-load-balancer-controller --tail=50' }
+          : { text: 'Correct the service name, port or class in the ingress.' },
+      ],
+    }
+  },
+  'webhook.unavailable': (f) => {
+    const kind = f.resource.kind.toLowerCase()
+    return {
+      title: `Webhook ${f.resource.name} blocks changes`,
+      short: `Nothing answers at ${str(f, 'service')}, and Kubernetes refuses ${list(f, 'resources').join(', ') || 'changes'} without its answer.`,
+      steps: [
+        { text: 'Bring back the workload behind the service.', command: `kubectl get pods -n ${str(f, 'service').split('/')[0]}` },
+        { text: 'Look at the webhook’s settings.', command: `kubectl get ${kind} ${f.resource.name} -o yaml` },
+        { text: 'If you removed that software on purpose, delete its webhook.', command: `kubectl delete ${kind} ${f.resource.name}` },
+      ],
+    }
+  },
   'eks.aws_unreachable': (f) => ({
     title: 'AWS did not answer in the last scan',
     short: 'Checks that need AWS were skipped. Kubernetes checks ran as usual.',
@@ -516,6 +609,18 @@ const LABELS: Record<string, string> = {
   node_nodegroup_label: 'Node group label',
   known_nodegroup_names: 'Node groups in EKS',
   example_instance_count: 'Objects of this type',
+  short_of: 'Short of',
+  waiting_pods: 'Pods waiting for an address',
+  health_issues: 'Health issues',
+  load_balancer_class: 'Load balancer class',
+  auto_mode: 'EKS Auto Mode',
+  deprecated_versions: 'Outdated versions',
+  missing_services: 'Missing services',
+  wrong_ports: 'Missing ports',
+  missing_ingress_class: 'Missing ingress class',
+  no_address: 'No address',
+  current_replicas: 'Pods now',
+  max_replicas: 'Most pods allowed',
 }
 
 // Repeated elsewhere on the screen, or only meaningful to Eksplain itself.
@@ -561,6 +666,8 @@ function readEvidence(finding: Finding): Pick<Problem, 'facts' | 'logs'> {
   const logs: Problem['logs'] = []
   for (const [key, value] of Object.entries(finding.evidence)) {
     if (HIDDEN.has(key) || value === null || value === undefined) continue
+    // A single container is named in the text already.
+    if (key === 'containers' && Array.isArray(value) && value.length < 2) continue
     const text = format(key, value)
     if (!text.trim()) continue
     if (LOGS[key]) logs.push({ title: LOGS[key], text })

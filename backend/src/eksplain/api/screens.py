@@ -5,16 +5,15 @@ Both are derived from the latest scan, like everything in `routes.py`.
 
 from __future__ import annotations
 
-import re
 from enum import StrEnum
 
 from fastapi import APIRouter
 from pydantic import BaseModel
 
 from eksplain.checks.registry import CHECKS
-from eksplain.collectors.k8s_snapshot import PodInfo
 from eksplain.config import settings
 from eksplain.models import Category
+from eksplain.problems import workload_of
 from eksplain.runner import store
 
 router = APIRouter(prefix="/api")
@@ -66,6 +65,7 @@ class CheckReason(StrEnum):
     AWS_UNREACHABLE = "aws_unreachable"
     AWS_OFF = "aws_off"
     ERROR = "error"
+    NO_PERMISSION = "no_permission"
 
 
 class CheckMeta(BaseModel):
@@ -76,21 +76,6 @@ class CheckMeta(BaseModel):
     result: CheckResult
     reason: CheckReason | None
     findings_count: int
-
-
-def workload_of(pod: PodInfo) -> tuple[str, str]:
-    """Kind and name of the workload a pod belongs to. Kubernetes links a pod only to its
-    direct owner: a Deployment's ReplicaSet is named `<deployment>-<hash>` and a CronJob's
-    Job `<cronjob>-<minutes>`, so strip that suffix."""
-    if not pod.owner_name or not pod.owner_kind:
-        return "Pod", pod.name
-    if pod.owner_kind == "ReplicaSet":
-        name = re.sub(r"-[a-z0-9]{5,10}$", "", pod.owner_name)
-        return ("Deployment", name) if name != pod.owner_name else ("ReplicaSet", name)
-    if pod.owner_kind == "Job":
-        name = re.sub(r"-\d{8,10}$", "", pod.owner_name)
-        return ("CronJob", name) if name != pod.owner_name else ("Job", name)
-    return pod.owner_kind, pod.owner_name
 
 
 @router.get("/map", response_model=ClusterMapResponse)
@@ -134,6 +119,8 @@ def _result(check_id: str, findings_count: int) -> tuple[CheckResult, CheckReaso
         return CheckResult.SKIPPED, CheckReason.CLUSTER_UNREADABLE
     if check_id in store.failed_checks:
         return CheckResult.FAILED, CheckReason.ERROR
+    if check_id in store.forbidden_checks:
+        return CheckResult.SKIPPED, CheckReason.NO_PERMISSION
 
     no_aws = None
     if not settings.aws_collection_enabled:

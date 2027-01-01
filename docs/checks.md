@@ -3,13 +3,18 @@
 One section per check: what it detects, the exact detection logic, evidence shape,
 severity, and remediation guidance. Generic Kubernetes checks come first, followed by the EKS-specific ones.
 
-Health score formula, computed by `GET /api/cluster`:
+Health score, computed by `GET /api/cluster`:
 
 ```
-score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
+penalty = sum over problems of 25 (critical), 10 (high), 3 (medium) or 1 (low)
+score   = round(100 * 75 / (75 + penalty))
 ```
 
-`info`-severity findings do not deduct from the score.
+A problem is one check on one workload (`finding.problem`), counted once with its worst
+finding, so five crashing pods of one Deployment count once. `workload.noresources` and
+`eks.ebs_csi` are one problem for the whole cluster. `info` and muted findings do not
+count. The curve starts at 100 and never reaches 0, so fixing a problem raises the score
+on a badly broken cluster too.
 
 ---
 
@@ -37,6 +42,8 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   application startup error, missing config/secret, failing dependency, bad
   image/entrypoint. Use `kubectl logs <pod> -c <container> --previous` and
   `kubectl describe pod <pod>`.
+- **Per pod**: init containers are read too. A pod has one finding; `containers` lists every
+  container with the fault, and the other fields describe the first.
 - **Scenario**: `scenarios/pod.crashloop/` — a container whose entrypoint exits 1
   immediately, in namespace `eksplain-scenario-pod-crashloop`.
 
@@ -59,6 +66,10 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   investigate a possible memory leak. Compare the configured limit
   (`kubectl describe pod <pod>`) against observed usage
   (`kubectl top pod <pod> --containers`).
+- **Per pod**: init containers are read too. A pod has one finding; `containers` lists every
+  container with the fault, and the other fields describe the first.
+- **Failed Jobs**: a container that is still terminated with `OOMKilled` (never restarted)
+  counts too.
 - **Scenario**: `scenarios/pod.oomkilled/` — a container with a very low memory
   limit and a workload that deliberately allocates past it, in namespace
   `eksplain-scenario-pod-oomkilled`.
@@ -68,9 +79,9 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
 - **Title**: Pod Pending — insufficient CPU/memory
 - **Category**: `scheduling`
 - **Severity**: `medium`
-- **Detection**: pod `phase == "Pending"` AND at least one `Warning`/`FailedScheduling`
-  event for that pod whose message contains the case-insensitive substring
-  `"insufficient cpu"` or `"insufficient memory"`.
+- **Detection**: a `Pending` pod without a node that has a `Warning`/`FailedScheduling` event saying
+  `Insufficient <resource>` (CPU, memory, GPU, ...) or `Too many pods`. `short_of` in the
+  evidence lists what is short.
 - **Evidence**:
   - `event_messages`: list of matching event messages (raw scheduler text, e.g.
     `"0/2 nodes are available: 2 Insufficient cpu."`)
@@ -108,6 +119,9 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
 - **Remediation**: check the image name/tag for typos, confirm the image exists in
   the registry, and verify `imagePullSecrets`/registry credentials. `kubectl describe
   pod <pod>` shows the full pull error.
+- **Per pod**: init containers are read too. A pod has one finding; `containers` lists every
+  container with the fault, and the other fields describe the first.
+- `InvalidImageName` counts as a failed download.
 - **Scenario**: `scenarios/pod.imagepull/` — a pod referencing an image on a bogus,
   unresolvable registry host, in namespace `eksplain-scenario-pod-imagepull`.
 
@@ -140,6 +154,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   unclassified case, an unrecognized `FailedScheduling` reason (see the raw message).
 - **Remediation**: `kubectl describe pod <pod>` for the exact failing predicate; add
   a toleration, relax the nodeSelector/affinity, or add matching nodes.
+- A pod that already has a node is skipped: its scheduling events are history.
 - **Scenario**: `scenarios/pod.pending.scheduling/` — a pod with a `nodeSelector`
   matching no node in the mock cluster, in namespace
   `eksplain-scenario-pod-pending-scheduling`.
@@ -149,19 +164,12 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
 - **Title**: PersistentVolumeClaim stuck Pending
 - **Category**: `storage`
 - **Severity**: `high`
-- **Detection**:
-  - Skipped entirely if the PVC's `storageClassName` isn't resolvable in the
-    snapshot, or if that StorageClass's provisioner is `ebs.csi.aws.com` (left to
-    `eks.ebs_csi`, avoiding a duplicate finding on the same resource).
-  - Otherwise a candidate only once `phase == "Pending"` for at least
-    `settings.pvc_grace_period_s` (default 120s, `EKSPLAIN_PVC_GRACE_PERIOD_S`) since
-    creation.
-  - `Immediate`-mode (or unspecified) StorageClasses: Pending past the grace period
-    is sufficient on its own.
-  - `WaitForFirstConsumer`-mode StorageClasses: additionally requires a
-    Pending/unscheduled consumer Pod in the same namespace that references the PVC
-    by name in its volumes — otherwise Pending-before-a-consumer-exists is normal
-    (e.g. k3s's default `local-path` class) and not flagged.
+- **Detection**: a PVC `Pending` for at least `settings.pvc_grace_period_s` (default 120s) when
+  - its StorageClass does not exist, or it names none and the cluster has no default, or
+  - its class binds `Immediate`, or
+  - its class is `WaitForFirstConsumer` and a Pending pod uses it.
+  `storageClassName: ""` is skipped (bound by hand). EBS claims are left to `eks.ebs_csi`
+  only while no EBS CSI driver runs; with the driver, a stuck one is reported here.
 - **Evidence**:
   - `storage_class`, `volume_binding_mode`, `provisioner`
   - `age_seconds`, `grace_period_seconds`
@@ -256,6 +264,8 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
 - **Probable cause**: no running, ready Pod matches the Service's selector.
 - **Remediation**: confirm a matching Deployment/Pod exists and is Ready
   (`kubectl get pods -l <selector> -n <namespace>`), and that labels match exactly.
+- Not reported: a Service younger than `EKSPLAIN_SVC_GRACE_PERIOD_S` (60s), or one whose
+  workloads are all scaled to 0.
 - **Scenario**: `scenarios/svc.noendpoints/` — a Service with
   `selector: {app: nonexistent-xyz}`, in namespace
   `eksplain-scenario-svc-noendpoints`.
@@ -275,6 +285,8 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
 - **Remediation**: `kubectl -n kube-system get deploy coredns` /
   `logs -l k8s-app=kube-dns --previous`. Common causes: bad Corefile ConfigMap,
   resource limits too low, or scaled to 0.
+- Not reported on a cluster whose nodes all run EKS Auto Mode: CoreDNS is then a system
+  service on each node, not a Deployment.
 - **Scenario**: `scenarios/dns.coredns/` — **mutates real shared cluster state**
   rather than an isolated namespace: `apply.sh` captures the real
   `kube-system/coredns` Deployment's current replica count to
@@ -354,6 +366,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
 - **Probable cause**: the CRD still serves a version marked deprecated.
 - **Remediation**: migrate clients/manifests to a newer served version, then stop
   serving the deprecated one.
+- One finding per CRD; `deprecated_versions` lists all of them.
 - **Scenario**: `scenarios/api.deprecated/` — `manifest.yaml` creates a CRD we define
   ourselves (`eksplainwidgets.eksplain.io`) with two served versions, the older
   (`v1alpha1`) marked `deprecated: true`. `apply.sh` then waits for the CRD to reach
@@ -419,27 +432,15 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
 - **Title**: VPC CNI IP address exhaustion risk
 - **Category**: `eks_networking`
 - **Severity**: `high`
-- **Detection** — two independent trigger conditions, either sufficient on its own:
-  1. **Subnet free-IP exhaustion**: a subnet's `AvailableIpAddressCount`
-     (`AwsSnapshot.subnets`) below `settings.subnet_low_ip_threshold` (default
-     `20`, `EKSPLAIN_SUBNET_LOW_IP_THRESHOLD`). Live-tested against the baseline's
-     deliberately near-exhausted `eksplain-subnet-c` (/28, `AvailableIpAddressCount`
-     starts at 11).
-  2. **Pods-per-node exceeding the instance type's max-pods**: pods currently
-     scheduled on a node (any non-terminal phase) vs. a static
-     `MAX_PODS_BY_INSTANCE_TYPE` table keyed by the node's
-     `node.kubernetes.io/instance-type` label (documented assumption — modelled
-     on AWS's published `eni-max-pods.txt` figures, not guaranteed exact for
-     every type). Unit-fixture-tested only — scheduling 29+ real
-     pods onto the VM's single shared k3s node to trigger this live would risk
-     resource exhaustion on a host every other scenario also depends on.
-- **Evidence**:
-  - Subnet finding: `available_ip_address_count`, `threshold`,
-    `availability_zone`, `cidr_block`
-  - Node finding: `instance_type`, `pod_count`, `max_pods`
-- **Probable cause**: the subnet is running out of free IPs for new
-  pods/nodes, or a node's pod density has outgrown its ENI/IP capacity for its
-  instance type.
+- **Detection**: either
+  - a subnet of a managed nodegroup has fewer than `EKSPLAIN_SUBNET_LOW_IP_THRESHOLD` (20)
+    free addresses, or
+  - a `Pending` pod on a node has a `FailedCreatePodSandBox` event saying `failed to assign
+    an IP address` (reported per node). Pod counts are not compared with a table of instance
+    types, which is wrong with prefix delegation and custom max-pods.
+- **Evidence**: `available_ip_address_count`, `threshold`, `availability_zone`,
+  `cidr_block` for a subnet; `instance_type`, `waiting_pods`, `event_messages` for a node.
+- **Probable cause**: the subnet is nearly full, or the CNI has no address for new pods.
 - **Remediation**: add a larger/additional subnet or free unused ENIs/IPs; for
   per-node exhaustion, scale out, use a larger instance type, or enable VPC CNI
   prefix delegation.
@@ -455,23 +456,15 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
 - **Title**: aws-auth ConfigMap misconfigured
 - **Category**: `eks_auth`
 - **Severity**: `critical`
-- **Detection**:
-  - `kube-system/aws-auth` missing entirely => finding.
-  - Its `data.mapRoles` fails to parse as YAML, or parses to something other
-    than a list => finding ("malformed").
-  - It parses fine but is missing a `rolearn` entry for any of the EKS
-    cluster's currently `ACTIVE` managed nodegroups' IAM role ARNs
-    (cross-checked against `AwsSnapshot.nodegroups`) => finding ("missing node
-    role mapping"). A non-ACTIVE nodegroup is excluded from this cross-check —
-    that's `eks.nodegroup`'s concern, not this check's.
-  - One Finding per scan referencing the ConfigMap itself (not one per missing
-    role) — all missing-role ARNs are listed in `evidence.missing_role_arns`.
-  - EKS access entries (AWS's newer alternative to aws-auth) are not modelled by
-    moto and out of scope here (a possible future extension).
-  - **Out of scope**: only `mapRoles` (nodegroup role mappings) is
-    validated — `mapUsers` (human IAM-user access) is never inspected, so a
-    corrupted/emptied `mapUsers` entry produces no finding at all. Deliberate:
-    the check targets missing node roles, not every mapping.
+- **Detection**: depends on the cluster's authentication mode (`DescribeCluster`).
+  - `API`: aws-auth is not used; nothing is reported.
+  - `API_AND_CONFIG_MAP`: only a `mapRoles` that cannot be parsed, because managed
+    nodegroups get access entries.
+  - `CONFIG_MAP`, or no mode in the answer: a missing ConfigMap, one that cannot be parsed,
+    or no `rolearn` for the role of an `ACTIVE` managed nodegroup. One finding, with all
+    missing roles in `evidence.missing_role_arns`.
+  A ConfigMap that cannot be read (for example 403) is never reported as missing.
+  `mapUsers` is not inspected.
 - **Evidence**: `missing_role_arns`, `mapped_role_arns`, `required_role_arns` (or
   `raw_map_roles`/`parse_error` for the malformed-YAML path).
 - **Probable cause**: a nodegroup's node role was never mapped (or the whole
@@ -504,6 +497,8 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   ServiceAccount can't assume an AWS identity.
 - **Remediation**: create the missing IAM role (with a trust policy for this
   cluster's OIDC provider), or fix the annotation.
+- Only `NoSuchEntity` counts as missing. A lookup that fails otherwise, and a role of
+  another account than the cluster's, are not judged.
 - **Scenario**: `scenarios/eks.irsa/` — expectation-only: the mock environment's
   `default/bad-irsa-sa` ServiceAccount is permanently seeded annotated with a
   role ARN (`eksplain-demo-missing-role`) that is deliberately never created —
@@ -533,6 +528,8 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
 - **Remediation**: for a non-ACTIVE nodegroup, check its recent activity in the
   EKS console/`describe-nodegroup`; for a label mismatch, investigate how the
   node joined and correct or remove it.
+- `CREATING`, `UPDATING` and `DELETING` are normal. An `ACTIVE` group with `health.issues`
+  is reported, and the issues are in `health_issues`.
 - **Scenario**: `scenarios/eks.nodegroup/` — relabels the k3s node's
   `eks.amazonaws.com/nodegroup` to `ng-ghost-nonexistent` (`apply.sh`, node name
   discovered dynamically via `kubectl get nodes -o jsonpath=...`, never
@@ -566,6 +563,8 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   VM genuinely has no EBS CSI driver deployed anywhere (permanent fixture
   state), so there's nothing to stand up as a live "present and healthy"
   controller without faking one that provisions nothing anyway.
+- The in-tree name `kubernetes.io/aws-ebs` (EKS's own `gp2` class) counts too, because the
+  CSI driver serves those claims. Auto Mode's `ebs.csi.eks.amazonaws.com` is built in.
 - **Scenario**: `scenarios/eks.ebs_csi/` — a PVC requesting the real `gp2`
   StorageClass plus a Pod that mounts it (required: `gp2`/`gp3` are
   `WaitForFirstConsumer`, so the PVC won't even attempt binding without a
@@ -599,6 +598,8 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
   provisioning errors (IAM permissions, subnet tags, quota).
 - **Negative case**: unit-fixture-only, same reasoning as
   `eks.ebs_csi`.
+- Without the AWS Load Balancer Controller, EKS's built-in controller normally creates a
+  Classic Load Balancer. The cause says so, and names Auto Mode or a `loadBalancerClass`.
 - **Scenario**: `scenarios/eks.lb_controller/` — a `type: LoadBalancer` Service
   with no backing pods (not needed — it will never get an external address
   regardless), in namespace `eksplain-scenario-eks-lb-controller`.
@@ -608,7 +609,7 @@ score = max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
 - **Title**: AWS/EKS data unreachable this scan
 - **Category**: `eks_control_plane`
 - **Severity**: `info` (never deducts from the health score)
-- **Not one of the 19 registered checks** — emitted directly by `runner.py::_execute`
+- **Not one of the 24 registered checks** — emitted directly by `runner.py::_execute`
   rather than a `checks/*.py` module, since it's a signal about *collection*
   failing, not something derivable from a `Snapshot` that was already successfully
   built.
@@ -656,3 +657,55 @@ doesn't false-positive on a normal WaitForFirstConsumer setup). Its `expected.js
 has no `check_id`; instead `{"clean_baseline": true, "namespace": "..."}`, asserted
 by `tests/e2e/check_scenarios.py` as "no `critical`/`high` finding references a
 resource in this namespace," not matched against a specific finding.
+
+## deployment.rollout
+
+- **Title**: Deployment rollout is stuck
+- **Category**: `workload`
+- **Severity**: `high`
+- **Detection**: the Deployment has `Progressing=False` with `ProgressDeadlineExceeded`, or
+  `ReplicaFailure=True` (quota, admission). A stalled rollout is not repeated when its pods
+  already show why (crash loop, image pull, no node).
+- **Evidence**: `reason`, `message`, `desired_replicas`, `available_replicas`.
+- **Scenario**: `scenarios/deployment.rollout/`.
+
+## job.failed
+
+- **Title**: Job or CronJob failed
+- **Category**: `workload`
+- **Severity**: `high` for a CronJob, `medium` for a Job
+- **Detection**: a Job with condition `Failed`. Jobs of a CronJob are judged by the newest finished
+  one, and a suspended CronJob is skipped. A Job without a CronJob is reported for 7 days.
+- **Evidence**: `job`, `reason`, `message`.
+- **Scenario**: `scenarios/job.failed/`.
+
+## hpa.unhealthy
+
+- **Title**: Autoscaler cannot do its job
+- **Category**: `workload`
+- **Severity**: `medium`; `low` at the maximum
+- **Detection**: `AbleToScale=False`; `ScalingActive=False` (not for `ScalingDisabled`, nor in the
+  first 5 minutes); or `ScalingLimited` with `TooManyReplicas` at `maxReplicas`.
+- **Evidence**: `target`, `condition`, `reason`, `message`, `current_replicas`, `max_replicas`.
+- **Scenario**: `scenarios/hpa.unhealthy/`.
+
+## ingress.broken
+
+- **Title**: Ingress cannot route traffic
+- **Category**: `networking`
+- **Severity**: `high` for a missing Service or port, else `medium`
+- **Detection**: a backend Service or Service port that does not exist; an `ingressClassName` that does
+  not exist; or an AWS load balancer (ALB) Ingress without an address after 5 minutes.
+  Backends with port `use-annotation` are ALB actions and are skipped.
+- **Evidence**: `missing_services`, `wrong_ports`, `missing_ingress_class`, `no_address`.
+- **Scenario**: `scenarios/ingress.broken/`.
+
+## webhook.unavailable
+
+- **Title**: Admission webhook has nothing to answer it
+- **Category**: `workload`
+- **Severity**: `critical` if it covers pods everywhere, else `high`
+- **Detection**: a webhook with `failurePolicy: Fail` whose Service does not exist or has no ready
+  endpoints. One finding per configuration. Webhooks called by URL are skipped.
+- **Evidence**: `webhooks`, `service`, `service_exists`, `resources`.
+- **Scenario**: `scenarios/webhook.unavailable/`.

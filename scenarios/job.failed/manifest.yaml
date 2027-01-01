@@ -1,0 +1,26 @@
+# Scenario for check job.failed: a Job that exits 1 and may not be retried.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: eksplain-scenario-job-failed
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: job-failed-demo
+  namespace: eksplain-scenario-job-failed
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: main
+          image: busybox:1.36
+          command: ["false"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 32Mi

@@ -26,12 +26,23 @@ def _is_coredns_pod(pod: PodInfo) -> bool:
     return pod.labels.get("k8s-app") == "kube-dns" or pod.name.startswith(f"{_NAME}-")
 
 
+def _all_auto_mode(snapshot: Snapshot) -> bool:
+    """EKS Auto Mode nodes run CoreDNS as a system service, so no Deployment is needed."""
+    labels = [n.labels.get("eks.amazonaws.com/compute-type") for n in snapshot.cluster.nodes]
+    if labels:
+        return all(label == "auto" for label in labels)
+    aws = snapshot.aws
+    return bool(aws and aws.cluster and aws.cluster.auto_mode)
+
+
 class DnsCorednsCheck:
     id = CHECK_ID
     title = "CoreDNS unhealthy"
     category = Category.NETWORKING
 
     def run(self, snapshot: Snapshot) -> list[Finding]:
+        if _all_auto_mode(snapshot):
+            return []
         coredns_deployments = [
             w
             for w in snapshot.cluster.workloads

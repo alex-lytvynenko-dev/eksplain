@@ -21,12 +21,19 @@ from kubernetes.client import ApiException
 from eksplain.collectors.host_access import reach_host_cluster
 from eksplain.collectors.k8s_snapshot import (
     ClusterSnapshot,
+    ConditionInfo,
     ConfigMapInfo,
     ContainerState,
     ContainerStatus,
     CrdInfo,
     CrdVersionInfo,
+    CronJobInfo,
     EventInfo,
+    HpaInfo,
+    IngressBackendInfo,
+    IngressClassInfo,
+    IngressInfo,
+    JobInfo,
     NodeInfo,
     PodInfo,
     PvcInfo,
@@ -34,6 +41,7 @@ from eksplain.collectors.k8s_snapshot import (
     ServiceEndpointsInfo,
     ServiceInfo,
     StorageClassInfo,
+    WebhookInfo,
     WorkloadContainerInfo,
     WorkloadInfo,
 )
@@ -95,7 +103,10 @@ def _convert_state(state: Any) -> ContainerState:
 
 
 def _needs_log_excerpt(state: ContainerState, last_state: ContainerState) -> bool:
-    return state.waiting_reason == "CrashLoopBackOff" or last_state.terminated_reason == "OOMKilled"
+    return state.waiting_reason == "CrashLoopBackOff" or "OOMKilled" in (
+        state.terminated_reason,
+        last_state.terminated_reason,
+    )
 
 
 def _fetch_previous_log(
@@ -143,7 +154,11 @@ def _convert_pod(core: client.CoreV1Api, pod: Any) -> PodInfo:
         owner_name = meta.owner_references[0].name
 
     containers: list[ContainerStatus] = []
-    for raw_cs in status.container_statuses or []:
+    init_statuses = status.init_container_statuses or []
+    statuses = [(cs, True) for cs in init_statuses] + [
+        (cs, False) for cs in status.container_statuses or []
+    ]
+    for raw_cs, is_init in statuses:
         state = _convert_state(raw_cs.state)
         last_state = _convert_state(raw_cs.last_state)
         log_excerpt: str | None = None
@@ -158,6 +173,7 @@ def _convert_pod(core: client.CoreV1Api, pod: Any) -> PodInfo:
                 state=state,
                 last_state=last_state,
                 log_excerpt=log_excerpt,
+                init=is_init,
             )
         )
 
@@ -214,6 +230,8 @@ def _convert_service(svc: Any) -> ServiceInfo:
         cluster_ip=spec.cluster_ip,
         creation_timestamp=meta.creation_timestamp,
         load_balancer_ingress_count=lb_ingress_count,
+        load_balancer_class=spec.load_balancer_class,
+        ports=[str(v) for p in spec.ports or [] for v in (p.port, p.name) if v is not None],
     )
 
 
@@ -237,11 +255,33 @@ def _convert_pvc(pvc: Any) -> PvcInfo:
     )
 
 
+def _is_default(meta: Any, annotation: str) -> bool:
+    return bool((meta.annotations or {}).get(annotation) == "true")
+
+
+def _convert_conditions(conditions: Any) -> list[ConditionInfo]:
+    return [
+        ConditionInfo(
+            type=c.type,
+            status=c.status,
+            reason=c.reason,
+            message=c.message,
+            last_transition=getattr(c, "last_transition_time", None),
+        )
+        for c in conditions or []
+    ]
+
+
+def _pod_labels(template: Any) -> dict[str, str]:
+    return (template.metadata.labels if template and template.metadata else None) or {}
+
+
 def _convert_storage_class(sc: Any) -> StorageClassInfo:
     return StorageClassInfo(
         name=sc.metadata.name,
         provisioner=sc.provisioner,
         volume_binding_mode=sc.volume_binding_mode,
+        is_default=_is_default(sc.metadata, "storageclass.kubernetes.io/is-default-class"),
     )
 
 
@@ -277,6 +317,8 @@ def _convert_deployment(d: Any) -> WorkloadInfo:
         ready_replicas=d.status.ready_replicas,
         available_replicas=d.status.available_replicas,
         containers=_convert_workload_containers(d.spec.template.spec),
+        pod_labels=_pod_labels(d.spec.template),
+        conditions=_convert_conditions(d.status.conditions),
     )
 
 
@@ -289,6 +331,8 @@ def _convert_daemonset(d: Any) -> WorkloadInfo:
         ready_replicas=d.status.number_ready,
         available_replicas=d.status.number_available,
         containers=_convert_workload_containers(d.spec.template.spec),
+        pod_labels=_pod_labels(d.spec.template),
+        conditions=_convert_conditions(d.status.conditions),
     )
 
 
@@ -301,6 +345,8 @@ def _convert_statefulset(d: Any) -> WorkloadInfo:
         ready_replicas=d.status.ready_replicas,
         available_replicas=d.status.available_replicas,
         containers=_convert_workload_containers(d.spec.template.spec),
+        pod_labels=_pod_labels(d.spec.template),
+        conditions=_convert_conditions(d.status.conditions),
     )
 
 
@@ -318,23 +364,26 @@ def _convert_event(ev: Any) -> EventInfo:
     )
 
 
-def _fetch_aws_auth(core: client.CoreV1Api) -> list[ConfigMapInfo]:
+def _fetch_aws_auth(core: client.CoreV1Api) -> tuple[list[ConfigMapInfo], bool]:
     """Targeted fetch of the single ConfigMap checks actually need, rather than
     listing every ConfigMap cluster-wide (avoids an unbounded collection for no
-    benefit, and keeps the read-only RBAC footprint minimal for this resource)."""
+    benefit, and keeps the read-only RBAC footprint minimal for this resource).
+    The second value is True when the ConfigMap could not be read, so that a denied
+    read is never taken for a missing ConfigMap."""
     try:
         cm = core.read_namespaced_config_map(name="aws-auth", namespace="kube-system")
         meta = cm.metadata
         if meta is None or meta.name is None or meta.namespace is None:
-            return []
-        return [ConfigMapInfo(name=meta.name, namespace=meta.namespace, data=cm.data or {})]
+            return [], False
+        return [ConfigMapInfo(name=meta.name, namespace=meta.namespace, data=cm.data or {})], False
     except ApiException as exc:
-        if exc.status != 404:
-            logger.warning("aws_auth_fetch_failed", status=exc.status)
-        return []
+        if exc.status == 404:
+            return [], False
+        logger.warning("aws_auth_fetch_failed", status=exc.status)
+        return [], True
     except Exception:
         logger.warning("aws_auth_fetch_failed_unexpected", exc_info=True)
-        return []
+        return [], True
 
 
 def _count_cr_instances(
@@ -438,6 +487,127 @@ def _k8s_version(version_api: client.VersionApi) -> str:
         return "unknown"
 
 
+def _optional_list[T](
+    name: str, list_fn: Callable[..., Any], convert: Callable[[Any], T]
+) -> list[T] | None:
+    """None if the objects cannot be listed, for example after an upgrade that kept the
+    old ClusterRole. The other checks must still run then."""
+    try:
+        return [convert(item) for item in _paginate(list_fn)]
+    except ApiException as exc:
+        logger.warning("list_failed", kind=name, status=exc.status)
+    except Exception:
+        logger.warning("list_failed_unexpected", kind=name, exc_info=True)
+    return None
+
+
+def _backend(backend: Any) -> IngressBackendInfo | None:
+    service = backend.service if backend else None
+    if service is None:  # a backend can point to another kind of object
+        return None
+    port = service.port
+    value = (port.number if port.number is not None else port.name) if port else None
+    return IngressBackendInfo(service=service.name, port=None if value is None else str(value))
+
+
+def _convert_ingress(ing: Any) -> IngressInfo:
+    meta, spec = ing.metadata, ing.spec
+    raw = [spec.default_backend] + [
+        path.backend for rule in spec.rules or [] if rule.http for path in rule.http.paths
+    ]
+    lb = ing.status.load_balancer if ing.status else None
+    return IngressInfo(
+        name=meta.name,
+        namespace=meta.namespace,
+        ingress_class=spec.ingress_class_name
+        or (meta.annotations or {}).get("kubernetes.io/ingress.class"),
+        backends=[b for b in map(_backend, raw) if b is not None],
+        address_count=len((lb.ingress if lb else None) or []),
+        creation_timestamp=meta.creation_timestamp,
+    )
+
+
+def _convert_ingress_class(ic: Any) -> IngressClassInfo:
+    return IngressClassInfo(
+        name=ic.metadata.name,
+        controller=ic.spec.controller if ic.spec else None,
+        is_default=_is_default(ic.metadata, "ingressclass.kubernetes.io/is-default-class"),
+    )
+
+
+def _convert_job(job: Any) -> JobInfo:
+    meta = job.metadata
+    return JobInfo(
+        name=meta.name,
+        namespace=meta.namespace,
+        cronjob=next((o.name for o in meta.owner_references or [] if o.kind == "CronJob"), None),
+        creation_timestamp=meta.creation_timestamp,
+        conditions=_convert_conditions(job.status.conditions if job.status else None),
+    )
+
+
+def _convert_cronjob(cronjob: Any) -> CronJobInfo:
+    return CronJobInfo(
+        name=cronjob.metadata.name,
+        namespace=cronjob.metadata.namespace,
+        suspended=bool(cronjob.spec.suspend),
+        schedule=cronjob.spec.schedule,
+    )
+
+
+def _convert_hpa(hpa: Any) -> HpaInfo:
+    meta, spec, status = hpa.metadata, hpa.spec, hpa.status
+    return HpaInfo(
+        name=meta.name,
+        namespace=meta.namespace,
+        target_kind=spec.scale_target_ref.kind,
+        target_name=spec.scale_target_ref.name,
+        min_replicas=spec.min_replicas,
+        max_replicas=spec.max_replicas,
+        current_replicas=status.current_replicas if status else None,
+        creation_timestamp=meta.creation_timestamp,
+        conditions=_convert_conditions(status.conditions if status else None),
+    )
+
+
+def _convert_webhooks(configuration: Any, kind: str) -> list[WebhookInfo]:
+    result = []
+    for hook in configuration.webhooks or []:
+        service = hook.client_config.service
+        selectors = (hook.namespace_selector, hook.object_selector)
+        result.append(
+            WebhookInfo(
+                configuration=configuration.metadata.name,
+                kind=kind,
+                name=hook.name,
+                failure_policy=hook.failure_policy or "Fail",
+                service_namespace=service.namespace if service else None,
+                service_name=service.name if service else None,
+                resources=sorted({r for rule in hook.rules or [] for r in rule.resources or []}),
+                namespace_selected=any(
+                    s is not None and (s.match_labels or s.match_expressions) for s in selectors
+                ),
+            )
+        )
+    return result
+
+
+def _collect_webhooks(admission: client.AdmissionregistrationV1Api) -> list[WebhookInfo] | None:
+    validating = _optional_list(
+        "validatingwebhookconfigurations",
+        admission.list_validating_webhook_configuration,
+        lambda c: _convert_webhooks(c, "ValidatingWebhookConfiguration"),
+    )
+    mutating = _optional_list(
+        "mutatingwebhookconfigurations",
+        admission.list_mutating_webhook_configuration,
+        lambda c: _convert_webhooks(c, "MutatingWebhookConfiguration"),
+    )
+    if validating is None or mutating is None:
+        return None
+    return [hook for hooks in validating + mutating for hook in hooks]
+
+
 def collect_cluster_snapshot() -> ClusterSnapshot:
     """Sync, blocking collector entry point. Call via run_in_threadpool from async
     code (see runner.py)."""
@@ -458,7 +628,9 @@ def collect_cluster_snapshot() -> ClusterSnapshot:
         _convert_pvc(p) for p in _paginate(core.list_persistent_volume_claim_for_all_namespaces)
     ]
     storage_classes = [_convert_storage_class(s) for s in _paginate(storage.list_storage_class)]
-    configmaps = _fetch_aws_auth(core)
+    configmaps, aws_auth_unreadable = _fetch_aws_auth(core)
+    networking = client.NetworkingV1Api()
+    batch = client.BatchV1Api()
     service_accounts = [
         _convert_service_account(sa)
         for sa in _paginate(core.list_service_account_for_all_namespaces)
@@ -485,5 +657,22 @@ def collect_cluster_snapshot() -> ClusterSnapshot:
         events=events,
         crds=crds,
         karpenter_crds_present=_karpenter_crds_present(api_ext),
+        aws_auth_unreadable=aws_auth_unreadable,
+        ingresses=_optional_list(
+            "ingresses", networking.list_ingress_for_all_namespaces, _convert_ingress
+        ),
+        ingress_classes=_optional_list(
+            "ingressclasses", networking.list_ingress_class, _convert_ingress_class
+        ),
+        jobs=_optional_list("jobs", batch.list_job_for_all_namespaces, _convert_job),
+        cronjobs=_optional_list(
+            "cronjobs", batch.list_cron_job_for_all_namespaces, _convert_cronjob
+        ),
+        hpas=_optional_list(
+            "horizontalpodautoscalers",
+            client.AutoscalingV2Api().list_horizontal_pod_autoscaler_for_all_namespaces,
+            _convert_hpa,
+        ),
+        webhooks=_collect_webhooks(client.AdmissionregistrationV1Api()),
         collected_at=dt.datetime.now(dt.UTC),
     )

@@ -29,6 +29,11 @@ CHECK_ID = "eks.irsa"
 DOCS_LINK = "docs/checks.md#eksirsa"
 
 
+def _account(arn: str) -> str | None:
+    parts = arn.split(":")
+    return parts[4] if len(parts) > 5 else None
+
+
 class EksIrsaCheck:
     id = CHECK_ID
     title = "IRSA ServiceAccount references a missing IAM role"
@@ -38,9 +43,14 @@ class EksIrsaCheck:
         if snapshot.aws is None:
             return []
         findings: list[Finding] = []
+        cluster = snapshot.aws.cluster
+        cluster_account = _account(cluster.arn) if cluster else None
         for sa in snapshot.cluster.service_accounts:
             role_arn = sa.annotations.get(IRSA_ROLE_ARN_ANNOTATION)
             if role_arn is None:
+                continue
+            # GetRole only sees this account's roles, so the answer for another one is void.
+            if cluster_account and _account(role_arn) not in (None, cluster_account):
                 continue
             role_info = snapshot.aws.iam_roles.get(role_arn)
             if role_info is None or role_info.exists:

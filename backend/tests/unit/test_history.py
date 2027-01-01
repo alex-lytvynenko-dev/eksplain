@@ -244,7 +244,7 @@ def _scan(client: TestClient) -> None:
 
 def test_mute_hides_a_finding_and_lifts_the_score(client: TestClient) -> None:
     finding_id = _finding("a").id
-    assert client.get("/api/cluster").json()["health_score"] == 80
+    assert client.get("/api/cluster").json()["health_score"] == 79
 
     resp = client.post(f"/api/findings/{finding_id}/mute", json={"reason": "known", "hours": 2})
     assert resp.status_code == 201
@@ -252,7 +252,7 @@ def test_mute_hides_a_finding_and_lifts_the_score(client: TestClient) -> None:
     assert (mute["scope"], mute["matching"]) == ("finding", 1)
 
     cluster = client.get("/api/cluster").json()
-    assert (cluster["health_score"], cluster["muted_count"]) == (90, 1)
+    assert (cluster["health_score"], cluster["muted_count"]) == (88, 1)
     assert client.get("/api/findings").json()["total"] == 1
     muted = client.get("/api/findings", params={"muted": "true"}).json()["items"]
     assert [(f["id"], f["mute"]["reason"]) for f in muted] == [(finding_id, "known")]
@@ -302,7 +302,7 @@ def test_export_formats(client: TestClient) -> None:
     assert "&lt;script&gt;" in page.text and "<script>" not in page.text
 
     text = client.get("/api/export", params={"format": "md"}).text
-    assert "Health score: 90/100" in text and "<script>" not in text
+    assert "Health score: 88/100" in text and "<script>" not in text
 
     rows = list(csv.DictReader(io.StringIO(client.get("/api/export?format=csv").text)))
     assert [(r["name"], r["muted"]) for r in rows] == [("'=cmd<script>", "no"), ("a", "yes")]

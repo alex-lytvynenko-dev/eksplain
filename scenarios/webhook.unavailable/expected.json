@@ -1,0 +1,8 @@
+{
+  "check_id": "webhook.unavailable",
+  "resource": {
+    "kind": "ValidatingWebhookConfiguration",
+    "name": "eksplain-scenario-webhook"
+  },
+  "min_severity": "high"
+}
