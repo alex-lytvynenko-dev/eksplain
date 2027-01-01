@@ -50,7 +50,9 @@ class ClusterSummaryResponse(BaseModel):
     k8s_version: str | None
     eks_cluster_name: str | None
     eks_cluster_version: str | None
-    health_score: int
+    health_score: int | None
+    cluster_readable: bool | None
+    cluster_error: str | None
     last_scan_at: datetime | None
 
 
@@ -113,7 +115,10 @@ async def get_cluster() -> ClusterSummaryResponse:
         k8s_version=cluster.k8s_version if cluster else None,
         eks_cluster_name=aws.cluster.name if aws and aws.cluster else None,
         eks_cluster_version=aws.cluster.version if aws and aws.cluster else None,
-        health_score=_health_score(store.findings),
+        # No score unless the cluster was read: zero findings would read as 100.
+        health_score=_health_score(store.findings) if store.cluster_readable else None,
+        cluster_readable=store.cluster_readable,
+        cluster_error=store.cluster_error,
         last_scan_at=store.status.finished_at,
     )
 

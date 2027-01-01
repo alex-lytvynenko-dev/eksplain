@@ -95,6 +95,28 @@ def test_scan_trigger_and_findings_flow(client: TestClient) -> None:
     cluster_body = cluster_resp.json()
     assert cluster_body["k8s_version"] == "v1.27.0-fake"
     assert 0 <= cluster_body["health_score"] <= 100
+    assert cluster_body["cluster_readable"] is True
+    assert cluster_body["cluster_error"] is None
+
+
+def test_cluster_has_no_health_score_when_cluster_unreadable(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A failed collection leaves no findings, which must not be scored as 100."""
+
+    def _fail() -> ClusterSnapshot:
+        raise ConnectionError("connection refused")
+
+    # Let the startup scan finish first, so the POST below starts a fresh one.
+    first = client.get("/api/scan/status").json()
+    _wait_for_idle(client, first["scan_id"])
+    monkeypatch.setattr(runner_module, "collect_cluster_snapshot", _fail)
+    _wait_for_idle(client, client.post("/api/scan").json()["scan_id"])
+
+    body = client.get("/api/cluster").json()
+    assert body["health_score"] is None
+    assert body["cluster_readable"] is False
+    assert "connection refused" in body["cluster_error"]
 
 
 def test_findings_detail_404_for_unknown_id(client: TestClient) -> None:

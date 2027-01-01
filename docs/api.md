@@ -83,13 +83,15 @@ Counts and versions from the latest snapshots, plus a health score over the curr
   "eks_cluster_name": "demo",
   "eks_cluster_version": "1.31",
   "health_score": 72,
+  "cluster_readable": true,
+  "cluster_error": null,
   "last_scan_at": "2026-12-18T15:04:05.123456Z"
 }
 ```
 
 Before a successful collection, counts are `0` and the version fields are `null`.
 
-`health_score` is an integer from 0 to 100:
+`cluster_readable` is `true` or `false` for the last finished scan, and `null` before the first one. `cluster_error` holds that scan's collection error. `health_score` is `null` unless `cluster_readable` is `true`, so an unread cluster is never scored as healthy. Otherwise it is an integer from 0 to 100:
 
 ```
 max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))

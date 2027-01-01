@@ -105,6 +105,11 @@ class ScanStore:
         self.status: ScanStatus = ScanStatus()
         self.k8s_reachable: bool = False
         self.aws_reachable: bool = False
+        self.cluster_readable: bool | None = None
+        """Whether the last *finished* scan could read the cluster (None before the
+        first one). Set together with `findings`, so a scan in progress never pairs
+        one scan's answer with another's findings."""
+        self.cluster_error: str | None = None
         self.k8s_consecutive_failures: int = 0
         """consecutive failed k8s collection attempts, reset to 0 on
         any success. `GET /api/health` returns 503 once this reaches
@@ -232,6 +237,8 @@ class ScanStore:
             findings.extend(await run_in_threadpool(_run_checks))
 
         self.findings = findings
+        self.cluster_readable = cluster_snapshot is not None
+        self.cluster_error = error
         finished_at = datetime.now(UTC)
         duration_s = (finished_at - started_at).total_seconds()
         self.status = ScanStatus(

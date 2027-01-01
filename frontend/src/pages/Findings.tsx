@@ -2,10 +2,11 @@ import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
-import { getFindings } from '../api/client'
+import { getCluster, getFindings } from '../api/client'
 import { queryKeys } from '../api/queryKeys'
 import type { Category, Finding, FindingsQuery, Severity } from '../api/types'
 import { SEVERITY_ORDER } from '../api/types'
+import { ClusterUnreadable } from '../components/ClusterUnreadable'
 import { SeverityBadge } from '../components/SeverityBadge'
 
 const CATEGORIES: Category[] = [
@@ -60,6 +61,9 @@ export function Findings() {
     queryFn: () => getFindings(query),
   })
 
+  const clusterQuery = useQuery({ queryKey: queryKeys.cluster, queryFn: getCluster })
+  const clusterUnreadable = clusterQuery.data?.cluster_readable === false
+
   const items = useMemo(() => findingsQuery.data?.items ?? [], [findingsQuery.data])
   const total = findingsQuery.data?.total ?? 0
 
@@ -109,6 +113,8 @@ export function Findings() {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-xl font-bold">Findings</h1>
+
+      {clusterUnreadable && <ClusterUnreadable error={clusterQuery.data?.cluster_error ?? null} />}
 
       <div className="flex flex-wrap gap-3 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
         <select
@@ -202,7 +208,9 @@ export function Findings() {
             ) : sorted.length === 0 ? (
               <tr>
                 <td colSpan={6} className="px-4 py-6 text-center text-slate-500">
-                  No findings match the current filters.
+                  {clusterUnreadable
+                    ? 'Nothing to show: the cluster could not be read.'
+                    : 'No findings match the current filters.'}
                 </td>
               </tr>
             ) : (

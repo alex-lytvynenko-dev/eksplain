@@ -53,7 +53,9 @@ export interface ClusterSummaryResponse {
   k8s_version: string | null
   eks_cluster_name: string | null
   eks_cluster_version: string | null
-  health_score: number
+  health_score: number | null
+  cluster_readable: boolean | null
+  cluster_error: string | null
   last_scan_at: string | null
 }
 

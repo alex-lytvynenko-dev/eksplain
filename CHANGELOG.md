@@ -25,6 +25,7 @@ All notable changes to eksplain are recorded here. The format follows
 
 ### Fixed
 
+- The dashboard no longer shows "100 Healthy" when the cluster cannot be read. It says so, shows no score, and `GET /api/cluster` returns `health_score: null` with the new `cluster_readable` and `cluster_error` fields.
 - `eks.version` on real clusters: support dates come from AWS instead of invented values, and add-on versions come from the EKS API instead of tags that only the mock lab has.
 - `pvc.unbound` had a live scenario but no expected finding, so the scenario run never verified it.
 - `make check` could pass on macOS although a tool had failed, because GNU Make 3.81 ignores `.SHELLFLAGS`.
