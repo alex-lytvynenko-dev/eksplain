@@ -14,6 +14,27 @@ History and mutes are kept in SQLite at `EKSPLAIN_DB_PATH` (default `~/.eksplain
 
 A scan that cannot read the cluster is not recorded, so nothing is marked as resolved by it. The same applies to the `eks.*` findings when AWS could not be read, and to a check that crashed.
 
+## Alerts
+
+Set `EKSPLAIN_ALERT_WEBHOOK_URL` to have new findings POSTed to a webhook. A Slack incoming webhook works as it is. Treat the URL as a secret.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `EKSPLAIN_ALERT_WEBHOOK_URL` | empty (off) | Where to POST |
+| `EKSPLAIN_ALERT_MIN_SEVERITY` | `high` | The least severe finding to send |
+| `EKSPLAIN_ALERT_DELAY_SECONDS` | `120` | How long a fault must last first |
+| `EKSPLAIN_PUBLIC_URL` | empty | The dashboard's address, added to the message |
+
+One message lists everything that became due after a scan. A finding is sent once, and one that goes away and comes back is not sent again for six hours. Muted findings are not sent. What the very first scan finds is not sent. A failed delivery is retried after the next scan, for up to an hour. Redirects are not followed.
+
+```json
+{
+  "text": "Eksplain found 1 new problem in shop-prod:\n• [high] Pod in CrashLoopBackOff: Pod shop/cart-7d9f",
+  "cluster": "shop-prod",
+  "findings": [{ "id": "0123456789abcdef", "check_id": "pod.crashloop", "title": "Pod in CrashLoopBackOff", "severity": "high", "resource": { "kind": "Pod", "namespace": "shop", "name": "cart-7d9f", "uid": null }, "probable_cause": "..." }]
+}
+```
+
 ## Shared types
 
 ### Severity
@@ -213,12 +234,28 @@ Score and counts over time, for the last `hours` hours (default 24), oldest firs
 ```json
 {
   "points": [
-    { "at": "2026-12-18T15:04:08Z", "health_score": 72, "critical": 0, "high": 2, "medium": 2, "low": 2, "info": 0, "new": 1, "resolved": 0 }
+    { "at": "2026-12-18T15:04:08Z", "health_score": 72, "critical": 0, "high": 2, "medium": 2, "low": 2, "info": 0, "new": 1, "resolved": 0, "aws_skipped": false, "failed_checks": 0 }
   ]
 }
 ```
 
+`aws_skipped` is `true` when AWS did not answer, and `failed_checks` counts checks that crashed. Either way the score lacks those checks, so it can be higher than it should.
+
+## GET /api/alerts
+
+Whether new findings are sent to a webhook, and how the last attempt went. The URL is never returned.
+
+```json
+{ "configured": true, "min_severity": "high", "delay_seconds": 120, "last_sent_at": null, "last_error": null }
+```
+
+## POST /api/alerts/test
+
+Send a test message. The body is `{}` with `Content-Type: application/json`. Returns the same object as `GET /api/alerts`; `last_error` is `null` when the message arrived. `409` when no webhook is set.
+
 ## GET /api/export
+
+The report for scripts, with one entry per finding in the checks' own words. The dashboard builds its HTML, Markdown and CSV downloads itself, with the problems and wording of its screens, and uses this endpoint for JSON.
 
 Download the latest findings as a report. `format` is `html` (default, printable), `md`, `csv` or `json`. Muted findings are listed separately, and marked in the CSV. A report made while the cluster cannot be read says so.
 

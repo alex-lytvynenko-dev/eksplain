@@ -840,15 +840,23 @@ pre {
   box-shadow: 0 8px 24px #0006;
 }
 
-.menu li a {
+.menu li a,
+.menu li button {
   display: flex;
   align-items: center;
   min-height: 44px;
   padding: 0 18px;
   text-decoration: none;
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 
-.menu li a:hover {
+.menu li a:hover,
+.menu li button:hover {
   background: var(--hover);
 }
 

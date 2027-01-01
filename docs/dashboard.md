@@ -23,6 +23,10 @@ The score starts at 100. Each finding that is not muted takes away 25 points if 
 
 Open a problem and choose "Mute this problem". A muted problem leaves the lists and the score until the time is over or you unmute it under Problems, "Muted". A replaced pod gets a new name, so to keep a pod's problem muted, mute the check in its namespace.
 
+## Alerts
+
+Eksplain can send new problems to Slack or any webhook, so nobody has to keep the page open. Set `EKSPLAIN_ALERT_WEBHOOK_URL`, for example with `docker run -e EKSPLAIN_ALERT_WEBHOOK_URL=https://hooks.slack.com/services/...`. The other settings and the message are in the [API reference](api.md#alerts).
+
 ## Keeping the history
 
 History and mutes are stored in a file. With Docker, mount a volume at `/data` (`-v eksplain-data:/data`). With Helm, set `persistence.enabled=true`. On EKS this needs the EBS CSI driver and a default StorageClass.

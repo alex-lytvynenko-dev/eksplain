@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from eksplain.models import Severity
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="EKSPLAIN_", extra="ignore")
@@ -57,6 +59,17 @@ class Settings(BaseSettings):
     # only until the process stops. EKSPLAIN_HISTORY_RETENTION_DAYS.
     db_path: str = "~/.eksplain/history.db"
     history_retention_days: int = 30
+
+    # Alerts: POST new findings to a webhook (Slack incoming webhooks work as they are).
+    # Empty turns alerts off. The URL is a secret: it is never logged or returned.
+    alert_webhook_url: str | None = None
+    # EKSPLAIN_ALERT_MIN_SEVERITY: the least severe finding worth a message.
+    alert_min_severity: Severity = Severity.HIGH
+    # EKSPLAIN_ALERT_DELAY_SECONDS: how long a fault must last before it is sent,
+    # so that a pod that recovers by itself sends nothing.
+    alert_delay_seconds: int = 120
+    # EKSPLAIN_PUBLIC_URL: the dashboard's address, linked from the message.
+    public_url: str | None = None
 
     # App metadata
     version: str = "0.2.1"

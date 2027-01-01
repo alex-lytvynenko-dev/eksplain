@@ -13,7 +13,7 @@
 
 eksplain inspects a Kubernetes cluster, runs diagnostic checks, and shows the results in a dashboard. The checks cover everyday cluster problems and a set of Amazon EKS conditions such as version skew, IRSA, aws-auth, VPC CNI address pressure, the EBS CSI driver, and the AWS Load Balancer Controller.
 
-The backend is read-only against the cluster. It collects a snapshot, runs pure checks over that snapshot, and publishes findings over a REST API and a server-sent events stream. It remembers when each finding appeared and was resolved, lets you mute one, and exports a report (see the [API reference](docs/api.md)). The dashboard is a React app. In a cluster install, the same backend process serves the built frontend.
+The backend is read-only against the cluster. It collects a snapshot, runs pure checks over that snapshot, and publishes findings over a REST API and a server-sent events stream. It remembers when each finding appeared and was resolved, lets you mute one, sends new problems to Slack or a webhook, and exports a report (see the [API reference](docs/api.md)). The dashboard is a React app. In a cluster install, the same backend process serves the built frontend.
 
 AWS calls go through boto3 with a configurable endpoint, so the same code can talk to a moto mock or to a real account.
 

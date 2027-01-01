@@ -154,7 +154,15 @@ async def _past_scans() -> None:
     for hours in range(24 * 7, 0, -1):
         share = 1 - hours / (24 * 8)
         known = findings[: int(len(findings) * share)] + (gone if 20 < hours < 60 else [])
-        store.history.record_scan(now - timedelta(hours=hours), known, lambda _: False)
+        aws_skipped = 8 <= hours <= 10  # AWS did not answer for a while
+        if aws_skipped:
+            known = [f for f in known if not f.check_id.startswith("eks.")]
+        store.history.record_scan(
+            now - timedelta(hours=hours),
+            known,
+            lambda check_id, skipped=aws_skipped: skipped and check_id.startswith("eks."),
+            aws_skipped=aws_skipped,
+        )
 
 
 @asynccontextmanager

@@ -6,6 +6,15 @@ All notable changes to eksplain are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Alerts: new findings are sent to a Slack or other webhook (`EKSPLAIN_ALERT_WEBHOOK_URL`), with `GET /api/alerts` and `POST /api/alerts/test`.
+- `GET /api/history` marks scans in which AWS did not answer or a check crashed (`aws_skipped`, `failed_checks`).
+
+### Changed
+
+- The HTML, Markdown and CSV reports downloaded from the dashboard now list the same problems, titles and fix steps as the screens.
+
 ## [0.2.1] - 2027-01-01
 
 ### Fixed

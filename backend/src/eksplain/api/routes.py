@@ -14,6 +14,7 @@ from enum import StrEnum
 from fastapi import APIRouter, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field
 
+from eksplain.alerts import AlertStatus
 from eksplain.config import settings
 from eksplain.history import HistoryPoint, Record
 from eksplain.models import (
@@ -336,3 +337,21 @@ async def get_scan_status() -> ScanStatusResponse:
         findings_count=s.findings_count,
         error=s.error,
     )
+
+
+class AlertTestRequest(BaseModel):
+    """Empty, but required: a body in JSON keeps other websites from sending it."""
+
+
+@router.get("/alerts", response_model=AlertStatus)
+async def get_alerts() -> AlertStatus:
+    return store.alerter.status()
+
+
+@router.post("/alerts/test", response_model=AlertStatus)
+async def test_alert(request: AlertTestRequest) -> AlertStatus:
+    """Send a test message to the webhook. `last_error` says why it did not arrive."""
+    if not settings.alert_webhook_url:
+        raise HTTPException(status_code=409, detail="EKSPLAIN_ALERT_WEBHOOK_URL is not set")
+    await store.alerter.send({"text": "Test message from Eksplain: alerts work.", "findings": []})
+    return store.alerter.status()

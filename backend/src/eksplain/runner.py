@@ -25,6 +25,7 @@ from typing import Any
 import structlog
 from starlette.concurrency import run_in_threadpool
 
+from eksplain.alerts import Alerter
 from eksplain.checks.base import Snapshot
 from eksplain.checks.registry import CHECKS
 from eksplain.collectors.aws_collector import collect_aws_snapshot
@@ -103,6 +104,7 @@ class ScanStore:
 
     def __init__(self, history: History | None = None) -> None:
         self._history = history
+        self.alerter = Alerter()
         self.findings: list[Finding] = []
         self.status: ScanStatus = ScanStatus()
         self.k8s_reachable: bool = False
@@ -265,7 +267,17 @@ class ScanStore:
 
             try:
                 await run_in_threadpool(
-                    self.history.record_scan, datetime.now(UTC), findings, _unevaluated
+                    self.history.record_scan,
+                    datetime.now(UTC),
+                    findings,
+                    _unevaluated,
+                    aws_missing,
+                    len(failed_checks),
+                )
+                self.alerter.notify(
+                    self.history,
+                    findings,
+                    settings.eks_cluster_name if settings.aws_collection_enabled else None,
                 )
             except Exception:
                 # A full disk must not hide the findings themselves.

@@ -36,9 +36,9 @@ CREATE TABLE IF NOT EXISTS scans (
     at TEXT PRIMARY KEY, health_score INTEGER NOT NULL, critical INTEGER NOT NULL,
     high INTEGER NOT NULL, medium INTEGER NOT NULL, low INTEGER NOT NULL,
     info INTEGER NOT NULL, new INTEGER NOT NULL, resolved INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS alerts (id TEXT PRIMARY KEY, sent_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS mutes (id TEXT PRIMARY KEY, data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-PRAGMA user_version = 1;
 """
 
 
@@ -52,6 +52,10 @@ class HistoryPoint(BaseModel):
     info: int
     new: int
     resolved: int
+    aws_skipped: bool
+    """AWS did not answer, so the EKS checks are missing from this score."""
+    failed_checks: int
+    """Checks that crashed, and so are missing from this score."""
 
 
 @dataclass
@@ -70,6 +74,16 @@ def _parse(text: str) -> datetime:
     return datetime.fromisoformat(text)
 
 
+def _migrate(db: sqlite3.Connection) -> None:
+    columns = {row[1] for row in db.execute("PRAGMA table_info(scans)")}
+    for column in ("aws_skipped", "failed_checks"):
+        if column not in columns:
+            db.execute(f"ALTER TABLE scans ADD COLUMN {column} INTEGER NOT NULL DEFAULT 0")
+    # Writing also proves that the file can be written to.
+    db.execute("PRAGMA user_version = 2")
+    db.commit()
+
+
 def _connect(path: str) -> sqlite3.Connection:
     if path != MEMORY:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
@@ -79,6 +93,7 @@ def _connect(path: str) -> sqlite3.Connection:
             db.execute("PRAGMA journal_mode = WAL")
             db.execute("PRAGMA synchronous = NORMAL")  # spare the Pi's SD card
         db.executescript(_SCHEMA)
+        _migrate(db)
     except sqlite3.Error:
         db.close()
         raise
@@ -105,7 +120,12 @@ class History:
     # -- scans -----------------------------------------------------------------
 
     def record_scan(
-        self, at: datetime, findings: list[Finding], keep_open: Callable[[str], bool]
+        self,
+        at: datetime,
+        findings: list[Finding],
+        keep_open: Callable[[str], bool],
+        aws_skipped: bool = False,
+        failed_checks: int = 0,
     ) -> None:
         """Record a scan that read the cluster. `keep_open(check_id)` says that this
         scan could not evaluate the check, so its missing findings are not resolved."""
@@ -146,13 +166,16 @@ class History:
             active = self._active(list(current.values()), at)
             counts = [sum(f.severity == severity for f in active) for severity in Severity]
             self._db.execute(
-                "INSERT OR REPLACE INTO scans VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (now, health_score(active), *counts, new, len(gone)),
+                "INSERT OR REPLACE INTO scans (at, health_score, critical, high, medium, low, "
+                "info, new, resolved, aws_skipped, failed_checks) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (now, health_score(active), *counts, new, len(gone), aws_skipped, failed_checks),
             )
             self._db.execute("DELETE FROM scans WHERE at < ?", (cutoff,))
             self._db.execute(
                 "DELETE FROM findings WHERE COALESCE(resolved_at, last_seen) < ?", (cutoff,)
             )
+            self._db.execute("DELETE FROM alerts WHERE sent_at < ?", (cutoff,))
 
     def records(self, finding_ids: list[str] | None = None) -> dict[str, Record]:
         """Stored findings by id: all of them, or only the ones asked for."""
@@ -215,10 +238,48 @@ class History:
                     | {
                         "new": sum(r["new"] for r in group),
                         "resolved": sum(r["resolved"] for r in group),
+                        "aws_skipped": any(r["aws_skipped"] for r in group),
+                        "failed_checks": max(r["failed_checks"] for r in group),
                     }
                 )
             )
         return points
+
+    # -- alerts ----------------------------------------------------------------
+
+    def unsent(
+        self, findings: list[Finding], since: datetime, until: datetime, resend_after: datetime
+    ) -> list[Finding]:
+        """The unmuted findings among `findings` whose current occurrence started
+        between `since` and `until` and has not been sent. One sent after
+        `resend_after` stays quiet even if it went away and came back. What the very
+        first scan found is the starting point, not news."""
+        records = self.records([f.id for f in findings])
+        with self._lock:
+            sent = dict(self._db.execute("SELECT id, sent_at FROM alerts"))
+            baseline = self._db.execute(
+                "SELECT value FROM meta WHERE key = 'baseline_at'"
+            ).fetchone()
+        unsent = []
+        for finding in self._active(findings, until):
+            record = records.get(finding.id)
+            if record is None or record.resolved_at is not None:
+                continue
+            first = _stamp(record.first_seen)
+            if not _stamp(since) <= first <= _stamp(until) or (baseline and first == baseline[0]):
+                continue
+            last = sent.get(finding.id)
+            if last is not None and (last >= first or last > _stamp(resend_after)):
+                continue
+            unsent.append(finding)
+        return unsent
+
+    def mark_sent(self, finding_ids: list[str], at: datetime) -> None:
+        with self._lock, self._db:
+            self._db.executemany(
+                "INSERT OR REPLACE INTO alerts VALUES (?, ?)",
+                [(finding_id, _stamp(at)) for finding_id in finding_ids],
+            )
 
     # -- mutes -----------------------------------------------------------------
 
