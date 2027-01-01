@@ -76,7 +76,7 @@ class Settings(BaseSettings):
     public_url: str | None = None
 
     # App metadata
-    version: str = "0.2.1"
+    version: str = "0.3.0"
 
     # Path to the built frontend's static assets (Vite's `dist/`,
     # renamed `frontend-dist/` inside the Docker build context).

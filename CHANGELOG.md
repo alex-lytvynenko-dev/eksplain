@@ -6,6 +6,8 @@ All notable changes to eksplain are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2027-01-01
+
 ### Added
 
 - `docker run` on macOS and Windows reaches a cluster on the same computer (`127.0.0.1` in the kubeconfig).
