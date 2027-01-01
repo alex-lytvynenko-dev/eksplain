@@ -6,6 +6,8 @@ All notable changes to eksplain are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.3.1] - 2027-01-01
+
 ### Changed
 
 - Alerts have one line per problem, titled as on the screens, and a replaced pod does not send a new one.
