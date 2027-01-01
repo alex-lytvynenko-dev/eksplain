@@ -1,36 +1,40 @@
-# eksplain dashboard (frontend/)
+# Dashboard
 
-React + TypeScript + Vite SPA, TanStack Query for data fetching/caching, Tailwind
-for styling, react-router for the three routes. See README.md for the stack.
+The dashboard (`frontend/`) is a React app that the backend serves. It reads the [REST API](api.md) and refreshes when a scan finishes.
 
-## Health score color bands
+| Page | Shows |
+|---|---|
+| Overview (`/`) | The health score, a map of nodes and pods, and the five worst problems |
+| Problems (`/findings`) | Every problem, worst first, with its cause and how to fix it. Filters are kept in the address, so a filtered list can be shared. |
+| Checks (`/checks`) | What ran in the last scan, what passed, and what was skipped and why |
+| History (`/history`) | The health score over time, and which problems are new or fixed |
 
-`GET /api/cluster` returns `health_score` (0-100, formula in docs/checks.md and as a comment in `backend/src/eksplain/api/routes.py`). The dashboard maps
-it to a color band in `frontend/src/components/severity.ts` (`healthScoreBand`):
+On the map each ship is a node and each container is a pod. A lit container has a problem. A red hull means that the node itself is in trouble. Pods on the quay are waiting for a node.
 
-| Score range | Band       | Color (light / dark)                  |
-|-------------|------------|----------------------------------------|
-| `< 40`      | Critical   | red (`text-red-600` / `text-red-400`)   |
-| `40–75`     | Degraded   | amber (`text-amber-600` / `text-amber-400`) |
-| `> 75`      | Healthy    | emerald (`text-emerald-600` / `text-emerald-400`) |
+## Problems and findings
 
-Severity badge/tile/table colors (critical/high/medium/low/info) live in the same
-file (`SEVERITY_CLASSES`) and are reused everywhere a severity is shown, so the
-color-coding is consistent dashboard-wide.
+The API returns one finding per object. The dashboard joins findings of one check and one workload into a problem, so three crashing pods of one Deployment are one entry. Missing resource settings and a missing EBS driver are one entry for the whole cluster.
 
-## Adding a page or component
+## Health score
 
-1. Pages live in `frontend/src/pages/`, one file per route; register the route in
-   `frontend/src/App.tsx`'s `<Routes>`.
-2. Shared, reusable pieces (badges, tiles, the evidence renderer) live in
-   `frontend/src/components/`.
-3. All data fetching goes through `frontend/src/api/client.ts` (typed wrappers over
-   `fetch`) + TanStack Query (`useQuery`/`useMutation`), keyed via
-   `frontend/src/api/queryKeys.ts` so `frontend/src/api/useSSE.ts` can invalidate
-   the right caches on `scan_started`/`scan_finished`/`finding_update` SSE events
-   without the page needing to poll.
-4. Add `data-testid` attributes to anything a Playwright spec (`frontend/e2e/`)
-   needs to assert on — existing specs are a good reference for the convention
-   used (e.g. `finding-row`, `severity-tile-<severity>`, `scan-now-button`).
-5. Run `cd frontend && npm run build` and `npx playwright test` (with a backend
-   running, see `deploy/verify_ui.sh`) before considering a change done.
+The score starts at 100. Each finding that is not muted takes away 25 points if it is critical, 10 if high, 3 if medium and 1 if low. Below 40 the dashboard says "Needs attention now", up to 75 "Needs work", and above that "Healthy". There is no score when the cluster cannot be read.
+
+## Muting
+
+Open a problem and choose "Mute this problem". A muted problem leaves the lists and the score until the time is over or you unmute it under Problems, "Muted". A replaced pod gets a new name, so to keep a pod's problem muted, mute the check in its namespace.
+
+## Keeping the history
+
+History and mutes are stored in a file. With Docker, mount a volume at `/data` (`-v eksplain-data:/data`). With Helm, set `persistence.enabled=true`. On EKS this needs the EBS CSI driver and a default StorageClass.
+
+## Working on the dashboard
+
+`python -m tests.sim.serve` serves it with a made-up cluster (see [the simulator](../backend/tests/sim/README.md)), so no cluster is needed.
+
+- `src/pages/` has one file per page. Routes are in `src/App.tsx`.
+- `src/api/queries.ts` has one hook per thing the pages read. `useSSE.ts` refreshes all of them after a scan.
+- `src/lib/problems.ts` groups findings and holds the title, cause and steps for each check. A new check works without an entry there, but reads better with one. Add its short name to `src/lib/areas.ts`.
+- `src/index.css` holds all styles. Colours are variables at the top, one set per theme.
+- Each severity has its own shape (`src/lib/severity.ts`) besides its colour. Always show it next to a word.
+- Fonts are bundled. Load nothing from other servers, because clusters often have no internet access.
+- `make test-ui` runs the browser tests in `frontend/e2e/`. The tests in `e2e/lab/` need the mock lab and run with `make verify-ui`.

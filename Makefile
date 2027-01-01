@@ -98,6 +98,11 @@ test: backend/.venv/.synced | $(LOGDIR)
 ui-check: frontend/node_modules/.synced | $(LOGDIR)
 	cd frontend && (npm run lint && npm run build) 2>&1 | tee $(LOGDIR)/ui-check.$(TS).log
 
+# Browser tests with a made-up cluster. Once per machine: cd frontend && npx playwright install chromium
+.PHONY: test-ui
+test-ui: backend/.venv/.synced ui-check | $(LOGDIR)
+	cd frontend && npx playwright test 2>&1 | tee $(LOGDIR)/test-ui.$(TS).log
+
 .PHONY: _verify-backend
 _verify-backend: lint typecheck test | $(LOGDIR)
 	@bash deploy/verify_backend.sh $(VM_HOST) 2>&1 | tee $(LOGDIR)/verify-backend.$(TS).log
@@ -109,10 +114,6 @@ _verify-checks: lint typecheck test | $(LOGDIR)
 .PHONY: e2e
 e2e: | $(LOGDIR)
 	KUBECONFIG=$$HOME/.kube/eksplain-config cd backend && uv run python ../tests/e2e/check_scenarios.py 2>&1 | tee $(LOGDIR)/e2e.$(TS).log
-
-.PHONY: ui-e2e
-ui-e2e: | $(LOGDIR)
-	cd frontend && npx playwright test 2>&1 | tee $(LOGDIR)/ui-e2e.$(TS).log
 
 .PHONY: _verify-ui
 _verify-ui: | $(LOGDIR)

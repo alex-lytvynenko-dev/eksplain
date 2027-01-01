@@ -14,7 +14,6 @@ from enum import StrEnum
 from fastapi import APIRouter, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field
 
-from eksplain.checks.registry import CHECKS
 from eksplain.config import settings
 from eksplain.history import HistoryPoint, Record
 from eksplain.models import (
@@ -106,13 +105,6 @@ class ScanStatusResponse(BaseModel):
     duration_s: float | None
     findings_count: int
     error: str | None
-
-
-class CheckMeta(BaseModel):
-    id: str
-    title: str
-    category: Category
-    description: str
 
 
 @router.get("/health", response_model=HealthResponse)
@@ -344,11 +336,3 @@ async def get_scan_status() -> ScanStatusResponse:
         findings_count=s.findings_count,
         error=s.error,
     )
-
-
-@router.get("/checks", response_model=list[CheckMeta])
-async def list_checks() -> list[CheckMeta]:
-    return [
-        CheckMeta(id=check.id, title=check.title, category=check.category, description=check.title)
-        for check in CHECKS
-    ]

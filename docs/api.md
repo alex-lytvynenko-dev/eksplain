@@ -257,7 +257,20 @@ If a scan is already running, the response is still `202` and returns that scan.
 
 ## GET /api/checks
 
-The registered checks. `description` is the same string as `title`.
+The registered checks and how each one went in the latest scan. `description` is the same string as `title`.
+
+`result` is one of:
+
+| `result` | Meaning |
+|---|---|
+| `passed` | The check ran and found nothing. |
+| `problems` | It found something. `findings_count` says how much, muted findings included. |
+| `partial` | Only its Kubernetes half ran, because AWS gave no data. |
+| `skipped` | It needs AWS, which gave no data. |
+| `failed` | It stopped with an error, so its result is unknown. |
+| `not_run` | There is no scan yet, or the cluster could not be read. |
+
+`reason` explains the last four: `aws_off`, `aws_unreachable`, `error` or `cluster_unreadable`. Otherwise it is `null`.
 
 ```json
 [
@@ -265,9 +278,38 @@ The registered checks. `description` is the same string as `title`.
     "id": "pod.crashloop",
     "title": "Pod in CrashLoopBackOff",
     "category": "workload",
-    "description": "Pod in CrashLoopBackOff"
+    "description": "Pod in CrashLoopBackOff",
+    "result": "problems",
+    "reason": null,
+    "findings_count": 2
   }
 ]
+```
+
+## GET /api/map
+
+Which pod runs where, for the picture on the Overview page. Finished pods are left out. `waiting` holds the pods without a node. Both lists are empty while the cluster cannot be read.
+
+```json
+{
+  "nodes": [
+    {
+      "name": "ip-10-0-1-12.eu-west-1.compute.internal",
+      "ready": true,
+      "pressures": ["DiskPressure"],
+      "pods": [
+        {
+          "name": "checkout-api-6f8b7c9d5-x2rn4",
+          "namespace": "shop",
+          "workload": "checkout-api",
+          "workload_kind": "Deployment",
+          "phase": "Running"
+        }
+      ]
+    }
+  ],
+  "waiting": []
+}
 ```
 
 ## GET /api/events

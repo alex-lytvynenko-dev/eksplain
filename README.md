@@ -18,11 +18,11 @@ The backend is read-only against the cluster. It collects a snapshot, runs pure 
 AWS calls go through boto3 with a configurable endpoint, so the same code can talk to a moto mock or to a real account.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/findings-dark.png">
-  <img src="docs/images/findings-light.png" alt="The Findings page, listing problems with severity, category, check, and resource" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.png">
+  <img src="docs/images/overview-light.png" alt="The Overview page: the health score, a map of the nodes and pods with the faulty ones lit up, and the problems to fix first" width="100%">
 </picture>
 
-<sub>The Findings page, showing sample data.</sub>
+<sub>The Overview page, showing sample data.</sub>
 
 [Quick start](#quick-start) · [Install in EKS](#install-in-an-eks-cluster) · [Develop](#run-it-locally) · [Mock lab](#deploy) · [How it works](docs/how-it-works.md) · [Checks](docs/checks.md) · [REST API](docs/api.md)
 
@@ -160,7 +160,7 @@ Detection notes for each check are in [docs/checks.md](docs/checks.md). Broken-w
 | Path | What it is |
 |---|---|
 | `backend/` | FastAPI service, collectors, checks, and unit tests |
-| `frontend/` | React dashboard (Vite, TypeScript, TanStack Query, Tailwind) |
+| `frontend/` | React dashboard (Vite, TypeScript, TanStack Query) |
 | `deploy/` | VM provisioning, image build, and the Helm chart |
 | `scenarios/` | Manifests and expected findings for each check |
 | `docs/` | Check reference and design notes |

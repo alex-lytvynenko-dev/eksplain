@@ -145,7 +145,7 @@ curl -fsS "http://localhost:8000/api/findings?limit=1000" \
 
 echo "[verify-ui] running npx playwright test (starts its own Vite dev server)"
 set +e
-(cd "${ROOT_DIR}/frontend" && npx playwright test)
+(cd "${ROOT_DIR}/frontend" && EKSPLAIN_E2E=lab npx playwright test)
 PW_EXIT_CODE=$?
 set -e
 

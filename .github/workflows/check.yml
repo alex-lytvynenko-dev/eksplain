@@ -19,6 +19,8 @@ jobs:
         with:
           node-version: 24
       - run: make check
+      - run: cd frontend && npx playwright install --with-deps chromium
+      - run: make test-ui
 
   image:
     runs-on: ubuntu-latest

@@ -4,12 +4,18 @@ All notable changes to eksplain are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may include breaking changes.
 
-## [Unreleased]
-
 ## [0.2.0] - 2027-01-01
 
 ### Added
 
+- A new dashboard, built around the lighthouse from the README:
+  - Overview: the health score and what it loses points for, a map of nodes and pods with the faulty ones lit up, and the problems to fix first.
+  - Problems: findings with one cause are one problem, named after the object and the fact. Each has steps with commands to copy, and can be muted. Filters, search and report download.
+  - Checks: what ran, what passed, and what was skipped and why.
+  - History: the health score over time, and which problems are new or fixed.
+  - A dark and a light theme, and a layout for phones. Nothing is loaded from outside the cluster.
+- `GET /api/map`: which pod runs on which node. `GET /api/checks` now includes each check's latest result.
+- `make test-ui`: browser tests of the dashboard with a made-up cluster, also run by GitHub Actions. `python -m tests.sim.serve` serves that cluster to work on the screens.
 - A published image for amd64 and arm64 (`ghcr.io/alex-lytvynenko-dev/eksplain`) and Helm chart (`oci://ghcr.io/alex-lytvynenko-dev/charts/eksplain`).
 - `docker run` with your kubeconfig. For an EKS kubeconfig, the cluster name, region and profile are taken from it.
 - Chart option `persistence.enabled` to keep findings history on a volume.

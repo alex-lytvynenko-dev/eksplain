@@ -29,6 +29,7 @@ from fastapi.staticfiles import StaticFiles
 from sse_starlette.sse import EventSourceResponse
 
 from eksplain.api.routes import router as api_router
+from eksplain.api.screens import router as screens_router
 from eksplain.api.sse import events_response
 from eksplain.config import settings
 from eksplain.eks_detect import apply_eks_defaults
@@ -73,6 +74,7 @@ app.add_middleware(
 )
 
 app.include_router(api_router)
+app.include_router(screens_router)
 
 
 @app.get("/api/events")

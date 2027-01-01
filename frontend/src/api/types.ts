@@ -37,6 +37,19 @@ export interface Finding {
   remediation: string
   docs_link: string
   timestamp: string
+  first_seen: string
+  resolved_at: string | null
+  mute: Mute | null
+}
+
+export type MuteScope = 'finding' | 'namespace' | 'check'
+
+export interface Mute {
+  id: string
+  scope: MuteScope
+  reason: string | null
+  created_at: string
+  expires_at: string | null
 }
 
 export interface HealthResponse {
@@ -45,6 +58,7 @@ export interface HealthResponse {
   last_scan_at: string | null
   k8s_reachable: boolean
   aws_reachable: boolean
+  history_persistent: boolean
 }
 
 export interface ClusterSummaryResponse {
@@ -57,20 +71,12 @@ export interface ClusterSummaryResponse {
   cluster_readable: boolean | null
   cluster_error: string | null
   last_scan_at: string | null
+  muted_count: number
 }
 
 export interface FindingsListResponse {
   items: Finding[]
   total: number
-}
-
-export interface FindingsQuery {
-  severity?: Severity
-  category?: Category
-  namespace?: string
-  check_id?: string
-  limit?: number
-  offset?: number
 }
 
 export interface ScanTriggerResponse {
@@ -90,9 +96,58 @@ export interface ScanStatusResponse {
   error: string | null
 }
 
+export type CheckResult = 'passed' | 'problems' | 'skipped' | 'partial' | 'failed' | 'not_run'
+export type CheckReason = 'cluster_unreadable' | 'aws_unreachable' | 'aws_off' | 'error'
+
 export interface CheckMeta {
   id: string
   title: string
   category: Category
   description: string
+  result: CheckResult
+  reason: CheckReason | null
+  findings_count: number
+}
+
+export interface MapPod {
+  name: string
+  namespace: string
+  workload: string
+  workload_kind: string
+  phase: string
+}
+
+export interface MapNode {
+  name: string
+  ready: boolean
+  pressures: string[]
+  pods: MapPod[]
+}
+
+export interface ClusterMap {
+  nodes: MapNode[]
+  waiting: MapPod[]
+}
+
+export interface Changes {
+  since: string | null
+  until: string | null
+  new: Finding[]
+  resolved: Finding[]
+}
+
+export interface HistoryPoint {
+  at: string
+  health_score: number | null
+  critical: number
+  high: number
+  medium: number
+  low: number
+  info: number
+  new: number
+  resolved: number
+}
+
+export interface History {
+  points: HistoryPoint[]
 }

@@ -1,137 +1,200 @@
-import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 
-import { getCluster, getFindings, getHealth } from '../api/client'
-import { queryKeys } from '../api/queryKeys'
-import type { Category } from '../api/types'
+import { useChecks, useCluster, useHistory, useLastChanges, useMap, useScanStatus } from '../api/queries'
+import type { CheckMeta, Finding } from '../api/types'
 import { SEVERITY_ORDER } from '../api/types'
-import { ClusterUnreadable } from '../components/ClusterUnreadable'
-import { HealthScore } from '../components/HealthScore'
-import { ScanButton } from '../components/ScanButton'
-import { SEVERITY_CLASSES, SEVERITY_LABEL } from '../components/severity'
-import { relativeTime } from '../lib/time'
+import { Fleet } from '../components/Fleet'
+import { Mark } from '../components/Mark'
+import { ProblemRow } from '../components/ProblemRow'
+import { ClusterGate } from '../components/StatusScreens'
+import { AREAS, CATEGORIES } from '../lib/areas'
+import type { Problem } from '../lib/problems'
+import type { MarkKind } from '../lib/severity'
+import { SEVERITY_COST, SEVERITY_NAME, scoreVerdict } from '../lib/severity'
+import { plural } from '../lib/text'
+import { useProblems } from '../lib/useProblems'
 
-// The findings endpoint paginates (max page size 1000, see
-// backend/src/eksplain/api/routes.py) — for this environment's finding volumes one
-// page is always enough to compute accurate severity/category breakdowns without
-// a dedicated aggregate endpoint.
-const OVERVIEW_FINDINGS_QUERY = { limit: 1000, offset: 0 }
+const SHOWN_PROBLEMS = 5
 
-function countBy<T extends string>(values: T[]): Partial<Record<T, number>> {
-  const counts: Partial<Record<T, number>> = {}
-  for (const value of values) {
-    counts[value] = (counts[value] ?? 0) + 1
-  }
-  return counts
+function scoreChange(scores: (number | null)[]): string {
+  const [before, now] = scores.slice(-2)
+  if (typeof before !== 'number' || typeof now !== 'number') return 'Compared from the next scan on'
+  if (before === now) return 'Same as the last scan'
+  return `${now > before ? 'Up' : 'Down'} ${Math.abs(now - before)} since the last scan`
 }
 
-export function Overview() {
-  const clusterQuery = useQuery({ queryKey: queryKeys.cluster, queryFn: getCluster })
-  const healthQuery = useQuery({ queryKey: queryKeys.health, queryFn: getHealth })
-  const findingsQuery = useQuery({
-    queryKey: queryKeys.findings(OVERVIEW_FINDINGS_QUERY),
-    queryFn: () => getFindings(OVERVIEW_FINDINGS_QUERY),
-  })
-
-  const findings = findingsQuery.data?.items ?? []
-  const bySeverity = countBy(findings.map((f) => f.severity))
-  const byCategory = countBy(findings.map((f) => f.category))
-  const categories = Object.keys(byCategory).sort(
-    (a, b) => (byCategory[b as Category] ?? 0) - (byCategory[a as Category] ?? 0),
-  ) as Category[]
-
-  // An unread cluster must never look like a healthy one: the backend sends no
-  // score then, and the zero counts below are hidden too. This comes from
-  // /api/cluster because /api/health answers 503 once the cluster stays unreachable.
-  const clusterUnreadable = clusterQuery.data?.cluster_readable === false
-  // AWS being skipped only lowers what was checked, so it is a notice.
-  const awsUnreachable = healthQuery.data?.aws_reachable === false
-  const score = clusterQuery.data?.health_score
-
+function Score({ score, findings }: { score: number; findings: Finding[] }) {
+  const history = useHistory(1).data
+  const counts = SEVERITY_ORDER.map((severity) => ({
+    severity,
+    count: findings.filter((f) => f.severity === severity).length,
+  }))
   return (
-    <div className="flex flex-col gap-6">
-      {clusterUnreadable && <ClusterUnreadable error={clusterQuery.data?.cluster_error ?? null} />}
-      {!clusterUnreadable && awsUnreachable && (
-        <div
-          data-testid="degraded-notice"
-          className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200"
-        >
-          AWS/EKS checks skipped — the configured AWS endpoint was unreachable this scan.
-          Kubernetes-only findings are still up to date.
-        </div>
-      )}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-        {clusterQuery.isLoading ? (
-          <div className="text-slate-500">Loading cluster summary…</div>
-        ) : clusterQuery.isError ? (
-          <div className="text-red-600">Failed to load cluster summary.</div>
-        ) : score != null ? (
-          <HealthScore score={score} />
-        ) : (
-          <div className="text-slate-500" data-testid="no-health-score">
-            {clusterUnreadable ? 'No health score' : 'Waiting for the first scan…'}
-          </div>
-        )}
-        <div className="flex flex-col items-end gap-2">
-          <div
-            className="text-sm text-slate-500 dark:text-slate-400"
-            data-testid="last-scan-time"
-            data-last-scan-iso={clusterQuery.data?.last_scan_at ?? ''}
-          >
-            Last scan: {relativeTime(clusterQuery.data?.last_scan_at)}
-          </div>
-          <ScanButton />
-        </div>
+    <div className="score">
+      <p className="score-line">
+        <span className="number" data-testid="health-score-value">
+          {score}
+        </span>{' '}
+        <span className="muted">out of 100</span>
+      </p>
+      <div>
+        <h2>{scoreVerdict(score)}</h2>
+        {history && <p className="muted">{scoreChange(history.points.map((p) => p.health_score))}</p>}
       </div>
-
-      {score != null && (
-        <>
-          <div className="rounded-lg border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              Findings by severity
-            </h2>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-5" data-testid="severity-stat-tiles">
-              {SEVERITY_ORDER.map((severity) => (
-                <div
-                  key={severity}
-                  data-testid={`severity-tile-${severity}`}
-                  data-count={bySeverity[severity] ?? 0}
-                  className={`rounded-lg p-4 ${SEVERITY_CLASSES[severity].soft}`}
-                >
-                  <div className={`text-2xl font-bold ${SEVERITY_CLASSES[severity].text}`}>
-                    {bySeverity[severity] ?? 0}
-                  </div>
-                  <div className={`text-xs font-medium uppercase tracking-wide ${SEVERITY_CLASSES[severity].text}`}>
-                    {SEVERITY_LABEL[severity]}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              Findings by category
-            </h2>
-            {categories.length === 0 ? (
-              <div className="text-sm text-slate-500">No findings.</div>
-            ) : (
-              <ul className="flex flex-col gap-2" data-testid="category-breakdown">
-                {categories.map((category) => (
-                  <li
-                    key={category}
-                    className="flex items-center justify-between rounded-md bg-slate-50 px-3 py-2 text-sm dark:bg-slate-800"
-                  >
-                    <span className="font-medium">{category}</span>
-                    <span className="font-semibold text-slate-700 dark:text-slate-200">
-                      {byCategory[category]}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </>
-      )}
+      <ul>
+        {counts
+          .filter(({ severity, count }) => count > 0 && SEVERITY_COST[severity] > 0)
+          .map(({ severity, count }) => (
+            <li key={severity}>
+              <Link
+                to={`/findings?severity=${severity}`}
+                data-testid={`severity-tile-${severity}`}
+                data-count={count}
+              >
+                <Mark kind={severity} size={15} />
+                {SEVERITY_NAME[severity]}, {plural(count, 'object')}
+                <span className="lost">−{count * SEVERITY_COST[severity]}</span>
+              </Link>
+            </li>
+          ))}
+      </ul>
     </div>
   )
 }
+
+function Areas({ problems, checks }: { problems: Problem[]; checks: CheckMeta[] }) {
+  return (
+    <section className="panel areas" data-testid="category-breakdown">
+      <h2>By area</h2>
+      <ul>
+        {CATEGORIES.map((category) => {
+          const found = problems.filter(
+            (p) => p.findings[0].category === category && p.severity !== 'info',
+          )
+          const own = checks.filter((c) => c.category === category)
+          const unsure = own.filter((c) => c.result !== 'passed' && c.result !== 'problems')
+          let kind: MarkKind = 'ok'
+          let text = 'All clear'
+          if (found.length) {
+            kind = found[0].severity
+            text = plural(found.length, 'problem')
+          } else if (own.some((c) => c.findings_count > 0)) {
+            kind = 'none'
+            text = 'Muted'
+          } else if (unsure.length) {
+            kind = 'none'
+            text = unsure.length === own.length ? 'Not checked' : 'Partly checked'
+          }
+          return (
+            <li key={category}>
+              <Link to={found.length ? `/findings?area=${category}` : '/checks'}>
+                {AREAS[category]}
+                <span className={kind}>
+                  {text} <Mark kind={kind} />
+                </span>
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
+function skippedText(skipped: CheckMeta[]): string {
+  const many = `${plural(skipped.length, 'check')} ${skipped.length === 1 ? 'was' : 'were'} skipped`
+  if (skipped.some((c) => c.reason === 'aws_off')) {
+    return `AWS is not set up, so ${many}. The score covers Kubernetes only.`
+  }
+  return `AWS did not answer, so ${many}. The score covers Kubernetes only.`
+}
+
+function Content() {
+  const cluster = useCluster().data
+  const map = useMap().data
+  const checks = useChecks().data ?? []
+  const scanning = useScanStatus().data?.state === 'running'
+  const newIds = new Set(useLastChanges().data?.new.map((f) => f.id))
+  const { problems, findings, loading, failed } = useProblems()
+
+  if (loading) return <p className="muted">Loading…</p>
+  if (failed) return <p role="alert">The problems could not be loaded. Reload the page to try again.</p>
+
+  const skipped = checks.filter((c) => c.result === 'skipped')
+  const crashed = checks.filter((c) => c.result === 'failed')
+  const muted = cluster?.muted_count ?? 0
+  const passed = checks.filter((c) => c.result === 'passed').length
+  // An info finding, such as AWS not answering, is a note and not a fault.
+  const clear = !problems.some((p) => p.severity !== 'info')
+
+  return (
+    <div className="stack">
+      <div className={scanning ? 'frame scanning' : 'frame'}>
+        <div className="hero">
+          {typeof cluster?.health_score === 'number' && (
+            <Score score={cluster.health_score} findings={findings} />
+          )}
+          {map && <Fleet map={map} problems={problems} />}
+        </div>
+      </div>
+
+      {skipped.length > 0 && (
+        <p className="panel padded" data-testid="degraded-notice">
+          {skippedText(skipped)} <Link to="/checks">See which</Link>
+        </p>
+      )}
+      {crashed.length > 0 && (
+        <p className="panel padded">
+          {plural(crashed.length, 'check')} stopped with an error, so its result is unknown.{' '}
+          <Link to="/checks">See which</Link>
+        </p>
+      )}
+
+      {clear && (
+        <section className="panel padded clear" data-testid="all-clear">
+          <div>
+            <h2>{passed === checks.length ? `All ${passed} checks passed` : 'No problems found'}</h2>
+            <p className="muted">
+              {passed === checks.length
+                ? 'Everything Eksplain knows how to check was read in the last scan, and nothing is wrong.'
+                : `${passed} of ${checks.length} checks passed.`}
+              {muted > 0 && ` ${plural(muted, 'finding')} muted.`}
+            </p>
+          </div>
+          <Link to="/checks" className="button">
+            See what was checked
+          </Link>
+        </section>
+      )}
+
+      <div className={problems.length ? 'columns' : 'columns single'}>
+        {problems.length > 0 && (
+          <section className="panel">
+            <div className="panel-head">
+              <h2>{clear ? 'Good to know' : 'Fix these first'}</h2>
+              <Link to="/findings">See all {problems.length}</Link>
+            </div>
+            {problems.slice(0, SHOWN_PROBLEMS).map((p) => (
+              <ProblemRow
+                key={p.id}
+                problem={p}
+                to={`/findings/${p.id}`}
+                note={p.findings.some((f) => newIds.has(f.id)) && 'New in this scan'}
+              />
+            ))}
+          </section>
+        )}
+        <Areas problems={problems} checks={checks} />
+      </div>
+    </div>
+  )
+}
+
+export function Overview() {
+  return (
+    <ClusterGate>
+      <Content />
+    </ClusterGate>
+  )
+}
+

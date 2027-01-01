@@ -129,8 +129,9 @@ class Sim:
         self.world.add(
             f"V1{kind}", {"metadata": meta(name, namespace), "spec": spec, "status": status}
         )
+        owner = ("ReplicaSet", f"{name}-7d9c5b6f8") if kind == "Deployment" else (kind, name)
         for _ in range(available if with_pods else 0):
-            self.pod(self.name(name), namespace, labels=labels)
+            self.pod(self.name(name), namespace, labels=labels, owner=owner)
 
     def pod(
         self,
