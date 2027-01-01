@@ -1,6 +1,6 @@
 # REST API
 
-The eksplain backend is a JSON API under `/api`. There is no authentication. In development the server listens on port 8000. A cluster install serves the same API on the Helm service, NodePort 30080.
+The eksplain backend is a JSON API under `/api`. There is no authentication. In development the server listens on port 8000. A cluster install serves the same API on the Helm service, port 8000 (NodePort 30080 in the mock lab).
 
 Interactive OpenAPI is at `/docs`. The machine-readable schema is at `/openapi.json`.
 

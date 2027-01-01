@@ -126,8 +126,10 @@ _deploy: | $(LOGDIR)
 	TAG=$$(cat $(LOGDIR)/image-tag.$(TS)); \
 	echo "[deploy] image tag $$TAG, moto endpoint via VM_IP=$$VM_IP"; \
 	KUBECONFIG=$$HOME/.kube/eksplain-config helm upgrade --install eksplain deploy/helm/eksplain -n eksplain --create-namespace \
-	  --set-string image.tag="$$TAG" \
-	  --set aws.endpointUrl="http://$$VM_IP:5005" \
+	  --set image.repository=eksplain --set-string image.tag="$$TAG" \
+	  --set service.type=NodePort --set persistence.enabled=true \
+	  --set aws.endpointUrl="http://$$VM_IP:5005" --set aws.clusterName=demo \
+	  --set aws.useStaticCredentials=true \
 	  --wait --timeout 3m 2>&1 | tee -a $(LOGDIR)/deploy.$(TS).log; \
 	bash deploy/remove_old_images.sh $(VM_HOST) "$$TAG" 2>&1 | tee -a $(LOGDIR)/deploy.$(TS).log
 

@@ -6,7 +6,13 @@ All notable changes to eksplain are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2027-01-01
+
 ### Added
+
+- A published image for amd64 and arm64 (`ghcr.io/alex-lytvynenko-dev/eksplain`) and Helm chart (`oci://ghcr.io/alex-lytvynenko-dev/charts/eksplain`).
+- `docker run` with your kubeconfig. For an EKS kubeconfig, the cluster name, region and profile are taken from it.
+- Chart option `persistence.enabled` to keep findings history on a volume.
 
 - `make check`: one gate for lint, types, unit tests and the frontend build. A pre-push hook (`make setup`) and GitHub Actions run it.
 - Guard tests: every check needs docs, a unit test and a live scenario; the Helm chart may only grant read verbs; the AWS collector may only call approved read-only operations.
@@ -17,6 +23,10 @@ All notable changes to eksplain are recorded here. The format follows
 - A simulator in `backend/tests/sim/`: random clusters with known problems, run through the real Kubernetes collector and all checks. It lists the known gaps.
 
 ### Changed
+
+- The chart installs with no settings: real AWS is the default, EKS checks turn on when `aws.clusterName` is set, and static credentials are off.
+- The chart's service is `ClusterIP` instead of a NodePort. Use a port-forward, or set `service.type=NodePort`.
+- `Dockerfile.backend` builds the dashboard itself, so it works on a fresh clone.
 
 - `eks.version` uses four more read-only AWS permissions: `eks:DescribeClusterVersions`, `eks:ListAddons`, `eks:DescribeAddon` and `eks:DescribeAddonVersions`. Without them the scan still works, but support dates come from a built-in table and add-ons are not checked.
 - Targets that change the mock lab need `LIVE=1`, check that `VM_HOST` matches the saved kubeconfig, and run one at a time.

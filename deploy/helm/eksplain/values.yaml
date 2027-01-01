@@ -1,17 +1,18 @@
-# Default values for the eksplain chart.
-# `aws.endpointUrl` MUST be overridden at install time with the VM's own IP
-# (moto runs as a systemd service bound to 0.0.0.0:5005 on the VM host, outside
-# k3s — from inside a pod on that same VM's k3s node, the reachable address is the
-# VM's node IP, not localhost/127.0.0.1). `make deploy` resolves this via
-# `ssh -G <host> | awk '/^hostname /{print $2}'` and passes it with --set.
-# imagePullPolicy IfNotPresent so k3s never tries to pull the lab image from a
-# registry — it must already be present via
-# `deploy/build_and_import.sh`'s `k3s ctr images import`. `make deploy` sets
-# `image.tag` to a new value for every build; the default below is only a placeholder.
+# Default values for the eksplain chart. A plain install checks the Kubernetes
+# cluster it runs in. Set aws.clusterName to add the EKS checks.
 image:
-  repository: eksplain
-  tag: local
+  repository: ghcr.io/alex-lytvynenko-dev/eksplain
+  # Empty means the chart's appVersion.
+  tag: ""
   pullPolicy: IfNotPresent
+
+# Keep findings history across pod restarts. Off by default, because a PersistentVolumeClaim
+# stays Pending on an EKS cluster without the EBS CSI driver.
+persistence:
+  enabled: false
+  size: 1Gi
+  # Empty means the cluster's default StorageClass.
+  storageClass: ""
 
 replicaCount: 1
 
@@ -22,51 +23,32 @@ serviceAccount:
   # --set serviceAccount.annotations."eks\.amazonaws\.com/role-arn"=arn:aws:iam::<acct>:role/eksplain-readonly
   annotations: {}
 
+# eksplain has no login, so the default is reachable only through a port-forward.
 service:
-  type: NodePort
+  type: ClusterIP
   port: 8000
-  # Fixed NodePort (within k8s's default 30000-32767 range) so the verification
-  # script and anyone verifying "dashboard reachable from the Mac" can rely on
-  # a stable http://<VM_IP>:<nodePort> URL across repeated `make deploy` runs,
-  # rather than parsing a randomly-allocated port out of `kubectl get svc` each time.
+  # Used when type is NodePort.
   nodePort: 30080
 
 aws:
-  # Whether to collect AWS/EKS data at all (EKSPLAIN_AWS_ENABLED). Set false for a
-  # Kubernetes-only install; the eks.* checks then report nothing.
-  enabled: true
-  # The EKS cluster the AWS collector describes (EKSPLAIN_EKS_CLUSTER_NAME). "demo"
-  # is the cluster deploy/moto_seed.py seeds; set your real cluster's name on EKS.
-  clusterName: demo
-  # Reachable-from-in-cluster moto endpoint. For real AWS set this to "" -- the env
-  # var is then omitted and boto3 uses each service's default AWS endpoint. No default that would silently point
-  # at the wrong host — Makefile's `deploy` target always overrides this with the
-  # VM's real IP via --set. Kept here (rather than omitted) so `helm template`/
-  # `helm lint` don't fail on a missing required value, and so the intent is
-  # documented inline.
-  endpointUrl: "http://CHANGE-ME-SET-VM-IP:5005"
+  # Whether to collect AWS/EKS data (EKSPLAIN_AWS_ENABLED). Empty means on when
+  # clusterName or endpointUrl is set.
+  enabled:
+  # The EKS cluster to describe (EKSPLAIN_EKS_CLUSTER_NAME).
+  clusterName: ""
+  # Empty means real AWS. Set it only to use a mock such as moto.
+  endpointUrl: ""
   region: us-east-1
-  # moto's standalone server accepts any non-empty access key/secret (no real
-  # credential validation) — matches the fixed "eksplain"/"eksplain" pair already used by
-  # deploy/verify_ui.sh and deploy/verify_backend.sh for the same reason.
-  # these two fields only populate templates/secret.yaml's
-  # mock-mode default Secret (stringData) -- they are never written as plaintext
-  # env vars into the Deployment's Pod spec directly.
+  # Static credentials, for a mock such as moto or for real keys in a Secret. With
+  # useStaticCredentials=false eksplain uses IRSA (see serviceAccount.annotations) or
+  # the node's instance profile. boto3 prefers key variables over IRSA, so they are
+  # not set at all then.
+  useStaticCredentials: false
+  # A Secret in the release namespace with keys access-key-id and secret-access-key.
+  # Empty means the chart creates one from the two mock values below.
+  existingSecret: ""
   accessKeyId: eksplain
   secretAccessKey: eksplain
-  # set this to the name of a pre-existing Secret (in this release's
-  # namespace, with keys `access-key-id`/`secret-access-key`) to use real AWS
-  # credentials instead of the mock pair above -- e.g.
-  # `--set aws.existingSecret=eksplain-real-aws-credentials`. When set,
-  # templates/secret.yaml does NOT template its own Secret (avoids a conflicting
-  # duplicate), and accessKeyId/secretAccessKey above are ignored.
-  existingSecret: ""
-  # Inject AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY from a Secret (the mock pair above,
-  # or aws.existingSecret). Set false to use IRSA (see serviceAccount.annotations)
-  # or a node instance profile: boto3 prefers static key env vars over a web
-  # identity token, so they must be absent for IRSA to take effect. When false, no
-  # Secret is templated and existingSecret/accessKeyId/secretAccessKey are ignored.
-  useStaticCredentials: true
 
 scan:
   intervalSeconds: 60

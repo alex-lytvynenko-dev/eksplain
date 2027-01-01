@@ -24,7 +24,32 @@ AWS calls go through boto3 with a configurable endpoint, so the same code can ta
 
 <sub>The Findings page, showing sample data.</sub>
 
-[Run it locally](#run-it-locally) · [Deploy](#deploy) · [How it works](docs/how-it-works.md) · [Checks](docs/checks.md) · [REST API](docs/api.md)
+[Quick start](#quick-start) · [Install in EKS](#install-in-an-eks-cluster) · [Develop](#run-it-locally) · [Mock lab](#deploy) · [How it works](docs/how-it-works.md) · [Checks](docs/checks.md) · [REST API](docs/api.md)
+
+## Quick start
+
+Run eksplain on your computer against the cluster your `kubectl` points at. It needs only Docker:
+
+```bash
+docker run --rm -p 127.0.0.1:8000:8000 \
+  -v ~/.kube:/root/.kube:ro -v ~/.aws:/root/.aws:ro -v eksplain-data:/data \
+  ghcr.io/alex-lytvynenko-dev/eksplain
+```
+
+Then open <http://localhost:8000>. eksplain only reads from the cluster and from AWS.
+
+- **EKS:** if your kubeconfig came from `aws eks update-kubeconfig`, eksplain takes the cluster name, region and profile from it and runs the EKS checks too. The AWS CLI is in the image. With SSO, run `aws sso login` first.
+- **Credentials in environment variables:** leave out the `~/.aws` line and add `-e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN`.
+- **A local cluster** (kind, k3s, minikube) whose kubeconfig says `127.0.0.1`: on Linux, replace `-p 127.0.0.1:8000:8000` with `--network host` and append `uvicorn eksplain.main:app --host 127.0.0.1` after the image name.
+
+To run it inside a cluster instead:
+
+```bash
+helm install eksplain oci://ghcr.io/alex-lytvynenko-dev/charts/eksplain -n eksplain --create-namespace
+kubectl -n eksplain port-forward svc/eksplain 8000:8000
+```
+
+eksplain has no login, so do not expose it to a network you do not trust.
 
 ## Architecture
 
@@ -73,22 +98,21 @@ Collector (k8s client / boto3) -> Pydantic Snapshot -> Checks (pure functions) -
    its own namespace — see `scenarios/dns.coredns/` for an example) so `make scenarios` /
    `tests/e2e/check_scenarios.py` exercise it against a real cluster, not just fixtures.
 
-## Pointing at a real EKS cluster
+## Install in an EKS cluster
 
-The mock environment and a real account run the same collector code; only configuration differs.
+The Kubernetes checks work with a plain `helm install`. The EKS checks also need a cluster name, a region and permission to read AWS.
 
-| Setting | Mock lab | Real EKS |
+| Setting | Real EKS | Mock lab |
 |---|---|---|
-| `EKSPLAIN_AWS_ENABLED` | unset (on, because an endpoint is set) | `true` |
-| `EKSPLAIN_AWS_ENDPOINT_URL` | `http://<vm-ip>:5005` (moto) | unset, so boto3 uses each service's default AWS endpoint |
-| `EKSPLAIN_EKS_CLUSTER_NAME` | `demo` (the default) | your cluster's name |
-| `EKSPLAIN_AWS_REGION` / `AWS_DEFAULT_REGION` | `us-east-1` | your cluster's region |
-| Credentials | `eksplain`/`eksplain` static keys | IRSA, an instance profile, or real static keys |
+| `EKSPLAIN_AWS_ENABLED` | `true` | unset (on, because an endpoint is set) |
+| `EKSPLAIN_AWS_ENDPOINT_URL` | unset, so boto3 uses each service's default AWS endpoint | `http://<vm-ip>:5005` (moto) |
+| `EKSPLAIN_EKS_CLUSTER_NAME` | your cluster's name | `demo` |
+| `EKSPLAIN_AWS_REGION` / `AWS_DEFAULT_REGION` | your cluster's region | `us-east-1` |
+| Credentials | IRSA, an instance profile, or real static keys | `eksplain`/`eksplain` static keys |
 
 With the Helm chart:
 
-1. Build `Dockerfile.backend` for your nodes' architecture, push it to a registry the cluster can pull
-   from (for example ECR), and set `image.repository`, `image.tag` and `image.pullPolicy`.
+1. There is nothing to build: the chart pulls the published image, for amd64 or arm64.
 2. Create an IAM role with **read-only** permissions for `eks:DescribeCluster`, `eks:ListNodegroups`,
    `eks:DescribeNodegroup`, `eks:DescribeClusterVersions`, `eks:ListAddons`, `eks:DescribeAddon`,
    `eks:DescribeAddonVersions`, `ec2:DescribeSubnets` and `iam:GetRole`, the exact calls
@@ -105,19 +129,19 @@ With the Helm chart:
 3. Install with IRSA:
 
    ```bash
-   helm upgrade --install eksplain deploy/helm/eksplain -n eksplain --create-namespace \
-     --set aws.endpointUrl= \
+   helm upgrade --install eksplain oci://ghcr.io/alex-lytvynenko-dev/charts/eksplain -n eksplain --create-namespace \
      --set aws.clusterName=<cluster-name> \
      --set aws.region=<region> \
-     --set aws.useStaticCredentials=false \
      --set serviceAccount.annotations."eks\.amazonaws\.com/role-arn"=<role-arn>
    ```
 
-   `aws.useStaticCredentials=false` matters: boto3 prefers `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`
-   environment variables over an IRSA web identity token, so the chart must not inject them. To use
-   static keys instead, keep it `true` and set `aws.existingSecret` to a Secret with keys
-   `access-key-id` and `secret-access-key`.
-4. Set `aws.enabled=false` for a Kubernetes-only install; the `eks.*` checks then report nothing and no
+   To use static keys instead of IRSA, set `aws.useStaticCredentials=true` and set `aws.existingSecret` to a
+   Secret with keys `access-key-id` and `secret-access-key`. Leave it `false` with IRSA: boto3 prefers
+   key variables over a web identity token.
+
+   To keep findings history across pod restarts, add `--set persistence.enabled=true`. On EKS this
+   needs the EBS CSI driver and a default StorageClass.
+4. Leave `aws.clusterName` empty for a Kubernetes-only install; the `eks.*` checks then report nothing and no
    `eks.aws_unreachable` finding is raised.
 
 The Kubernetes-side RBAC (the chart's `ClusterRole`) needs no change: it is the same read-only role used
@@ -193,9 +217,9 @@ make test
 
 ## Deploy
 
-`deploy/helm/eksplain` installs the backend and dashboard into a cluster. The image is built on a Linux host (`deploy/build_and_import.sh`) and loaded into k3s. `make deploy` builds that image and runs `helm upgrade --install`.
+This section is about the mock lab used to develop eksplain. `make deploy` builds the image on a Linux host from your working copy (`deploy/build_and_import.sh`), loads it into k3s and runs `helm upgrade --install`.
 
-The chart publishes a NodePort service on port 30080. The in-cluster process serves both `/api/*` and the dashboard.
+For the lab, `make deploy` publishes a NodePort service on port 30080. The in-cluster process serves both `/api/*` and the dashboard.
 
 A mock environment (k3s plus moto, seeded with an EKS-shaped cluster and the scenarios) is provisioned with:
 

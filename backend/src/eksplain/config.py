@@ -59,7 +59,7 @@ class Settings(BaseSettings):
     history_retention_days: int = 30
 
     # App metadata
-    version: str = "0.1.0"
+    version: str = "0.2.0"
 
     # Path to the built frontend's static assets (Vite's `dist/`,
     # renamed `frontend-dist/` inside the Docker build context).

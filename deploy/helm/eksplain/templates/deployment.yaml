@@ -8,6 +8,9 @@ metadata:
     app.kubernetes.io/instance: {{ .Release.Name }}
 spec:
   replicas: {{ .Values.replicaCount }}
+  # The history database has one writer, so the old pod stops before the new one starts.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/name: eksplain
@@ -21,16 +24,18 @@ spec:
       serviceAccountName: {{ .Values.serviceAccount.name }}
       containers:
         - name: eksplain
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
             - name: http
               containerPort: 8000
           env:
             - name: EKSPLAIN_AWS_ENABLED
-              value: {{ .Values.aws.enabled | quote }}
+              value: {{ if kindIs "bool" .Values.aws.enabled }}{{ .Values.aws.enabled | quote }}{{ else }}{{ ne (print .Values.aws.clusterName .Values.aws.endpointUrl) "" | quote }}{{ end }}
+            {{- with .Values.aws.clusterName }}
             - name: EKSPLAIN_EKS_CLUSTER_NAME
-              value: {{ .Values.aws.clusterName | quote }}
+              value: {{ . | quote }}
+            {{- end }}
             # Omitted when empty, so boto3 uses each service's default AWS endpoint
             # (real AWS) instead of one shared moto URL.
             {{- if .Values.aws.endpointUrl }}
@@ -64,6 +69,9 @@ spec:
             - name: EKSPLAIN_CORS_ORIGINS
               value: {{ .Values.cors.origins | toJson | quote }}
             {{- end }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
           readinessProbe:
             httpGet:
               path: /api/health
@@ -80,3 +88,11 @@ spec:
             failureThreshold: 6
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: data
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: eksplain-data
+          {{- else }}
+          emptyDir: {}
+          {{- end }}

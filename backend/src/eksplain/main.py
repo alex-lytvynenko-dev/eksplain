@@ -31,6 +31,7 @@ from sse_starlette.sse import EventSourceResponse
 from eksplain.api.routes import router as api_router
 from eksplain.api.sse import events_response
 from eksplain.config import settings
+from eksplain.eks_detect import apply_eks_defaults
 from eksplain.runner import scan_loop, store
 
 
@@ -51,6 +52,7 @@ _configure_logging()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    apply_eks_defaults(settings)
     task = asyncio.create_task(scan_loop())
     try:
         yield

@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
 # Build pipeline:
-#   1. `npm run build` in frontend/ on the Mac -> frontend/dist/
-#   2. rsync backend/, frontend/dist/ (as frontend-dist/), deploy/, Dockerfile.backend
-#      to a dedicated staging dir on the VM (~/eksplain-build/), self-contained so the
-#      Docker build context is reproducible and independent of any other checkout.
-#   3. `docker build` on the VM (never on the Mac).
-#   4. Tag the image `eksplain:<commit>-<image id>`. With a fixed tag the pod template would
+#   1. rsync backend/, frontend/, deploy/, Dockerfile.backend to a dedicated staging
+#      dir on the VM (~/eksplain-build/), self-contained so the Docker build context
+#      is reproducible and independent of any other checkout.
+#   2. `docker build` on the VM (never on the Mac); the Dockerfile builds the frontend.
+#   3. Tag the image `eksplain:<commit>-<image id>`. With a fixed tag the pod template would
 #      not change, and Kubernetes would keep running the old pod after a deploy.
 #      `make deploy` removes older eksplain images afterwards (deploy/remove_old_images.sh).
-#   5. `docker save | sudo k3s ctr images import -` to get the image into k3s's own
+#   4. `docker save | sudo k3s ctr images import -` to get the image into k3s's own
 #      containerd image store (no registry) + verify with
 #      `sudo k3s ctr images ls` that it's actually present, rather than assuming the
 #      import succeeded.
@@ -22,14 +21,6 @@ VM_HOST="${1:-pi}"
 TAG_FILE="${2:-}"
 BUILD_DIR="eksplain-build"
 
-echo "[build_and_import] building frontend on the Mac"
-(cd "${ROOT_DIR}/frontend" && npm install && npm run build)
-
-if [[ ! -f "${ROOT_DIR}/frontend/dist/index.html" ]]; then
-  echo "[build_and_import] frontend/dist/index.html missing after npm run build" >&2
-  exit 1
-fi
-
 echo "[build_and_import] disk usage on VM before build"
 ssh "${VM_HOST}" "df -h /"
 
@@ -38,9 +29,10 @@ ssh "${VM_HOST}" "mkdir -p ~/${BUILD_DIR}"
 rsync -az --delete "${ROOT_DIR}/backend/" "${VM_HOST}:~/${BUILD_DIR}/backend/" \
   --exclude ".venv" --exclude "__pycache__" --exclude ".pytest_cache" \
   --exclude ".mypy_cache" --exclude ".ruff_cache"
-rsync -az --delete "${ROOT_DIR}/frontend/dist/" "${VM_HOST}:~/${BUILD_DIR}/frontend-dist/"
+rsync -az --delete "${ROOT_DIR}/frontend/" "${VM_HOST}:~/${BUILD_DIR}/frontend/" \
+  --exclude "node_modules" --exclude "dist" --exclude "test-results" --exclude "playwright-report"
 rsync -az --delete "${ROOT_DIR}/deploy/" "${VM_HOST}:~/${BUILD_DIR}/deploy/"
-rsync -az "${ROOT_DIR}/Dockerfile.backend" "${VM_HOST}:~/${BUILD_DIR}/Dockerfile.backend"
+rsync -az "${ROOT_DIR}/Dockerfile.backend" "${ROOT_DIR}/.dockerignore" "${VM_HOST}:~/${BUILD_DIR}/"
 
 COMMIT="$(git -C "${ROOT_DIR}" rev-parse --short=12 HEAD)"
 echo "[build_and_import] building commit ${COMMIT} on the VM"

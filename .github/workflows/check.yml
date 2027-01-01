@@ -19,3 +19,18 @@ jobs:
         with:
           node-version: 24
       - run: make check
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: docker build -f Dockerfile.backend -t eksplain:ci .
+      - name: The dashboard, the API and the AWS CLI are in the image
+        run: |
+          docker run -d --name eksplain -p 8000:8000 eksplain:ci
+          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors http://localhost:8000/ | grep -qi '<html'
+          curl -fsS http://localhost:8000/api/cluster
+          docker exec eksplain aws --version
+      - uses: azure/setup-helm@v5.1.0
+      - run: helm lint deploy/helm/eksplain

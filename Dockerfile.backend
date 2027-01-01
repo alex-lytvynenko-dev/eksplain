@@ -1,44 +1,34 @@
-# eksplain backend image — built ON THE VM (never on the Mac), arm64.
-#
-# Build context is `~/eksplain-build/` on the VM (populated by
-# deploy/build_and_import.sh via rsync), containing:
-#   backend/           - this repo's backend/ (pyproject.toml, uv.lock, src/)
-#   frontend-dist/      - frontend/dist/ renamed on the rsync destination side
-#   deploy/, Dockerfile.backend
-#
-# python:3.12-slim is official multi-arch (amd64 + arm64/v8) — no separate arm64
-# variant tag needed, the manifest list resolves correctly on the VM's aarch64 host.
-# No Node/multi-stage frontend build inside the image: the frontend is pre-built on
-# the Mac and simply COPYed in as static files the backend serves.
+# The eksplain image: the dashboard build and the backend that serves it.
+# Build from the repository root: docker build -f Dockerfile.backend -t eksplain .
+
+FROM node:24-slim AS frontend
+WORKDIR /app/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
 FROM python:3.12-slim
-
-# curl+ca-certificates only, to fetch the uv installer; removed from the apt list
-# afterward to keep the image small.
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
-
-RUN curl -LsSf https://astral.sh/uv/install.sh | sh
-ENV PATH="/root/.local/bin:${PATH}"
+RUN pip install --no-cache-dir --root-user-action=ignore "uv==0.11.*"
 
 WORKDIR /app/backend
 
-# Copy dependency manifests first so `uv sync` is cached independently of source
-# changes (standard Docker layer-caching practice — repeated `make deploy` runs
-# during this project only need to re-run `uv sync` when pyproject.toml/uv.lock
-# actually changed, not on every code edit).
-COPY backend/pyproject.toml backend/uv.lock /app/backend/
-RUN uv sync --locked --no-dev --no-install-project
+# Dependencies first, so that a code change does not install them again.
+# The `image` extra is the AWS CLI: EKS kubeconfigs run `aws eks get-token` to sign in.
+COPY backend/pyproject.toml backend/uv.lock ./
+RUN uv sync --locked --no-dev --extra image --no-install-project
 
-COPY backend/src /app/backend/src
-RUN uv sync --locked --no-dev
+COPY backend/src ./src
+RUN uv sync --locked --no-dev --extra image
 
-# Pre-built frontend static assets (frontend/dist/ on the Mac, rsynced to
-# frontend-dist/ in the build context).
-COPY frontend-dist/ /app/frontend-dist/
+COPY --from=frontend /app/frontend/dist /app/frontend-dist
 
-ENV EKSPLAIN_FRONTEND_DIST_PATH=/app/frontend-dist
-ENV PATH="/app/backend/.venv/bin:${PATH}"
+# Scan history. Mount a volume here to keep it.
+RUN mkdir /data
+
+ENV EKSPLAIN_FRONTEND_DIST_PATH=/app/frontend-dist \
+    EKSPLAIN_DB_PATH=/data/eksplain.db \
+    PATH="/app/backend/.venv/bin:${PATH}"
 
 EXPOSE 8000
 

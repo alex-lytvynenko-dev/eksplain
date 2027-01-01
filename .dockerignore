@@ -1,0 +1,11 @@
+# Only the two source trees go into the build, never local credentials or installs.
+*
+!backend/pyproject.toml
+!backend/uv.lock
+!backend/src
+!frontend
+frontend/node_modules
+frontend/dist
+frontend/test-results
+frontend/playwright-report
+**/__pycache__

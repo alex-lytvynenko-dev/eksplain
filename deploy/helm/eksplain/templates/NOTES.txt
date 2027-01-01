@@ -1,0 +1,12 @@
+eksplain {{ .Chart.AppVersion }} is installing. It has read-only access to this cluster.
+{{- if eq .Values.service.type "ClusterIP" }}
+
+Open the dashboard at http://localhost:8000 after running:
+
+  kubectl -n {{ .Release.Namespace }} port-forward svc/eksplain 8000:{{ .Values.service.port }}
+{{- end }}
+{{- if not (or .Values.aws.clusterName .Values.aws.endpointUrl) }}
+
+Only Kubernetes checks are on. For the EKS checks set aws.clusterName, aws.region
+and an IAM role: https://github.com/alex-lytvynenko-dev/eksplain#install-in-an-eks-cluster
+{{- end }}
