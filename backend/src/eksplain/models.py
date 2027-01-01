@@ -71,3 +71,44 @@ class Finding(BaseModel):
         produces the same finding id across scans (used for de-dup / drill-down links)."""
         raw = f"{check_id}:{resource.kind}:{resource.namespace}:{resource.name}"
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
+
+
+class MuteScope(StrEnum):
+    FINDING = "finding"
+    NAMESPACE = "namespace"
+    """This check on any resource in the finding's namespace."""
+    CHECK = "check"
+    """This check everywhere."""
+
+
+class Mute(BaseModel):
+    id: str
+    scope: MuteScope
+    check_id: str
+    namespace: str | None = None
+    finding_id: str | None = None
+    title: str
+    reason: str | None = None
+    created_at: datetime
+    expires_at: datetime | None = None
+
+    def matches(self, finding: Finding) -> bool:
+        if self.scope == MuteScope.FINDING:
+            return finding.id == self.finding_id
+        if finding.check_id != self.check_id:
+            return False
+        return self.scope == MuteScope.CHECK or finding.resource.namespace == self.namespace
+
+
+class FindingView(Finding):
+    """A finding as the API returns it: the check's result plus its history."""
+
+    first_seen: datetime
+    resolved_at: datetime | None = None
+    mute: Mute | None = None
+
+
+def health_score(findings: list[Finding]) -> int:
+    """max(0, 100 - 25*critical - 10*high - 3*medium - 1*low). `info` does not deduct."""
+    weights = {Severity.CRITICAL: 25, Severity.HIGH: 10, Severity.MEDIUM: 3, Severity.LOW: 1}
+    return max(0, 100 - sum(weights.get(f.severity, 0) for f in findings))

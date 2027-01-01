@@ -6,7 +6,13 @@ Interactive OpenAPI is at `/docs`. The machine-readable schema is at `/openapi.j
 
 Timestamps are ISO 8601 strings in UTC. A query value that is not one of the documented enums, or a `limit` / `offset` outside its range, returns `422`.
 
-A background loop runs a scan about every `EKSPLAIN_SCAN_INTERVAL_SECONDS` seconds (default 60). `POST /api/scan` starts one immediately. Each finished scan replaces the previous findings. Nothing older than the latest scan is kept.
+A background loop runs a scan about every `EKSPLAIN_SCAN_INTERVAL_SECONDS` seconds (default 60). `POST /api/scan` starts one immediately. Each finished scan replaces the previous findings, and is recorded in the history.
+
+## History storage
+
+History and mutes are kept in SQLite at `EKSPLAIN_DB_PATH` (default `~/.eksplain/history.db`; `:memory:` keeps them only until the process stops). If the file cannot be used, they are kept in memory and `GET /api/health` reports `history_persistent: false`. Resolved findings and scan summaries are dropped after `EKSPLAIN_HISTORY_RETENTION_DAYS` days (default 30).
+
+A scan that cannot read the cluster is not recorded, so nothing is marked as resolved by it. The same applies to the `eks.*` findings when AWS could not be read, and to a check that crashed.
 
 ## Shared types
 
@@ -65,7 +71,8 @@ Process status. The Helm probes call this endpoint.
   "version": "0.1.0",
   "last_scan_at": "2026-12-18T15:04:05.123456Z",
   "k8s_reachable": true,
-  "aws_reachable": true
+  "aws_reachable": true,
+  "history_persistent": true
 }
 ```
 
@@ -83,6 +90,7 @@ Counts and versions from the latest snapshots, plus a health score over the curr
   "eks_cluster_name": "demo",
   "eks_cluster_version": "1.31",
   "health_score": 72,
+  "muted_count": 0,
   "cluster_readable": true,
   "cluster_error": null,
   "last_scan_at": "2026-12-18T15:04:05.123456Z"
@@ -97,7 +105,7 @@ Before a successful collection, counts are `0` and the version fields are `null`
 max(0, min(100, 100 - 25*critical - 10*high - 3*medium - 1*low))
 ```
 
-`info` findings do not change the score.
+`info` findings and muted findings do not change the score. `muted_count` is the number of muted findings in the latest scan.
 
 ## GET /api/findings
 
@@ -109,6 +117,9 @@ The latest findings. Filters are combined with AND. `total` is the filtered coun
 | `category` | none | One category value |
 | `namespace` | none | Exact `resource.namespace` |
 | `check_id` | none | Exact check id, such as `pod.crashloop` |
+| `q` | none | Text in the title, cause, check id or resource, ignoring case |
+| `muted` | `false` | `false` hides muted findings, `true` shows only them, `all` shows both |
+| `sort` | `severity` | `severity` (worst first, then newest) or `first_seen` (newest first) |
 | `limit` | `100` | Page size, from 1 to 1000 |
 | `offset` | `0` | Number of filtered findings to skip |
 
@@ -119,13 +130,97 @@ The latest findings. Filters are combined with AND. `total` is the filtered coun
 }
 ```
 
-`items` is an array of findings.
+`items` is an array of findings, each with three history fields:
+
+```json
+{
+  "first_seen": "2026-12-18T09:00:00.000000Z",
+  "resolved_at": null,
+  "mute": null
+}
+```
+
+`first_seen` is when the current occurrence appeared. A finding that was resolved and comes back starts again. `resolved_at` is `null` while the finding is open. `mute` is `null`, or the mute that hides it (see `GET /api/mutes`).
 
 ## GET /api/findings/{id}
 
-One finding from the latest scan.
+One finding, with the history fields. A finding that is no longer reported is still returned, with `resolved_at` set, until the retention period ends.
 
-`404` with body `{"detail": "finding not found"}` when the id is absent. Ids from a previous scan disappear after the next scan replaces the list.
+`404` with body `{"detail": "finding not found"}` when the id is unknown.
+
+## POST /api/findings/{id}/mute
+
+Mute a finding. The body is JSON (`Content-Type: application/json`); every field is optional.
+
+```json
+{ "scope": "finding", "reason": "known, fix planned", "hours": 24 }
+```
+
+| `scope` | Hides |
+|---|---|
+| `finding` (default) | This check on this resource |
+| `namespace` | This check on any resource in the finding's namespace |
+| `check` | This check everywhere |
+
+Without `hours` the mute does not expire. A pod's name changes when it is replaced, so use `namespace` or `check` to keep such a fault muted. Muting the same thing again replaces the mute. The response is `201` with the mute.
+
+## GET /api/mutes
+
+The mutes in force, oldest first.
+
+```json
+[
+  {
+    "id": "5d0c6f2a9b9e4f0f8a1c3e7d2b4a6c8e",
+    "scope": "namespace",
+    "check_id": "pod.crashloop",
+    "namespace": "default",
+    "finding_id": null,
+    "title": "Pod in CrashLoopBackOff",
+    "reason": "known, fix planned",
+    "created_at": "2026-12-18T15:04:05.123456Z",
+    "expires_at": null,
+    "matching": 3
+  }
+]
+```
+
+`matching` is how many findings of the latest scan the mute covers.
+
+## DELETE /api/mutes/{id}
+
+Remove a mute. `204`, or `404` when there is no such mute.
+
+## GET /api/changes
+
+What appeared and what was resolved, worst first. Muted findings are left out.
+
+| Query | Default | Meaning |
+|---|---|---|
+| `hours` | none | Changes in the last N hours |
+| `since` | the previous recorded scan | Changes after this ISO 8601 time. Wins over `hours` |
+
+```json
+{ "since": "2026-12-18T15:03:05Z", "until": "2026-12-18T15:04:08Z", "new": [], "resolved": [] }
+```
+
+`new` and `resolved` are arrays of findings with the history fields. What the very first scan found is not listed as new. `since` is `null` until two scans have been recorded.
+
+## GET /api/history
+
+Score and counts over time, for the last `hours` hours (default 24), oldest first. At most 200 points are returned; a longer series is thinned, and each point then sums the `new` and `resolved` of the scans it stands for.
+
+```json
+{
+  "points": [
+    { "at": "2026-12-18T15:04:08Z", "health_score": 72, "critical": 0, "high": 2, "medium": 2, "low": 2, "info": 0, "new": 1, "resolved": 0 }
+  ]
+}
+```
+
+## GET /api/export
+
+Download the latest findings as a report. `format` is `html` (default, printable), `md`, `csv` or `json`. Muted findings are listed separately, and marked in the CSV. A report made while the cluster cannot be read says so.
 
 ## POST /api/scan
 
@@ -206,7 +301,7 @@ Sent only when this call starts a new scan. A `POST /api/scan` that joins a scan
 { "findings_count": 4 }
 ```
 
-Sent immediately after `scan_finished`. The payload is the count, not the finding objects. Read `GET /api/findings` for the records.
+Sent immediately after `scan_finished`, and when a mute is added or removed. The payload is the count, not the finding objects. Read `GET /api/findings` for the records.
 
 ## CORS
 

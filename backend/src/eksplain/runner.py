@@ -32,6 +32,7 @@ from eksplain.collectors.aws_snapshot import AwsSnapshot
 from eksplain.collectors.k8s_collector import collect_cluster_snapshot
 from eksplain.collectors.k8s_snapshot import IRSA_ROLE_ARN_ANNOTATION, ClusterSnapshot
 from eksplain.config import settings
+from eksplain.history import History
 from eksplain.models import Category, Finding, ResourceRef, Severity
 
 logger = structlog.get_logger(__name__)
@@ -97,10 +98,11 @@ class ScanStatus:
 
 class ScanStore:
     """Holds the latest scan's findings, status, and the raw snapshots needed by
-    `GET /api/cluster`. One scan's results fully replace the previous one — no
-    history is kept."""
+    `GET /api/cluster`. One scan's results fully replace the previous one here;
+    `history` keeps what came before."""
 
-    def __init__(self) -> None:
+    def __init__(self, history: History | None = None) -> None:
+        self._history = history
         self.findings: list[Finding] = []
         self.status: ScanStatus = ScanStatus()
         self.k8s_reachable: bool = False
@@ -110,6 +112,8 @@ class ScanStore:
         first one). Set together with `findings`, so a scan in progress never pairs
         one scan's answer with another's findings."""
         self.cluster_error: str | None = None
+        self.failed_checks: set[str] = set()
+        """Ids of the checks that raised in the last finished scan."""
         self.k8s_consecutive_failures: int = 0
         """consecutive failed k8s collection attempts, reset to 0 on
         any success. `GET /api/health` returns 503 once this reaches
@@ -120,6 +124,16 @@ class ScanStore:
         self._lock = asyncio.Lock()
         self._scan_task: asyncio.Task[None] | None = None
         self._subscribers: set[asyncio.Queue[dict[str, Any]]] = set()
+
+    @property
+    def history(self) -> History:
+        """Opened on first use, so that importing this module creates no files."""
+        if self._history is None:
+            self._history = History(settings.db_path, settings.history_retention_days)
+        return self._history
+
+    async def publish_findings_changed(self) -> None:
+        await self._publish("finding_update", {"findings_count": len(self.findings)})
 
     def get_finding(self, finding_id: str) -> Finding | None:
         for finding in self.findings:
@@ -203,6 +217,7 @@ class ScanStore:
             logger.warning("aws_collection_failed", exc_info=True)
 
         findings: list[Finding] = []
+        failed_checks: set[str] = set()
 
         # AWS was configured (an attempt was expected) but this scan's
         # collection came back empty -- surface that as an info finding rather than
@@ -229,6 +244,7 @@ class ScanStore:
                     except Exception:
                         # One bad check must not abort the whole scan or drop the
                         # other checks' findings for this pass.
+                        failed_checks.add(getattr(check, "id", "?"))
                         logger.error(
                             "check_failed", check_id=getattr(check, "id", "?"), exc_info=True
                         )
@@ -236,7 +252,27 @@ class ScanStore:
 
             findings.extend(await run_in_threadpool(_run_checks))
 
+        # Only a scan that read the cluster says anything about what is resolved.
+        if cluster_snapshot is not None:
+            aws_missing = settings.aws_collection_enabled and aws_snapshot is None
+
+            def _unevaluated(check_id: str) -> bool:
+                return check_id in failed_checks or (
+                    aws_missing
+                    and check_id.startswith("eks.")
+                    and check_id != AWS_UNREACHABLE_CHECK_ID
+                )
+
+            try:
+                await run_in_threadpool(
+                    self.history.record_scan, datetime.now(UTC), findings, _unevaluated
+                )
+            except Exception:
+                # A full disk must not hide the findings themselves.
+                logger.error("history_record_failed", exc_info=True)
+
         self.findings = findings
+        self.failed_checks = failed_checks
         self.cluster_readable = cluster_snapshot is not None
         self.cluster_error = error
         finished_at = datetime.now(UTC)
@@ -259,7 +295,7 @@ class ScanStore:
                 "findings_count": len(findings),
             },
         )
-        await self._publish("finding_update", {"findings_count": len(findings)})
+        await self.publish_findings_changed()
 
 
 store = ScanStore()

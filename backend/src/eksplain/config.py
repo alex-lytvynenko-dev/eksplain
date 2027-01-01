@@ -53,6 +53,11 @@ class Settings(BaseSettings):
     # flapping to unhealthy on a single transient scan failure. EKSPLAIN_K8S_UNREACHABLE_THRESHOLD.
     k8s_unreachable_threshold: int = 2
 
+    # Findings history and mutes (SQLite). EKSPLAIN_DB_PATH; ":memory:" keeps them
+    # only until the process stops. EKSPLAIN_HISTORY_RETENTION_DAYS.
+    db_path: str = "~/.eksplain/history.db"
+    history_retention_days: int = 30
+
     # App metadata
     version: str = "0.1.0"
 
