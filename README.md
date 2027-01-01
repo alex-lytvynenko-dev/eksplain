@@ -24,7 +24,7 @@
 Run eksplain on your computer against the cluster your `kubectl` points at. It needs only Docker:
 
 ```bash
-docker run --rm -p 127.0.0.1:8000:8000 \
+docker run --rm --name eksplain -p 127.0.0.1:8000:8000 \
   -v ~/.kube:/root/.kube:ro -v ~/.aws:/root/.aws:ro -v eksplain-data:/data \
   ghcr.io/alex-lytvynenko-dev/eksplain
 ```
@@ -36,7 +36,25 @@ Then open <http://localhost:8000>. eksplain only reads from the cluster and from
 
 ### Local clusters
 
-For a cluster on your own computer (kind, k3s, minikube) whose kubeconfig says `127.0.0.1`, on Linux replace `-p 127.0.0.1:8000:8000` with `--network host` and append `uvicorn eksplain.main:app --host 127.0.0.1` after the image name.
+For a cluster on your own computer, such as kind, k3d, minikube or Docker Desktop's Kubernetes.
+
+**macOS and Windows** (Docker Desktop): the command above works as it is, from eksplain 0.3.0. The kubeconfig says `127.0.0.1`, and eksplain reaches that address on your computer through `host.docker.internal`. In PowerShell, use one line:
+
+```powershell
+docker run --rm --name eksplain -p 127.0.0.1:8000:8000 -v "$HOME\.kube:/root/.kube:ro" -v eksplain-data:/data ghcr.io/alex-lytvynenko-dev/eksplain
+```
+
+**Linux:** use the computer's network, so that `127.0.0.1` means your computer:
+
+```bash
+docker run --rm --name eksplain --network host \
+  -v ~/.kube:/root/.kube:ro -v eksplain-data:/data \
+  ghcr.io/alex-lytvynenko-dev/eksplain uvicorn eksplain.main:app --host 127.0.0.1
+```
+
+**minikube** keeps its certificates outside `~/.kube`, where the container cannot see them. Put them into the kubeconfig first: `minikube start --embed-certs`.
+
+If the page says it cannot read the cluster, run `docker logs eksplain`.
 
 ### Inside a cluster
 
@@ -96,19 +114,39 @@ For Kubernetes checks only, leave `aws.clusterName` empty. In the cluster, the c
 
 ### IAM permissions
 
-The role needs **read-only** permissions for `eks:DescribeCluster`, `eks:ListNodegroups`,
-`eks:DescribeNodegroup`, `eks:DescribeClusterVersions`, `eks:ListAddons`, `eks:DescribeAddon`,
-`eks:DescribeAddonVersions`, `ec2:DescribeSubnets` and `iam:GetRole`, the exact calls
-`aws_collector.py` makes. Nothing in this project calls a write or mutating AWS API.
+The policy is in [deploy/iam/eksplain-readonly-policy.json](deploy/iam/eksplain-readonly-policy.json). It allows nine read calls and nothing that changes AWS. Create it:
 
-`eks:DescribeClusterVersions` and `eks:DescribeAddonVersions` have
-[no resource type](https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazonelastickubernetesservice.html),
-so they need `"Resource": "*"`. `eks:DescribeAddon` is authorized against the add-on, not the cluster,
-so a policy scoped to the cluster ARN denies it; allow
-`arn:<partition>:eks:<region>:<account>:addon/<cluster-name>/*/*` (add-on name, then UUID).
-`eks:DescribeClusterVersions`, `eks:DescribeAddonVersions`, `eks:ListAddons` and
-`eks:DescribeAddon` are used only by `eks.version`. Without them every other check still works: `eks.version` takes support dates from a
-built-in table and does not report on add-ons.
+```bash
+curl -fsSLO https://raw.githubusercontent.com/alex-lytvynenko-dev/eksplain/main/deploy/iam/eksplain-readonly-policy.json
+aws iam create-policy --policy-name eksplain-readonly \
+  --policy-document file://eksplain-readonly-policy.json
+```
+
+Then create the role for eksplain's service account, with [eksctl](https://docs.aws.amazon.com/eks/latest/eksctl/iamserviceaccounts.html):
+
+```bash
+eksctl utils associate-iam-oidc-provider --cluster <cluster-name> --region <region> --approve
+eksctl create iamserviceaccount --cluster <cluster-name> --region <region> \
+  --namespace eksplain --name eksplain \
+  --role-only --role-name eksplain-readonly \
+  --attach-policy-arn arn:aws:iam::<account-id>:policy/eksplain-readonly --approve
+```
+
+The `<role-arn>` for the install is `arn:aws:iam::<account-id>:role/eksplain-readonly`. With `docker run`, the same policy is enough for your own AWS user or role.
+
+The file uses `"Resource": "*"`. To narrow it: `eks:DescribeClusterVersions` and `eks:DescribeAddonVersions` have [no resource type](https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazonelastickubernetesservice.html) and must keep `*`, and `eks:DescribeAddon` is authorized against the add-on (`arn:<partition>:eks:<region>:<account>:addon/<cluster-name>/*/*`), not the cluster.
+
+### Alerts
+
+To send new problems to Slack or another webhook, put the URL in a Secret and point the chart at it:
+
+```bash
+kubectl -n eksplain create secret generic eksplain-webhook --from-literal=webhook-url=<url>
+helm upgrade eksplain oci://ghcr.io/alex-lytvynenko-dev/charts/eksplain -n eksplain --reset-then-reuse-values \
+  --set alerts.existingSecret=eksplain-webhook
+```
+
+With `docker run`, add `-e EKSPLAIN_ALERT_WEBHOOK_URL`. The [settings](docs/api.md#alerts) choose how severe and how old a problem must be.
 
 ## Documentation
 

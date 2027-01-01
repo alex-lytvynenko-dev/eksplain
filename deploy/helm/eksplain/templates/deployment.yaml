@@ -25,6 +25,11 @@ spec:
       labels:
         app.kubernetes.io/name: eksplain
         app.kubernetes.io/instance: {{ .Release.Name }}
+      {{- with (.Values.alerts | default dict).webhookUrl }}
+      # Restart the pod when the URL in the chart's Secret changes.
+      annotations:
+        checksum/alert-webhook: {{ . | sha256sum }}
+      {{- end }}
     spec:
       serviceAccountName: {{ .Values.serviceAccount.name }}
       containers:
@@ -70,6 +75,22 @@ spec:
               value: {{ .Values.aws.region | quote }}
             - name: EKSPLAIN_SCAN_INTERVAL_SECONDS
               value: {{ .Values.scan.intervalSeconds | quote }}
+            {{- $alerts := .Values.alerts | default dict }}
+            {{- if or $alerts.existingSecret $alerts.webhookUrl }}
+            - name: EKSPLAIN_ALERT_WEBHOOK_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $alerts.existingSecret | default (printf "%s-alert-webhook" .Values.serviceAccount.name) }}
+                  key: webhook-url
+            - name: EKSPLAIN_ALERT_MIN_SEVERITY
+              value: {{ $alerts.minSeverity | default "high" | quote }}
+            - name: EKSPLAIN_ALERT_DELAY_SECONDS
+              value: {{ $alerts.delaySeconds | quote }}
+            {{- end }}
+            {{- with .Values.publicUrl }}
+            - name: EKSPLAIN_PUBLIC_URL
+              value: {{ . | quote }}
+            {{- end }}
             {{- if .Values.cors.origins }}
             - name: EKSPLAIN_CORS_ORIGINS
               value: {{ .Values.cors.origins | toJson | quote }}

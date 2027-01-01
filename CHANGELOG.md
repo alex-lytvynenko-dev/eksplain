@@ -8,6 +8,9 @@ All notable changes to eksplain are recorded here. The format follows
 
 ### Added
 
+- `docker run` on macOS and Windows reaches a cluster on the same computer (`127.0.0.1` in the kubeconfig).
+- The EKS permissions as a policy file, `deploy/iam/eksplain-readonly-policy.json`.
+- Chart values `alerts.*` and `publicUrl` for webhook alerts.
 - The History page shows whether alerts are on and can send a test.
 - Alerts: new findings are sent to a Slack or other webhook (`EKSPLAIN_ALERT_WEBHOOK_URL`), with `GET /api/alerts` and `POST /api/alerts/test`.
 - `GET /api/history` marks scans in which AWS did not answer or a check crashed (`aws_skipped`, `failed_checks`).

@@ -53,6 +53,20 @@ aws:
 scan:
   intervalSeconds: 60
 
+# Send new findings to a webhook, such as a Slack incoming webhook. The URL is a
+# secret: prefer existingSecret, because a webhookUrl value stays in the Helm release.
+alerts:
+  webhookUrl: ""
+  # A Secret in the release namespace with the key webhook-url. Wins over webhookUrl.
+  existingSecret: ""
+  # The least severe finding worth a message: critical, high, medium, low or info.
+  minSeverity: high
+  # How long a fault must last before it is sent.
+  delaySeconds: 120
+
+# The dashboard's address, linked from alert messages.
+publicUrl: ""
+
 # Same-origin in-cluster deployment (frontend+API served by the same FastAPI
 # process) doesn't need cross-origin CORS, but the setting stays
 # configurable in case someone points a separately-hosted frontend

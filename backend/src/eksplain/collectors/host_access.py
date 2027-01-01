@@ -18,7 +18,8 @@ from kubernetes import client
 logger = structlog.get_logger(__name__)
 
 HOST_NAME = "host.docker.internal"
-_LOOPBACK = {"127.0.0.1", "localhost", "::1", "0.0.0.0"}
+# kubernetes.docker.internal is Docker Desktop's own cluster: it means loopback on the host.
+_LOOPBACK = {"127.0.0.1", "localhost", "::1", "0.0.0.0", "kubernetes.docker.internal"}
 
 
 def _connects(host: str, port: int) -> bool:
