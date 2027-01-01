@@ -23,7 +23,6 @@ All notable changes to eksplain are recorded here. The format follows
 - Muting a finding, a check in one namespace, or a check everywhere, with an optional reason and expiry. Muted findings do not count against the health score.
 - Report download as HTML, Markdown, CSV or JSON (`/api/export`).
 - `GET /api/findings` can search (`q`), and now lists the worst findings first and leaves out muted ones.
-
 - `make check`: one gate for lint, types, unit tests and the frontend build. A pre-push hook (`make setup`) and GitHub Actions run it.
 - Guard tests: every check needs docs, a unit test and a live scenario; the Helm chart may only grant read verbs; the AWS collector may only call approved read-only operations.
 - `make scenario ID=<id>`: verify one scenario against the mock lab without a deploy.
@@ -37,7 +36,6 @@ All notable changes to eksplain are recorded here. The format follows
 - The chart installs with no settings: real AWS is the default, EKS checks turn on when `aws.clusterName` is set, and static credentials are off.
 - The chart's service is `ClusterIP` instead of a NodePort. Use a port-forward, or set `service.type=NodePort`.
 - `Dockerfile.backend` builds the dashboard itself, so it works on a fresh clone.
-
 - `eks.version` uses four more read-only AWS permissions: `eks:DescribeClusterVersions`, `eks:ListAddons`, `eks:DescribeAddon` and `eks:DescribeAddonVersions`. Without them the scan still works, but support dates come from a built-in table and add-ons are not checked.
 - Targets that change the mock lab need `LIVE=1`, check that `VM_HOST` matches the saved kubeconfig, and run one at a time.
 - `VM_HOST` defaults to `pi` instead of `server`.
