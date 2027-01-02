@@ -119,6 +119,5 @@ First public release.
 
 - Findings are held in memory. They are lost when the pod restarts, and no scan history is kept.
 - The API and dashboard have no authentication. Do not expose the NodePort service to untrusted networks; use a port-forward, an ingress with auth, or a network policy.
-- The AWS checks have been exercised against moto only, not yet against a real EKS cluster.
 - Verification runs through the `make verify-*` targets against the mock lab. There is no CI pipeline and no published container image: build `Dockerfile.backend` yourself.
 - Python 3.12 only.

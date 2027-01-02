@@ -27,7 +27,7 @@ A real EKS cluster costs money, and breaking one on purpose is a bad idea. The l
 | `deploy/eks_mock_objects.yaml`, `deploy/k3s_labels.sh` | Add what an EKS cluster would have: the `aws-auth` ConfigMap, an `aws-node` stand-in, storage classes, node labels | What EKS and its add-ons install |
 | eksplain | One pod in the namespace `eksplain`, installed with Helm. It serves both the API and the dashboard | The same |
 
-What is real: Kubernetes, the pods and their failures. What is imitated: everything about AWS. A check that passes in the lab can still be wrong on real EKS, because moto does not support every AWS call.
+What is real: Kubernetes, the pods and their failures. What is imitated: everything about AWS.
 
 A few findings are always there on purpose, such as an old EKS version and a ServiceAccount whose IAM role does not exist. The lab is "clean" when no scenario is applied, not when there are no findings.
 
