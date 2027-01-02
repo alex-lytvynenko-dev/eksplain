@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CrashLoopBackOff: causes and how to fix it | eksplain</title>
+<meta name="description" content="A pod in CrashLoopBackOff starts, crashes and is restarted again and again. Common causes, the kubectl commands to find the cause, and how eksplain spots it.">
+<link rel="canonical" href="https://eksplain.lakeguard.dev/guides/crashloopbackoff/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#0E1B2E">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preload" href="/fonts/jost-500.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="eksplain">
+<meta property="og:title" content="CrashLoopBackOff: causes and how to fix it | eksplain">
+<meta property="og:description" content="A pod in CrashLoopBackOff starts, crashes and is restarted again and again. Common causes, the kubectl commands to find the cause, and how eksplain spots it.">
+<meta property="og:url" content="https://eksplain.lakeguard.dev/guides/crashloopbackoff/">
+<meta property="og:image" content="https://eksplain.lakeguard.dev/img/social.png">
+<meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="eksplain: a lighthouse beam picks out one faulty container on a cargo ship. Sheds light on every fault.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://eksplain.lakeguard.dev/#org", "name": "eksplain", "url": "https://eksplain.lakeguard.dev/", "logo": "https://eksplain.lakeguard.dev/favicon.svg", "sameAs": ["https://github.com/alex-lytvynenko-dev/eksplain"]}, {"@type": "WebSite", "@id": "https://eksplain.lakeguard.dev/#site", "url": "https://eksplain.lakeguard.dev/", "name": "eksplain", "inLanguage": "en", "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}}, {"@type": "TechArticle", "headline": "CrashLoopBackOff: causes and how to fix it", "description": "A pod in CrashLoopBackOff starts, crashes and is restarted again and again. Common causes, the kubectl commands to find the cause, and how eksplain spots it.", "inLanguage": "en", "dateModified": "2027-01-02", "author": {"@type": "Person", "name": "Alex Lytvynenko"}, "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}, "mainEntityOfPage": "https://eksplain.lakeguard.dev/guides/crashloopbackoff/"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "eksplain", "item": "https://eksplain.lakeguard.dev/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://eksplain.lakeguard.dev/guides/"}, {"@type": "ListItem", "position": 3, "name": "CrashLoopBackOff: causes and how to fix it", "item": "https://eksplain.lakeguard.dev/guides/crashloopbackoff/"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="/"><img src="/favicon.svg" width="34" height="34" alt="">eksplain</a>
+<nav aria-label="Main"><a class="nl" href="/checks/">Checks</a><a class="nl" href="/guides/" aria-current=page>Guides</a><a class="nl" href="/compare/">Compare</a><a class="nl" href="/install/">Install</a><a class="nl" href="/learn/">Learn</a><a class="btn small" href="https://github.com/alex-lytvynenko-dev/eksplain">GitHub</a></nav>
+</div></header>
+<main id="main">
+<section class="pagehead"><div class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">eksplain</a> / <a href="/guides/">Guides</a> / CrashLoopBackOff: causes and how to fix it</nav><p class="eyebrow">Workloads</p><h1>CrashLoopBackOff: causes and how to fix it</h1><p class="lead">CrashLoopBackOff is not an error in itself. It is the status Kubernetes shows while it waits longer and longer (10 seconds, 20, 40, up to 5 minutes) before restarting a container that keeps exiting. The real error is in the container's exit code and its last log lines.</p>
+</div><div class="scallop" aria-hidden="true"></div></section>
+<section class="paper"><div class="wrap narrow prose">
+<h2>Common causes</h2>
+<ul class="tick"><li>The application fails at startup: a bad configuration value, a missing environment variable, a missing Secret or ConfigMap key.</li><li>A dependency is not reachable yet: a database, another service or a DNS name that does not resolve.</li><li>The entrypoint or command is wrong, or the file it runs is not in the image.</li><li>The container is killed for memory (exit code 137, see the OOMKilled guide) or by a failing liveness probe.</li><li>The process simply finishes, for example a script run as a long-running container.</li></ul>
+<h2>Check it yourself</h2>
+<pre class="code"><code>kubectl get pod &lt;pod&gt; -n &lt;namespace&gt;
+kubectl logs &lt;pod&gt; -n &lt;namespace&gt; -c &lt;container&gt; --previous
+kubectl describe pod &lt;pod&gt; -n &lt;namespace&gt;     # exit code, reason, events
+kubectl get pod &lt;pod&gt; -n &lt;namespace&gt; -o jsonpath=&#x27;{.status.containerStatuses[*].lastState}&#x27;</code></pre>
+<h2>How to fix it</h2>
+<ol class="steps"><li>Read the last log lines of the previous run (<code>--previous</code>). The first error is usually the cause.</li><li>Check the exit code in <code>describe</code>: 1 is an application error, 137 is a kill signal (often memory), 127 or 126 means the command was not found or not executable.</li><li>Fix the configuration, Secret or image, then roll out again. A crash that only happens after a few minutes is often a failing liveness probe.</li></ol>
+<h2>How eksplain finds it</h2>
+<p>eksplain flags a container whose status is CrashLoopBackOff. It also catches the moments between two restarts, when the status looks healthy but the container has restarted at least twice and exited with an error. The problem page shows the exit code, the restart count and the last 20 log lines of the previous run. A restart caused by a node reboot is not counted.</p>
+<p>The check is <code>pod.crashloop</code>, severity <span class="sev s-high">high</span>. <a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/checks.md">Detection details on GitHub</a>.</p>
+<aside class="learnbox"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><div><h2>Practise this</h2><p>Practise how Pods, restart policies and probes behave. <a href="https://keeplearning.dev/k8s/">Kubernetes pods and restarts, free quiz and hands-on tasks on keeplearning.dev</a>.</p></div></aside>
+<h2>Related guides</h2>
+<ul class="plain"><li><a href="/guides/oomkilled/">OOMKilled and exit code 137: find the memory limit that is too low</a></li><li><a href="/guides/imagepullbackoff/">ImagePullBackOff and ErrImagePull: why the image cannot be pulled</a></li><li><a href="/install/">Install eksplain and scan your own cluster</a></li></ul>
+</div></section>
+</main>
+<footer><div class="wrap fgrid">
+<div><strong class="brand-f">eksplain</strong><p>Free, open source (Apache-2.0) and read-only. Version 0.3.1. Built by Alex Lytvynenko.</p></div>
+<div><h2>Project</h2><ul><li><a href="https://github.com/alex-lytvynenko-dev/eksplain">Source on GitHub</a></li><li><a href="https://github.com/alex-lytvynenko-dev/eksplain/releases">Releases</a></li><li><a href="/changelog/">Changelog</a></li><li><a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/api.md">API</a></li></ul></div>
+<div><h2>This site</h2><ul><li><a href="/checks/">All 24 checks</a></li><li><a href="/guides/">Troubleshooting guides</a></li><li><a href="/compare/">Compared with other tools</a></li><li><a href="/install/">Install</a></li></ul></div>
+<div><h2>Practise on keeplearning.dev</h2><ul>
+<li><a href="https://keeplearning.dev/k8s/">Kubernetes quiz and practice</a></li><li><a href="https://keeplearning.dev/helm/">Helm quiz</a></li><li><a href="https://keeplearning.dev/docker/">Docker quiz</a></li><li><a href="https://keeplearning.dev/">All IT quizzes</a></li></ul></div>
+</div>
+<div class="wrap small">Not affiliated with Amazon Web Services or the Kubernetes project. Amazon EKS is a trademark of Amazon.</div>
+</footer>
+<script>document.querySelectorAll('pre.code').forEach(function(p){var b=document.createElement('button');b.type='button';b.className='copy';b.textContent='Copy';b.addEventListener('click',function(){navigator.clipboard.writeText(p.innerText.replace(/\s*Copy$/,'')).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1600)})});p.appendChild(b)})</script>
+</body></html>

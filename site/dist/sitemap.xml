@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<url><loc>https://eksplain.lakeguard.dev/</loc><lastmod>2027-01-02</lastmod></url>
+<url><loc>https://eksplain.lakeguard.dev/checks/</loc><lastmod>2027-01-02</lastmod></url>
+<url><loc>https://eksplain.lakeguard.dev/guides/</loc><lastmod>2027-01-02</lastmod></url>
+<url><loc>https://eksplain.lakeguard.dev/guides/crashloopbackoff/</loc><lastmod>2027-01-02</lastmod></url>
+<url><loc>https://eksplain.lakeguard.dev/guides/oomkilled/</loc><lastmod>2027-01-02</lastmod></url>
+<url><loc>https://eksplain.lakeguard.dev/guides/imagepullbackoff/</loc><lastmod>2027-01-02</lastmod></url>
+<url><loc>https://eksplain.lakeguard.dev/guides/pod-pending-insufficient-resources/</loc><lastmod>2027-01-02</lastmod></url>
+<url><loc>https://eksplain.lakeguard.dev/guides/pvc-pending/</loc><lastmod>2027-01-02</lastmod></url>
+<url><loc>https://eksplain.lakeguard.dev/guides/service-no-endpoints/</loc><lastmod>2027-01-02</lastmod></url>
+<url><loc>https://eksplain.lakeguard.dev/guides/coredns-not-working/</loc><lastmod>2027-01-02</lastmod></url>
+<url><loc>https://eksplain.lakeguard.dev/guides/node-notready/</loc><lastmod>2027-01-02</lastmod></url>
+<url><loc>https://eksplain.lakeguard.dev/guides/irsa-role-not-found/</loc><lastmod>2027-01-02</lastmod></url>
+<url><loc>https://eksplain.lakeguard.dev/guides/aws-auth-configmap/</loc><lastmod>2027-01-02</lastmod></url>
+<url><loc>https://eksplain.lakeguard.dev/guides/vpc-cni-ip-exhaustion/</loc><lastmod>2027-01-02</lastmod></url>
+<url><loc>https://eksplain.lakeguard.dev/guides/ebs-csi-driver-missing/</loc><lastmod>2027-01-02</lastmod></url>
+<url><loc>https://eksplain.lakeguard.dev/guides/eks-version-support/</loc><lastmod>2027-01-02</lastmod></url>
+<url><loc>https://eksplain.lakeguard.dev/compare/</loc><lastmod>2027-01-02</lastmod></url>
+<url><loc>https://eksplain.lakeguard.dev/install/</loc><lastmod>2027-01-02</lastmod></url>
+<url><loc>https://eksplain.lakeguard.dev/learn/</loc><lastmod>2027-01-02</lastmod></url>
+<url><loc>https://eksplain.lakeguard.dev/changelog/</loc><lastmod>2027-01-02</lastmod></url>
+</urlset>

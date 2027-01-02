@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learn Kubernetes, Helm and Docker basics for troubleshooting | eksplain</title>
+<meta name="description" content="Free Kubernetes, Helm, Docker, YAML, Linux and networking quizzes and hands-on tasks on keeplearning.dev, matched to the problems eksplain finds in a cluster.">
+<link rel="canonical" href="https://eksplain.lakeguard.dev/learn/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#0E1B2E">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preload" href="/fonts/jost-500.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="eksplain">
+<meta property="og:title" content="Learn Kubernetes, Helm and Docker basics for troubleshooting | eksplain">
+<meta property="og:description" content="Free Kubernetes, Helm, Docker, YAML, Linux and networking quizzes and hands-on tasks on keeplearning.dev, matched to the problems eksplain finds in a cluster.">
+<meta property="og:url" content="https://eksplain.lakeguard.dev/learn/">
+<meta property="og:image" content="https://eksplain.lakeguard.dev/img/social.png">
+<meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="eksplain: a lighthouse beam picks out one faulty container on a cargo ship. Sheds light on every fault.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://eksplain.lakeguard.dev/#org", "name": "eksplain", "url": "https://eksplain.lakeguard.dev/", "logo": "https://eksplain.lakeguard.dev/favicon.svg", "sameAs": ["https://github.com/alex-lytvynenko-dev/eksplain"]}, {"@type": "WebSite", "@id": "https://eksplain.lakeguard.dev/#site", "url": "https://eksplain.lakeguard.dev/", "name": "eksplain", "inLanguage": "en", "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "eksplain", "item": "https://eksplain.lakeguard.dev/"}, {"@type": "ListItem", "position": 2, "name": "Learn", "item": "https://eksplain.lakeguard.dev/learn/"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="/"><img src="/favicon.svg" width="34" height="34" alt="">eksplain</a>
+<nav aria-label="Main"><a class="nl" href="/checks/">Checks</a><a class="nl" href="/guides/">Guides</a><a class="nl" href="/compare/">Compare</a><a class="nl" href="/install/">Install</a><a class="nl" href="/learn/" aria-current=page>Learn</a><a class="btn small" href="https://github.com/alex-lytvynenko-dev/eksplain">GitHub</a></nav>
+</div></header>
+<main id="main">
+<section class="pagehead"><div class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">eksplain</a> / Learn</nav><p class="eyebrow">Learn</p><h1>Brush up on the basics behind the findings</h1><p class="lead">eksplain shows what is wrong. These free quizzes and tasks on <a href="https://keeplearning.dev/">keeplearning.dev</a> help you understand why. They run in your browser and need no account.</p>
+</div><div class="scallop" aria-hidden="true"></div></section>
+<section class="paper"><div class="wrap">
+<div class="grid tiles"><a class="tile" href="https://keeplearning.dev/k8s/"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21h6M10 21l1-11h2l1 11M10.5 10h3M11 10V7l1-2 1 2v3M4 6l4 1M20 6l-4 1M4 10l4-1M20 10l-4-1"/></svg><h3>Kubernetes</h3><p>Pods, Deployments, Services, probes and resources, the objects most findings are about.</p><span class="go">quiz and hands-on tasks on keeplearning.dev</span></a><a class="tile" href="https://keeplearning.dev/helm/"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v11H3zM8 7v11M13 7v11M18 7v11"/></svg><h3>Helm</h3><p>Charts, values, upgrades and rollbacks. Useful for the Helm install and for a release that fails.</p><span class="go">quiz on keeplearning.dev</span></a><a class="tile" href="https://keeplearning.dev/docker/"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15h18l-2.5 4h-13zM7 15v-4h4v4M13 15v-3h5v3M9 11V8"/></svg><h3>Docker</h3><p>Images, tags and registries, which is where image pull errors start.</p><span class="go">quiz and tasks on keeplearning.dev</span></a><a class="tile" href="https://keeplearning.dev/yaml/"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7l1.5 1.5L9 6M5 13l1.5 1.5L9 12M5 19l1.5 1.5L9 18M12 7h8M12 13h8M12 19h8"/></svg><h3>YAML</h3><p>Indentation and lists. A broken aws-auth ConfigMap is usually a YAML slip.</p><span class="go">quiz and tasks on keeplearning.dev</span></a><a class="tile" href="https://keeplearning.dev/linux/"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M5.600 18.400l2.100-2.100M16.300 7.700l2.100-2.100"/></svg><h3>Linux</h3><p>Processes, disks and services. Node problems end up here.</p><span class="go">quiz on keeplearning.dev</span></a><a class="tile" href="https://keeplearning.dev/networking/"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 15c2.5-4 5-4 7.500 0s5 4 7.500 0 3-3 5-2M2 19c2.500-4 5-4 7.500 0s5 4 7.500 0 3-3 5-2"/></svg><h3>Networking</h3><p>Addresses, subnets, ports and DNS, for CNI and Service problems.</p><span class="go">quiz on keeplearning.dev</span></a><a class="tile" href="https://keeplearning.dev/security/"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="14" r="3.500"/><path d="M10.500 11.500L20 4M16 8l2.500 2.500"/></svg><h3>Security</h3><p>Least privilege and secrets, the thinking behind IAM roles and a read-only tool.</p><span class="go">quiz on keeplearning.dev</span></a></div>
+<h2>From a problem to a topic</h2>
+<div class="tablewrap"><table class="cmp"><thead><tr><th>Problem</th><th>Practise</th></tr></thead><tbody>
+<tr><th scope="row"><a href="/guides/crashloopbackoff/">Pod in CrashLoopBackOff</a></th><td><a href="https://keeplearning.dev/k8s/">Kubernetes: pods and restarts</a></td></tr>
+<tr><th scope="row"><a href="/guides/oomkilled/">OOMKilled</a></th><td><a href="https://keeplearning.dev/k8s/">Kubernetes: requests and limits</a></td></tr>
+<tr><th scope="row"><a href="/guides/imagepullbackoff/">ImagePullBackOff</a></th><td><a href="https://keeplearning.dev/docker/">Docker: images and registries</a></td></tr>
+<tr><th scope="row"><a href="/guides/service-no-endpoints/">Service with no endpoints</a></th><td><a href="https://keeplearning.dev/k8s/">Kubernetes: Services and selectors</a></td></tr>
+<tr><th scope="row"><a href="/guides/aws-auth-configmap/">Broken aws-auth</a></th><td><a href="https://keeplearning.dev/yaml/">YAML</a></td></tr>
+<tr><th scope="row"><a href="/guides/vpc-cni-ip-exhaustion/">VPC CNI out of addresses</a></th><td><a href="https://keeplearning.dev/networking/">Networking</a></td></tr>
+</tbody></table></div>
+<p class="after">All the guides are <a href="/guides/">here</a>. Or <a href="/install/">install eksplain</a> and look at your own cluster.</p>
+</div></section>
+</main>
+<footer><div class="wrap fgrid">
+<div><strong class="brand-f">eksplain</strong><p>Free, open source (Apache-2.0) and read-only. Version 0.3.1. Built by Alex Lytvynenko.</p></div>
+<div><h2>Project</h2><ul><li><a href="https://github.com/alex-lytvynenko-dev/eksplain">Source on GitHub</a></li><li><a href="https://github.com/alex-lytvynenko-dev/eksplain/releases">Releases</a></li><li><a href="/changelog/">Changelog</a></li><li><a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/api.md">API</a></li></ul></div>
+<div><h2>This site</h2><ul><li><a href="/checks/">All 24 checks</a></li><li><a href="/guides/">Troubleshooting guides</a></li><li><a href="/compare/">Compared with other tools</a></li><li><a href="/install/">Install</a></li></ul></div>
+<div><h2>Practise on keeplearning.dev</h2><ul>
+<li><a href="https://keeplearning.dev/k8s/">Kubernetes quiz and practice</a></li><li><a href="https://keeplearning.dev/helm/">Helm quiz</a></li><li><a href="https://keeplearning.dev/docker/">Docker quiz</a></li><li><a href="https://keeplearning.dev/">All IT quizzes</a></li></ul></div>
+</div>
+<div class="wrap small">Not affiliated with Amazon Web Services or the Kubernetes project. Amazon EKS is a trademark of Amazon.</div>
+</footer>
+<script>document.querySelectorAll('pre.code').forEach(function(p){var b=document.createElement('button');b.type='button';b.className='copy';b.textContent='Copy';b.addEventListener('click',function(){navigator.clipboard.writeText(p.innerText.replace(/\s*Copy$/,'')).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1600)})});p.appendChild(b)})</script>
+</body></html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>eksplain changelog: what changed in each version</title>
+<meta name="description" content="Release notes for every eksplain version, from 0.1.0 to the latest.">
+<link rel="canonical" href="https://eksplain.lakeguard.dev/changelog/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#0E1B2E">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preload" href="/fonts/jost-500.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="eksplain">
+<meta property="og:title" content="eksplain changelog: what changed in each version">
+<meta property="og:description" content="Release notes for every eksplain version, from 0.1.0 to the latest.">
+<meta property="og:url" content="https://eksplain.lakeguard.dev/changelog/">
+<meta property="og:image" content="https://eksplain.lakeguard.dev/img/social.png">
+<meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="eksplain: a lighthouse beam picks out one faulty container on a cargo ship. Sheds light on every fault.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://eksplain.lakeguard.dev/#org", "name": "eksplain", "url": "https://eksplain.lakeguard.dev/", "logo": "https://eksplain.lakeguard.dev/favicon.svg", "sameAs": ["https://github.com/alex-lytvynenko-dev/eksplain"]}, {"@type": "WebSite", "@id": "https://eksplain.lakeguard.dev/#site", "url": "https://eksplain.lakeguard.dev/", "name": "eksplain", "inLanguage": "en", "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "eksplain", "item": "https://eksplain.lakeguard.dev/"}, {"@type": "ListItem", "position": 2, "name": "Changelog", "item": "https://eksplain.lakeguard.dev/changelog/"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="/"><img src="/favicon.svg" width="34" height="34" alt="">eksplain</a>
+<nav aria-label="Main"><a class="nl" href="/checks/">Checks</a><a class="nl" href="/guides/">Guides</a><a class="nl" href="/compare/">Compare</a><a class="nl" href="/install/">Install</a><a class="nl" href="/learn/">Learn</a><a class="btn small" href="https://github.com/alex-lytvynenko-dev/eksplain">GitHub</a></nav>
+</div></header>
+<main id="main">
+<section class="pagehead"><div class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">eksplain</a> / Changelog</nav><p class="eyebrow">Changelog</p><h1>What changed in each version</h1><p class="lead">The latest version is 0.3.1. Releases and the image are on <a href='https://github.com/alex-lytvynenko-dev/eksplain/releases'>GitHub</a>.</p>
+</div><div class="scallop" aria-hidden="true"></div></section><section class="paper"><div class="wrap narrow prose cl"><h2 id="v0.3.1">Version 0.3.1<span class="date">2027-01-01</span></h2>
+<h3>Changed</h3>
+<ul>
+<li>Alerts have one line per problem, titled as on the screens, and a replaced pod does not send a new one.</li>
+<li>History is about problems too: a replaced pod is neither a fixed problem nor a new one, and gone pods are listed under their workload&#x27;s name.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li>A pod in a crash loop no longer shows as fixed in the moments between two restarts.</li>
+<li>A node in an unknown node group says so on the node map, not &quot;under pressure&quot;.</li>
+<li>Custom resources are counted only for deprecated versions, which ends the permission warnings of every scan.</li>
+</ul>
+<h2 id="v0.3.0">Version 0.3.0<span class="date">2027-01-01</span></h2>
+<h3>Added</h3>
+<ul>
+<li><code>docker run</code> on macOS and Windows reaches a cluster on the same computer (<code>127.0.0.1</code> in the kubeconfig).</li>
+<li>The EKS permissions as a policy file, <code>deploy/iam/eksplain-readonly-policy.json</code>.</li>
+<li>Chart values <code>alerts.*</code> and <code>publicUrl</code> for webhook alerts.</li>
+<li>Five checks: stuck Deployment rollouts, failed Jobs and CronJobs, autoscalers that cannot scale, broken Ingress routes and admission webhooks that nothing answers. The chart&#x27;s ClusterRole now also lists ingresses, ingress classes, jobs, cronjobs, autoscalers and webhook configurations. After an upgrade that keeps the old role, these checks show as skipped.</li>
+<li>The History page shows whether alerts are on and can send a test.</li>
+<li>Alerts: new findings are sent to a Slack or other webhook (<code>EKSPLAIN_ALERT_WEBHOOK_URL</code>), with <code>GET /api/alerts</code> and <code>POST /api/alerts/test</code>.</li>
+<li><code>GET /api/history</code> marks scans in which AWS did not answer or a check crashed (<code>aws_skipped</code>, <code>failed_checks</code>).</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li>The health score counts problems instead of objects and no longer drops to 0: <code>100 * 75 / (75 + penalty)</code>. Scores in older history were computed the old way.</li>
+<li>The HTML, Markdown and CSV reports downloaded from the dashboard now list the same problems, titles and fix steps as the screens.</li>
+<li>On a phone the first problems come before the node map.</li>
+<li>The history chart shows dates, and dashes the scans in which checks were skipped, because their score may be too high.</li>
+<li>The Checks page says in plain words what each check looks for.</li>
+<li>The README starts with a clip and screenshots. Architecture, tests and the mock lab moved to <code>docs/development.md</code>.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li>No more false alarms for: a missing <code>aws-auth</code> on clusters that use access entries or that eksplain may not read; Services that are new or whose workload is scaled to 0; node groups being created or updated; nodes with prefix delegation; old scheduling events of placed pods; IAM roles that could not be looked up or belong to another account; CoreDNS on EKS Auto Mode.</li>
+<li>Now reported: faults in init containers, <code>InvalidImageName</code>, OOM kills of Jobs, pods waiting for GPUs or pod slots, volume claims with a missing StorageClass or stuck although the EBS driver runs, claims of EKS&#x27;s in-tree <code>gp2</code> class, and health issues of node groups.</li>
+<li>Several containers of one pod, or versions of one CRD, are one finding with one ID.</li>
+</ul>
+<h2 id="v0.2.1">Version 0.2.1<span class="date">2027-01-01</span></h2>
+<h3>Fixed</h3>
+<ul>
+<li><code>helm upgrade</code> from 0.1.0 failed with Helm 4 (<code>spec.strategy.rollingUpdate: Forbidden</code>).</li>
+<li><code>helm upgrade --reuse-values</code> from 0.1.0 failed on the missing <code>persistence</code> value.</li>
+</ul>
+<h2 id="v0.2.0">Version 0.2.0<span class="date">2027-01-01</span></h2>
+<h3>Added</h3>
+<ul>
+<li>A new dashboard, built around the lighthouse from the README:</li>
+<li>Overview: the health score and what it loses points for, a map of nodes and pods with the faulty ones lit up, and the problems to fix first.</li>
+<li>Problems: findings with one cause are one problem, named after the object and the fact. Each has steps with commands to copy, and can be muted. Filters, search and report download.</li>
+<li>Checks: what ran, what passed, and what was skipped and why.</li>
+<li>History: the health score over time, and which problems are new or fixed.</li>
+<li>A dark and a light theme, and a layout for phones. Nothing is loaded from outside the cluster.</li>
+<li><code>GET /api/map</code>: which pod runs on which node. <code>GET /api/checks</code> now includes each check&#x27;s latest result.</li>
+<li><code>make test-ui</code>: browser tests of the dashboard with a made-up cluster, also run by GitHub Actions. <code>python -m tests.sim.serve</code> serves that cluster to work on the screens.</li>
+<li>A published image for amd64 and arm64 (<code>ghcr.io/alex-lytvynenko-dev/eksplain</code>) and Helm chart (<code>oci://ghcr.io/alex-lytvynenko-dev/charts/eksplain</code>).</li>
+<li><code>docker run</code> with your kubeconfig. For an EKS kubeconfig, the cluster name, region and profile are taken from it.</li>
+<li>Chart option <code>persistence.enabled</code> to keep findings history on a volume.</li>
+<li>Findings history that survives a restart: when each finding was first seen, what is new or resolved, and the health score over time (<code>/api/changes</code>, <code>/api/history</code>).</li>
+<li>Muting a finding, a check in one namespace, or a check everywhere, with an optional reason and expiry. Muted findings do not count against the health score.</li>
+<li>Report download as HTML, Markdown, CSV or JSON (<code>/api/export</code>).</li>
+<li><code>GET /api/findings</code> can search (<code>q</code>), and now lists the worst findings first and leaves out muted ones.</li>
+<li><code>make check</code>: one gate for lint, types, unit tests and the frontend build. A pre-push hook (<code>make setup</code>) and GitHub Actions run it.</li>
+<li>Guard tests: every check needs docs, a unit test and a live scenario; the Helm chart may only grant read verbs; the AWS collector may only call approved read-only operations.</li>
+<li><code>make scenario ID=&lt;id&gt;</code>: verify one scenario against the mock lab without a deploy.</li>
+<li><code>make env-status</code>: a read-only health report for the mock lab.</li>
+<li>Agent rules and role skills for bb under <code>.bb/</code>.</li>
+<li><code>docs/how-it-works.md</code>: a short guide to the project and the mock lab for newcomers.</li>
+<li>A simulator in <code>backend/tests/sim/</code>: random clusters with known problems, run through the real Kubernetes collector and all checks. It lists the known gaps.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li>The chart installs with no settings: real AWS is the default, EKS checks turn on when <code>aws.clusterName</code> is set, and static credentials are off.</li>
+<li>The chart&#x27;s service is <code>ClusterIP</code> instead of a NodePort. Use a port-forward, or set <code>service.type=NodePort</code>.</li>
+<li><code>Dockerfile.backend</code> builds the dashboard itself, so it works on a fresh clone.</li>
+<li><code>eks.version</code> uses four more read-only AWS permissions: <code>eks:DescribeClusterVersions</code>, <code>eks:ListAddons</code>, <code>eks:DescribeAddon</code> and <code>eks:DescribeAddonVersions</code>. Without them the scan still works, but support dates come from a built-in table and add-ons are not checked.</li>
+<li>Targets that change the mock lab need <code>LIVE=1</code>, check that <code>VM_HOST</code> matches the saved kubeconfig, and run one at a time.</li>
+<li><code>VM_HOST</code> defaults to <code>pi</code> instead of <code>server</code>.</li>
+<li>Scenarios are not applied unless the cluster is at its clean baseline.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li>The dashboard no longer shows &quot;100 Healthy&quot; when the cluster cannot be read. It says so, shows no score, and <code>GET /api/cluster</code> returns <code>health_score: null</code> with the new <code>cluster_readable</code> and <code>cluster_error</code> fields.</li>
+<li><code>eks.version</code> on real clusters: support dates come from AWS instead of invented values, and add-on versions come from the EKS API instead of tags that only the mock lab has.</li>
+<li><code>pvc.unbound</code> had a live scenario but no expected finding, so the scenario run never verified it.</li>
+<li><code>make check</code> could pass on macOS although a tool had failed, because GNU Make 3.81 ignores <code>.SHELLFLAGS</code>.</li>
+<li><code>make deploy</code> now replaces the running pod. The image tag never changed, so Kubernetes kept the old version running.</li>
+<li><code>make deploy</code> removes only older eksplain images from the mock host. Before, it deleted every untagged docker image there.</li>
+<li><code>make verify-backend</code> removes the scenarios it applied.</li>
+<li>Mock lab: the mock AWS data is seeded again whenever the moto service starts. Before, a host reboot left moto empty and every EKS check was skipped until <code>make vm-provision</code> was run again.</li>
+</ul>
+<h2 id="v0.1.0">Version 0.1.0<span class="date">2026-12-22</span></h2>
+<p>First public release.</p>
+<h3>Added</h3>
+<ul>
+<li>Read-only diagnostic backend (FastAPI): collects a Kubernetes snapshot and an AWS snapshot, runs pure checks over them, and publishes findings through a REST API and a server-sent events stream.</li>
+<li>20 checks. Kubernetes: <code>pod.crashloop</code>, <code>pod.oomkilled</code>, <code>pod.imagepull</code>, <code>pod.pending.resources</code>, <code>pod.pending.scheduling</code>, <code>pod.probes</code>, <code>pvc.unbound</code>, <code>node.notready</code>, <code>svc.noendpoints</code>, <code>dns.coredns</code>, <code>workload.noresources</code>, <code>api.deprecated</code>. EKS: <code>eks.version</code>, <code>eks.cni.ip_exhaustion</code>, <code>eks.auth</code>, <code>eks.irsa</code>, <code>eks.nodegroup</code>, <code>eks.ebs_csi</code>, <code>eks.lb_controller</code>, <code>eks.aws_unreachable</code>.</li>
+<li>React dashboard (Vite, TypeScript, TanStack Query, Tailwind), served by the backend in a cluster install.</li>
+<li>Helm chart with a read-only <code>ClusterRole</code> (<code>get</code>/<code>list</code>/<code>watch</code> only), NodePort service on 30080, and IRSA or static-credential options for AWS.</li>
+<li>Real AWS support without code changes: leave <code>EKSPLAIN_AWS_ENDPOINT_URL</code> unset and set <code>EKSPLAIN_AWS_ENABLED=true</code>.</li>
+<li>Mock lab: k3s plus moto provisioned over SSH, with a broken-workload scenario for every check. <code>VM_HOST</code> selects the host, including a Raspberry Pi 5.</li>
+<li>Documentation: README, API reference, check reference and dashboard notes. Apache-2.0 license.</li>
+</ul>
+<h3>Known limitations</h3>
+<ul>
+<li>Findings are held in memory. They are lost when the pod restarts, and no scan history is kept.</li>
+<li>The API and dashboard have no authentication. Do not expose the NodePort service to untrusted networks; use a port-forward, an ingress with auth, or a network policy.</li>
+<li>The AWS checks have been exercised against moto only, not yet against a real EKS cluster.</li>
+<li>Verification runs through the <code>make verify-*</code> targets against the mock lab. There is no CI pipeline and no published container image: build <code>Dockerfile.backend</code> yourself.</li>
+<li>Python 3.12 only.</li>
+</ul></div></section>
+</main>
+<footer><div class="wrap fgrid">
+<div><strong class="brand-f">eksplain</strong><p>Free, open source (Apache-2.0) and read-only. Version 0.3.1. Built by Alex Lytvynenko.</p></div>
+<div><h2>Project</h2><ul><li><a href="https://github.com/alex-lytvynenko-dev/eksplain">Source on GitHub</a></li><li><a href="https://github.com/alex-lytvynenko-dev/eksplain/releases">Releases</a></li><li><a href="/changelog/">Changelog</a></li><li><a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/api.md">API</a></li></ul></div>
+<div><h2>This site</h2><ul><li><a href="/checks/">All 24 checks</a></li><li><a href="/guides/">Troubleshooting guides</a></li><li><a href="/compare/">Compared with other tools</a></li><li><a href="/install/">Install</a></li></ul></div>
+<div><h2>Practise on keeplearning.dev</h2><ul>
+<li><a href="https://keeplearning.dev/k8s/">Kubernetes quiz and practice</a></li><li><a href="https://keeplearning.dev/helm/">Helm quiz</a></li><li><a href="https://keeplearning.dev/docker/">Docker quiz</a></li><li><a href="https://keeplearning.dev/">All IT quizzes</a></li></ul></div>
+</div>
+<div class="wrap small">Not affiliated with Amazon Web Services or the Kubernetes project. Amazon EKS is a trademark of Amazon.</div>
+</footer>
+<script>document.querySelectorAll('pre.code').forEach(function(p){var b=document.createElement('button');b.type='button';b.className='copy';b.textContent='Copy';b.addEventListener('click',function(){navigator.clipboard.writeText(p.innerText.replace(/\s*Copy$/,'')).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1600)})});p.appendChild(b)})</script>
+</body></html>

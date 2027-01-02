@@ -573,4 +573,6 @@ open(DIST+"/_headers","w").write("""/*
   Cache-Control: public, max-age=3600
 """)
 shutil.copy(HERE + "/src/style.css", DIST + "/style.css")
+# Google Search Console ownership file
+open(DIST + "/google0d9a2e2dbd780f8a.html", "w").write("google-site-verification: google0d9a2e2dbd780f8a.html")
 print("built", sum(len(f) for _,_,f in os.walk(DIST)), "files;", len(urls), "pages; version", VERSION)

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Service has no endpoints: why traffic goes nowhere | eksplain</title>
+<meta name="description" content="A Kubernetes Service with no ready endpoints sends traffic nowhere. Check the selector, the pod labels and readiness, with the exact kubectl commands.">
+<link rel="canonical" href="https://eksplain.lakeguard.dev/guides/service-no-endpoints/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#0E1B2E">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preload" href="/fonts/jost-500.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="eksplain">
+<meta property="og:title" content="Service has no endpoints: why traffic goes nowhere | eksplain">
+<meta property="og:description" content="A Kubernetes Service with no ready endpoints sends traffic nowhere. Check the selector, the pod labels and readiness, with the exact kubectl commands.">
+<meta property="og:url" content="https://eksplain.lakeguard.dev/guides/service-no-endpoints/">
+<meta property="og:image" content="https://eksplain.lakeguard.dev/img/social.png">
+<meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="eksplain: a lighthouse beam picks out one faulty container on a cargo ship. Sheds light on every fault.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://eksplain.lakeguard.dev/#org", "name": "eksplain", "url": "https://eksplain.lakeguard.dev/", "logo": "https://eksplain.lakeguard.dev/favicon.svg", "sameAs": ["https://github.com/alex-lytvynenko-dev/eksplain"]}, {"@type": "WebSite", "@id": "https://eksplain.lakeguard.dev/#site", "url": "https://eksplain.lakeguard.dev/", "name": "eksplain", "inLanguage": "en", "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}}, {"@type": "TechArticle", "headline": "Service has no endpoints: why traffic goes nowhere", "description": "A Kubernetes Service with no ready endpoints sends traffic nowhere. Check the selector, the pod labels and readiness, with the exact kubectl commands.", "inLanguage": "en", "dateModified": "2027-01-02", "author": {"@type": "Person", "name": "Alex Lytvynenko"}, "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}, "mainEntityOfPage": "https://eksplain.lakeguard.dev/guides/service-no-endpoints/"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "eksplain", "item": "https://eksplain.lakeguard.dev/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://eksplain.lakeguard.dev/guides/"}, {"@type": "ListItem", "position": 3, "name": "Service has no endpoints: why traffic goes nowhere", "item": "https://eksplain.lakeguard.dev/guides/service-no-endpoints/"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="/"><img src="/favicon.svg" width="34" height="34" alt="">eksplain</a>
+<nav aria-label="Main"><a class="nl" href="/checks/">Checks</a><a class="nl" href="/guides/" aria-current=page>Guides</a><a class="nl" href="/compare/">Compare</a><a class="nl" href="/install/">Install</a><a class="nl" href="/learn/">Learn</a><a class="btn small" href="https://github.com/alex-lytvynenko-dev/eksplain">GitHub</a></nav>
+</div></header>
+<main id="main">
+<section class="pagehead"><div class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">eksplain</a> / <a href="/guides/">Guides</a> / Service has no endpoints: why traffic goes nowhere</nav><p class="eyebrow">Storage and network</p><h1>Service has no endpoints: why traffic goes nowhere</h1><p class="lead">A Service routes traffic to the ready pods that match its selector. If none match, or none is ready, the Service has no endpoints and connections fail or time out.</p>
+</div><div class="scallop" aria-hidden="true"></div></section>
+<section class="paper"><div class="wrap narrow prose">
+<h2>Common causes</h2>
+<ul class="tick"><li>The selector does not match the pod labels, often a small typo or a label that changed in a new Deployment.</li><li>The pods exist but are not Ready, because a readiness probe fails.</li><li>There are no pods at all: the Deployment is scaled to zero or its pods are crashing.</li><li>The Service port and the container port do not match (the endpoints exist, but the connection is refused).</li></ul>
+<h2>Check it yourself</h2>
+<pre class="code"><code>kubectl get svc &lt;service&gt; -n &lt;namespace&gt; -o jsonpath=&#x27;{.spec.selector}&#x27;
+kubectl get pods -n &lt;namespace&gt; -l &lt;key&gt;=&lt;value&gt; --show-labels
+kubectl get endpoints &lt;service&gt; -n &lt;namespace&gt;
+kubectl describe pod &lt;pod&gt; -n &lt;namespace&gt;          # readiness probe events</code></pre>
+<h2>How to fix it</h2>
+<ol class="steps"><li>Make the Service selector and the pod template labels identical.</li><li>If the pods are not Ready, fix the readiness probe or the application.</li><li>Check that <code>targetPort</code> is the port the container listens on.</li></ol>
+<h2>How eksplain finds it</h2>
+<p>eksplain flags a Service with a selector whose Endpoints object has no ready address. Headless, ExternalName and selector-less Services are excluded, as are Services younger than a minute and workloads scaled to zero.</p>
+<p>The check is <code>svc.noendpoints</code>, severity <span class="sev s-high">high</span>. <a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/checks.md">Detection details on GitHub</a>.</p>
+<aside class="learnbox"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><div><h2>Practise this</h2><p>Practise Services, labels and selectors. <a href="https://keeplearning.dev/k8s/">Kubernetes Services and selectors, free quiz and hands-on tasks on keeplearning.dev</a>.</p></div></aside>
+<h2>Related guides</h2>
+<ul class="plain"><li><a href="/guides/coredns-not-working/">CoreDNS not working: when nothing in the cluster can resolve names</a></li><li><a href="/guides/crashloopbackoff/">CrashLoopBackOff: causes and how to fix it</a></li><li><a href="/install/">Install eksplain and scan your own cluster</a></li></ul>
+</div></section>
+</main>
+<footer><div class="wrap fgrid">
+<div><strong class="brand-f">eksplain</strong><p>Free, open source (Apache-2.0) and read-only. Version 0.3.1. Built by Alex Lytvynenko.</p></div>
+<div><h2>Project</h2><ul><li><a href="https://github.com/alex-lytvynenko-dev/eksplain">Source on GitHub</a></li><li><a href="https://github.com/alex-lytvynenko-dev/eksplain/releases">Releases</a></li><li><a href="/changelog/">Changelog</a></li><li><a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/api.md">API</a></li></ul></div>
+<div><h2>This site</h2><ul><li><a href="/checks/">All 24 checks</a></li><li><a href="/guides/">Troubleshooting guides</a></li><li><a href="/compare/">Compared with other tools</a></li><li><a href="/install/">Install</a></li></ul></div>
+<div><h2>Practise on keeplearning.dev</h2><ul>
+<li><a href="https://keeplearning.dev/k8s/">Kubernetes quiz and practice</a></li><li><a href="https://keeplearning.dev/helm/">Helm quiz</a></li><li><a href="https://keeplearning.dev/docker/">Docker quiz</a></li><li><a href="https://keeplearning.dev/">All IT quizzes</a></li></ul></div>
+</div>
+<div class="wrap small">Not affiliated with Amazon Web Services or the Kubernetes project. Amazon EKS is a trademark of Amazon.</div>
+</footer>
+<script>document.querySelectorAll('pre.code').forEach(function(p){var b=document.createElement('button');b.type='button';b.className='copy';b.textContent='Copy';b.addEventListener('click',function(){navigator.clipboard.writeText(p.innerText.replace(/\s*Copy$/,'')).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1600)})});p.appendChild(b)})</script>
+</body></html>

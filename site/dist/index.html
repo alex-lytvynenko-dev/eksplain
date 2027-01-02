@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>eksplain: find what is wrong with your Kubernetes or EKS cluster</title>
+<meta name="description" content="Free, open-source, read-only dashboard for Kubernetes and Amazon EKS. 24 checks find crash loops, OOMKills, IRSA and aws-auth mistakes and show the cause and the commands to fix them.">
+<link rel="canonical" href="https://eksplain.lakeguard.dev/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#0E1B2E">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preload" href="/fonts/jost-500.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="eksplain">
+<meta property="og:title" content="eksplain: sheds light on every Kubernetes and EKS fault">
+<meta property="og:description" content="Free, open-source, read-only dashboard for Kubernetes and Amazon EKS. 24 checks find crash loops, OOMKills, IRSA and aws-auth mistakes and show the cause and the commands to fix them.">
+<meta property="og:url" content="https://eksplain.lakeguard.dev/">
+<meta property="og:image" content="https://eksplain.lakeguard.dev/img/social.png">
+<meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="eksplain: a lighthouse beam picks out one faulty container on a cargo ship. Sheds light on every fault.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://eksplain.lakeguard.dev/#org", "name": "eksplain", "url": "https://eksplain.lakeguard.dev/", "logo": "https://eksplain.lakeguard.dev/favicon.svg", "sameAs": ["https://github.com/alex-lytvynenko-dev/eksplain"]}, {"@type": "WebSite", "@id": "https://eksplain.lakeguard.dev/#site", "url": "https://eksplain.lakeguard.dev/", "name": "eksplain", "inLanguage": "en", "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}}, {"@type": "SoftwareApplication", "@id": "https://eksplain.lakeguard.dev/#app", "name": "eksplain", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Windows (Docker)", "softwareVersion": "0.3.1", "license": "https://www.apache.org/licenses/LICENSE-2.0", "url": "https://eksplain.lakeguard.dev/", "downloadUrl": "https://github.com/alex-lytvynenko-dev/eksplain/releases", "codeRepository": "https://github.com/alex-lytvynenko-dev/eksplain", "description": "Free, read-only dashboard that finds problems in Kubernetes and Amazon EKS clusters and shows the cause and the fix.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Alex Lytvynenko"}, "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is eksplain?", "acceptedAnswer": {"@type": "Answer", "text": "A dashboard that scans a Kubernetes or Amazon EKS cluster with 24 checks. For each problem it shows the likely cause, commands you can copy to fix it, and the evidence: log lines, events or what AWS answered."}}, {"@type": "Question", "name": "Can it change my cluster?", "acceptedAnswer": {"@type": "Answer", "text": "No. The Helm chart's ClusterRole grants get, list and watch, plus get on pod logs, and nothing else. The IAM policy for EKS has nine read calls and no write calls."}}, {"@type": "Question", "name": "Does it send data anywhere?", "acceptedAnswer": {"@type": "Answer", "text": "No telemetry, no account. It talks to your cluster and to AWS. If you set a Slack or webhook address, new problems are sent there."}}, {"@type": "Question", "name": "Is it safe to leave running?", "acceptedAnswer": {"@type": "Answer", "text": "It has no login. Anyone who can open the page can read it, and the problem pages show raw log lines, which can contain secrets. The Docker command binds to 127.0.0.1 for that reason. Do not expose it to a network you do not trust. The Docker command also mounts your whole ~/.aws folder read-only. If you prefer, pass AWS_ACCESS_KEY_ID and the other variables instead."}}, {"@type": "Question", "name": "Which clusters has it run on?", "acceptedAnswer": {"@type": "Answer", "text": "A single-node k3s cluster, and many simulated clusters in the test suite. The README has steps for kind, k3d, minikube and Docker Desktop. GKE and AKS kubeconfigs call login plugins (gke-gcloud-auth-plugin, kubelogin) that are not in the image, so the Docker command will not work there as it is. Installing with Helm inside the cluster should work, but nobody has tried it."}}, {"@type": "Question", "name": "Does it work on a real EKS cluster?", "acceptedAnswer": {"@type": "Answer", "text": "That has not been tried yet. The EKS checks have only run against a mock of the AWS APIs, and were written from the AWS documentation. The Kubernetes checks do not depend on AWS. If you try the EKS checks, please tell us what you see on GitHub."}}, {"@type": "Question", "name": "What does it cost?", "acceptedAnswer": {"@type": "Answer", "text": "Nothing. It is Apache-2.0 licensed and there is no paid tier at the moment."}}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="/"><img src="/favicon.svg" width="34" height="34" alt="">eksplain</a>
+<nav aria-label="Main"><a class="nl" href="/checks/">Checks</a><a class="nl" href="/guides/">Guides</a><a class="nl" href="/compare/">Compare</a><a class="nl" href="/install/">Install</a><a class="nl" href="/learn/">Learn</a><a class="btn small" href="https://github.com/alex-lytvynenko-dev/eksplain">GitHub</a></nav>
+</div></header>
+<main id="main">
+
+<section class="hero"><div class="wrap herogrid">
+<div>
+<p class="eyebrow">Kubernetes and Amazon EKS</p>
+<h1>See what is wrong with your cluster, and how to fix it</h1>
+<p class="lead">eksplain reads a Kubernetes or Amazon EKS cluster, lists what is broken, and gives the likely cause with commands to try. It runs in your browser and cannot change anything.</p>
+<p class="cta"><a class="btn" href="/install/">Install</a> <a class="btn ghost" href="https://github.com/alex-lytvynenko-dev/eksplain">Source on GitHub</a></p>
+</div>
+<img class="hero-img" src="/img/hero.svg" width="1600" height="800" alt="eksplain: a lighthouse beam picks out one faulty container on a cargo ship. Slogan: Sheds light on every fault, for Kubernetes and Amazon EKS.">
+</div>
+<div class="wrap">
+<pre class="code" aria-label="Install command"><code>docker run --rm --name eksplain -p 127.0.0.1:8000:8000 \
+  -v ~/.kube:/root/.kube:ro -v ~/.aws:/root/.aws:ro -v eksplain-data:/data \
+  ghcr.io/alex-lytvynenko-dev/eksplain</code></pre>
+<p class="note">Then open http://localhost:8000. You need Docker and a kubectl context that works. This is fine as it is on macOS and Windows. A cluster on the same Linux machine needs <code>--network host</code>, see the <a href="/install/#docker">install page</a>.</p>
+</div>
+<div class="scallop" aria-hidden="true"></div></section>
+
+<section id="tour" class="paper"><div class="wrap">
+<p class="eyebrow dk">How it works</p>
+<h2>Scan, open the worst problem, copy the command</h2>
+<p class="sub">The overview shows a ship for every node and a container for every pod. A lit container has a problem. Click it to see the cause, the steps and the evidence.</p>
+<div class="frame"><img src="/img/demo.gif" width="1360" height="850" loading="lazy" alt="A short tour: the overview shows a crashing pod lit up, one click opens its problem with the cause and the commands to fix it, then the list of checks and the health score over time."></div>
+<p class="cap">Sample data from a made-up cluster, eksplain 0.3.1.</p>
+</div></section>
+
+<section class="night" id="features"><div class="wrap">
+<p class="eyebrow">What it does</p>
+<h2>What you get</h2>
+<ul class="cards"><li><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21h6M10 21l1-11h2l1 11M10.5 10h3M11 10V7l1-2 1 2v3M4 6l4 1M20 6l-4 1M4 10l4-1M20 10l-4-1"/></svg><h3>Worst problem first</h3><p>Findings with one cause are one entry, named after the broken thing: &ldquo;checkout-api keeps crashing&rdquo;, where other tools list three CrashLoopBackOff pods.</p></li><li><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7l1.5 1.5L9 6M5 13l1.5 1.5L9 12M5 19l1.5 1.5L9 18M12 7h8M12 13h8M12 19h8"/></svg><h3>Commands with your names in them</h3><p>Each problem has numbered steps. The kubectl commands already contain your pod, namespace and container.</p></li><li><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 11a3.500 3.500 0 0 0 1 7z"/></svg><h3>EKS problems kubectl does not show</h3><p>IAM roles that do not exist, subnets running out of addresses, versions leaving support, a missing EBS driver, node groups EKS reports as unhealthy.</p></li><li><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg><h3>History</h3><p>When a problem first appeared, what is new or fixed since the last scan, and the health score over time. It is kept in a file if you mount a volume.</p></li><li><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17h12l-1.5-2v-4a4.5 4.5 0 0 0-9 0v4zM10 20h4"/></svg><h3>Alerts</h3><p>Each new problem goes to Slack or a webhook once. You can mute a problem for a while or for good, and write down why.</p></li><li><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4"/></svg><h3>See what was skipped</h3><p>The Checks page lists what ran, what passed and what was skipped because a permission or an AWS answer was missing.</p></li></ul>
+</div></section>
+
+<section class="paper"><div class="wrap split">
+<div><p class="eyebrow dk">A problem page</p><h2>The cause, the steps and the evidence</h2>
+<p>Every problem page says why eksplain reported it: the log lines, the events or the answer from AWS. The steps below are for a crashing pod in the sample cluster.</p>
+<div class="sample" role="figure" aria-label="Text of one problem from the sample cluster">
+<p class="tag">Sample cluster shop-prod &middot; High &middot; namespace shop</p>
+<h3>checkout-api keeps crashing</h3>
+<p>Container &ldquo;app&rdquo; exits with code 1 soon after it starts, so Kubernetes keeps restarting it (23 restarts). First seen 7 days ago.</p>
+<p class="lbl">What eksplain saw, the last log lines of the previous run</p>
+<pre class="log">INFO  starting checkout-api 1.8.2
+INFO  connecting to postgres at orders-db:5432
+FATAL password authentication failed for user "checkout"</pre>
+<p class="lbl">Steps it suggests</p>
+<ol>
+<li>Read the full log of the run that crashed: <code>kubectl logs checkout-api-dthdztvrs-2q7mj -n shop -c app --previous</code></li>
+<li>Check what changed in the last releases: <code>kubectl rollout history deployment/checkout-api -n shop</code></li>
+<li>If the latest release caused it, go back: <code>kubectl rollout undo deployment/checkout-api -n shop</code></li>
+</ol></div>
+<p><a href="/checks/">See all 24 checks</a> or read <a href="/guides/">the troubleshooting guides</a>.</p></div>
+<div class="frame"><img src="/img/problem-light.webp" width="1360" height="860" alt="A problem page in eksplain: the cause, numbered steps with commands to copy, and the last log lines" loading=lazy></div>
+</div></section>
+
+<section class="night"><div class="wrap">
+<p class="eyebrow">The dashboard</p>
+<h2>Light, dark, and on a phone</h2>
+<p class="sub">The page updates when a scan finishes. It has a light and a dark theme and a layout for phones. Nothing loads from outside your cluster, because clusters often have no internet access.</p>
+<div class="duo">
+<figure class="frame"><img src="/img/overview-light.webp" width="1360" height="860" alt="The eksplain overview in the light theme: health score 54 out of 100, a map of four nodes, and the first problems" loading=lazy><figcaption>Light</figcaption>
+<div class="phoneframe"><img src="/img/phone-light.webp" width="390" height="844" alt="The eksplain overview on a phone in the light theme" loading=lazy></div></figure>
+<figure class="frame"><img src="/img/overview-dark.webp" width="1360" height="860" alt="The eksplain overview in the dark theme, the same cluster" loading=lazy><figcaption>Dark</figcaption></figure>
+</div>
+</div></section>
+
+<section class="paper" id="eks"><div class="wrap">
+<p class="eyebrow dk">Amazon EKS</p>
+<h2>The EKS checks read IAM and AWS too</h2>
+<div class="two">
+<ul class="tick">
+<li>Cluster and add-on versions against the AWS support calendar</li>
+<li>Free IP addresses in the node groups' subnets, and nodes that could not give a pod an address</li>
+<li>The <code>aws-auth</code> ConfigMap and the node roles in it</li>
+<li>IRSA annotations that name a role that does not exist</li>
+<li>Managed node group health</li>
+<li>The EBS CSI driver, and load balancers that never got an address</li>
+</ul>
+<div class="card"><h3>Read-only on AWS too</h3><p>The IAM policy has nine read calls and nothing that writes. See <a href="/install/#eks">the policy and the Helm install</a>.</p>
+<p class="limit">The EKS checks have only run against a mock of the AWS APIs so far, not on a real EKS cluster. The Kubernetes checks do not depend on AWS.</p></div>
+</div>
+</div></section>
+
+<section class="night" id="who"><div class="wrap two">
+<div><p class="eyebrow">Who it is for</p><h2>Small teams, and whoever is on call</h2>
+<ul class="tick">
+<li>Teams that run Kubernetes or EKS without a platform group</li>
+<li>Whoever is on call and wants a likely cause and a command to try</li>
+<li>Anyone learning Kubernetes who wants to see why a pod fails</li>
+</ul></div>
+<div class="card dkcard"><h3>What it does not do</h3>
+<ul class="plain"><li>No metrics or tracing. It does not replace Prometheus or an APM.</li>
+<li>One cluster per install. No multi-cluster view.</li>
+<li>No login and no roles, so keep it on a trusted network.</li>
+<li>History is stored in a file on one volume. Without a volume it starts empty after a restart.</li>
+<li>No AI explanations. The causes and steps are written by hand for each check.</li></ul>
+<p><a href="/compare/">How it differs from k9s, Lens, Robusta, K8sGPT and others</a></p></div>
+</div></section>
+
+<section class="paper" id="faq"><div class="wrap narrow">
+<p class="eyebrow dk">FAQ</p>
+<h2>Questions</h2>
+<details><summary>What is eksplain?</summary><p>A dashboard that scans a Kubernetes or Amazon EKS cluster with 24 checks. For each problem it shows the likely cause, commands you can copy to fix it, and the evidence: log lines, events or what AWS answered.</p></details><details><summary>Can it change my cluster?</summary><p>No. The Helm chart&#x27;s ClusterRole grants get, list and watch, plus get on pod logs, and nothing else. The IAM policy for EKS has nine read calls and no write calls.</p></details><details><summary>Does it send data anywhere?</summary><p>No telemetry, no account. It talks to your cluster and to AWS. If you set a Slack or webhook address, new problems are sent there.</p></details><details><summary>Is it safe to leave running?</summary><p>It has no login. Anyone who can open the page can read it, and the problem pages show raw log lines, which can contain secrets. The Docker command binds to 127.0.0.1 for that reason. Do not expose it to a network you do not trust. The Docker command also mounts your whole ~/.aws folder read-only. If you prefer, pass AWS_ACCESS_KEY_ID and the other variables instead.</p></details><details><summary>Which clusters has it run on?</summary><p>A single-node k3s cluster, and many simulated clusters in the test suite. The README has steps for kind, k3d, minikube and Docker Desktop. GKE and AKS kubeconfigs call login plugins (gke-gcloud-auth-plugin, kubelogin) that are not in the image, so the Docker command will not work there as it is. Installing with Helm inside the cluster should work, but nobody has tried it.</p></details><details><summary>Does it work on a real EKS cluster?</summary><p>That has not been tried yet. The EKS checks have only run against a mock of the AWS APIs, and were written from the AWS documentation. The Kubernetes checks do not depend on AWS. If you try the EKS checks, please tell us what you see on GitHub.</p></details><details><summary>What does it cost?</summary><p>Nothing. It is Apache-2.0 licensed and there is no paid tier at the moment.</p></details>
+</div></section>
+
+<section class="cta2"><div class="wrap">
+<div class="rule" aria-hidden="true"><i></i></div>
+<h2>Install it</h2>
+<p class="sub">One Docker command, or Helm inside the cluster. If a finding needs a concept you want to brush up on, <a href="https://keeplearning.dev/k8s/">keeplearning.dev has free Kubernetes quizzes and hands-on tasks</a>, and <a href="/learn/">this site lists the ones that match the problems above</a>.</p>
+<p class="cta"><a class="btn" href="/install/">Install eksplain</a> <a class="btn ghost" href="https://github.com/alex-lytvynenko-dev/eksplain/releases">Release 0.3.1</a> <a class="btn ghost" href="/changelog/">Changelog</a></p>
+<p class="about">Built by Alex Lytvynenko as an open-source project. Current version 0.3.1.</p>
+</div></section>
+
+</main>
+<footer><div class="wrap fgrid">
+<div><strong class="brand-f">eksplain</strong><p>Free, open source (Apache-2.0) and read-only. Version 0.3.1. Built by Alex Lytvynenko.</p></div>
+<div><h2>Project</h2><ul><li><a href="https://github.com/alex-lytvynenko-dev/eksplain">Source on GitHub</a></li><li><a href="https://github.com/alex-lytvynenko-dev/eksplain/releases">Releases</a></li><li><a href="/changelog/">Changelog</a></li><li><a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/api.md">API</a></li></ul></div>
+<div><h2>This site</h2><ul><li><a href="/checks/">All 24 checks</a></li><li><a href="/guides/">Troubleshooting guides</a></li><li><a href="/compare/">Compared with other tools</a></li><li><a href="/install/">Install</a></li></ul></div>
+<div><h2>Practise on keeplearning.dev</h2><ul>
+<li><a href="https://keeplearning.dev/k8s/">Kubernetes quiz and practice</a></li><li><a href="https://keeplearning.dev/helm/">Helm quiz</a></li><li><a href="https://keeplearning.dev/docker/">Docker quiz</a></li><li><a href="https://keeplearning.dev/">All IT quizzes</a></li></ul></div>
+</div>
+<div class="wrap small">Not affiliated with Amazon Web Services or the Kubernetes project. Amazon EKS is a trademark of Amazon.</div>
+</footer>
+<script>document.querySelectorAll('pre.code').forEach(function(p){var b=document.createElement('button');b.type='button';b.className='copy';b.textContent='Copy';b.addEventListener('click',function(){navigator.clipboard.writeText(p.innerText.replace(/\s*Copy$/,'')).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1600)})});p.appendChild(b)})</script>
+</body></html>

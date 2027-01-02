@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Node NotReady: causes and what to check first | eksplain</title>
+<meta name="description" content="A node in NotReady cannot run pods. Common causes (kubelet, container runtime, disk or memory pressure, network) and the commands to investigate.">
+<link rel="canonical" href="https://eksplain.lakeguard.dev/guides/node-notready/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#0E1B2E">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preload" href="/fonts/jost-500.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="eksplain">
+<meta property="og:title" content="Node NotReady: causes and what to check first | eksplain">
+<meta property="og:description" content="A node in NotReady cannot run pods. Common causes (kubelet, container runtime, disk or memory pressure, network) and the commands to investigate.">
+<meta property="og:url" content="https://eksplain.lakeguard.dev/guides/node-notready/">
+<meta property="og:image" content="https://eksplain.lakeguard.dev/img/social.png">
+<meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="eksplain: a lighthouse beam picks out one faulty container on a cargo ship. Sheds light on every fault.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://eksplain.lakeguard.dev/#org", "name": "eksplain", "url": "https://eksplain.lakeguard.dev/", "logo": "https://eksplain.lakeguard.dev/favicon.svg", "sameAs": ["https://github.com/alex-lytvynenko-dev/eksplain"]}, {"@type": "WebSite", "@id": "https://eksplain.lakeguard.dev/#site", "url": "https://eksplain.lakeguard.dev/", "name": "eksplain", "inLanguage": "en", "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}}, {"@type": "TechArticle", "headline": "Node NotReady: causes and what to check first", "description": "A node in NotReady cannot run pods. Common causes (kubelet, container runtime, disk or memory pressure, network) and the commands to investigate.", "inLanguage": "en", "dateModified": "2027-01-02", "author": {"@type": "Person", "name": "Alex Lytvynenko"}, "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}, "mainEntityOfPage": "https://eksplain.lakeguard.dev/guides/node-notready/"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "eksplain", "item": "https://eksplain.lakeguard.dev/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://eksplain.lakeguard.dev/guides/"}, {"@type": "ListItem", "position": 3, "name": "Node NotReady: causes and what to check first", "item": "https://eksplain.lakeguard.dev/guides/node-notready/"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="/"><img src="/favicon.svg" width="34" height="34" alt="">eksplain</a>
+<nav aria-label="Main"><a class="nl" href="/checks/">Checks</a><a class="nl" href="/guides/" aria-current=page>Guides</a><a class="nl" href="/compare/">Compare</a><a class="nl" href="/install/">Install</a><a class="nl" href="/learn/">Learn</a><a class="btn small" href="https://github.com/alex-lytvynenko-dev/eksplain">GitHub</a></nav>
+</div></header>
+<main id="main">
+<section class="pagehead"><div class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">eksplain</a> / <a href="/guides/">Guides</a> / Node NotReady: causes and what to check first</nav><p class="eyebrow">Cluster health</p><h1>Node NotReady: causes and what to check first</h1><p class="lead">A node is NotReady when its kubelet stops reporting a healthy state. Pods on it are evicted after a few minutes, and new pods are not scheduled there. Pressure conditions (memory, disk, PIDs) are an early warning of the same problem.</p>
+</div><div class="scallop" aria-hidden="true"></div></section>
+<section class="paper"><div class="wrap narrow prose">
+<h2>Common causes</h2>
+<ul class="tick"><li>The kubelet or the container runtime stopped or cannot start.</li><li>The node is out of memory, disk space or process IDs.</li><li>The node lost its network connection to the control plane, or a CNI plugin is broken.</li><li>The instance was terminated or is impaired; on EKS the node group may be replacing it.</li></ul>
+<h2>Check it yourself</h2>
+<pre class="code"><code>kubectl get nodes
+kubectl describe node &lt;node&gt;            # Conditions and Events
+kubectl get pods -A -o wide --field-selector spec.nodeName=&lt;node&gt;
+# on the node: systemctl status kubelet; journalctl -u kubelet --since &quot;30 min ago&quot;; df -h</code></pre>
+<h2>How to fix it</h2>
+<ol class="steps"><li>Read the conditions in <code>describe node</code> to tell a resource problem from a kubelet problem.</li><li>Free disk or memory, or move workloads away with <code>kubectl drain</code>.</li><li>If the node cannot be repaired, replace it: on EKS terminate the instance and let the node group create another.</li></ol>
+<h2>How eksplain finds it</h2>
+<p>eksplain flags a node whose Ready condition is not True, or that reports MemoryPressure, DiskPressure or PIDPressure. It is a critical problem and shows all node conditions as evidence.</p>
+<p>The check is <code>node.notready</code>, severity <span class="sev s-crit">critical</span>. <a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/checks.md">Detection details on GitHub</a>.</p>
+<aside class="learnbox"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><div><h2>Practise this</h2><p>Practise processes, disks and services, where node problems end up. <a href="https://keeplearning.dev/linux/">Linux basics, free quiz and hands-on tasks on keeplearning.dev</a>.</p></div></aside>
+<h2>Related guides</h2>
+<ul class="plain"><li><a href="/guides/pod-pending-insufficient-resources/">Pod Pending: &ldquo;0/3 nodes are available: Insufficient cpu&rdquo;</a></li><li><a href="/guides/coredns-not-working/">CoreDNS not working: when nothing in the cluster can resolve names</a></li><li><a href="/install/">Install eksplain and scan your own cluster</a></li></ul>
+</div></section>
+</main>
+<footer><div class="wrap fgrid">
+<div><strong class="brand-f">eksplain</strong><p>Free, open source (Apache-2.0) and read-only. Version 0.3.1. Built by Alex Lytvynenko.</p></div>
+<div><h2>Project</h2><ul><li><a href="https://github.com/alex-lytvynenko-dev/eksplain">Source on GitHub</a></li><li><a href="https://github.com/alex-lytvynenko-dev/eksplain/releases">Releases</a></li><li><a href="/changelog/">Changelog</a></li><li><a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/api.md">API</a></li></ul></div>
+<div><h2>This site</h2><ul><li><a href="/checks/">All 24 checks</a></li><li><a href="/guides/">Troubleshooting guides</a></li><li><a href="/compare/">Compared with other tools</a></li><li><a href="/install/">Install</a></li></ul></div>
+<div><h2>Practise on keeplearning.dev</h2><ul>
+<li><a href="https://keeplearning.dev/k8s/">Kubernetes quiz and practice</a></li><li><a href="https://keeplearning.dev/helm/">Helm quiz</a></li><li><a href="https://keeplearning.dev/docker/">Docker quiz</a></li><li><a href="https://keeplearning.dev/">All IT quizzes</a></li></ul></div>
+</div>
+<div class="wrap small">Not affiliated with Amazon Web Services or the Kubernetes project. Amazon EKS is a trademark of Amazon.</div>
+</footer>
+<script>document.querySelectorAll('pre.code').forEach(function(p){var b=document.createElement('button');b.type='button';b.className='copy';b.textContent='Copy';b.addEventListener('click',function(){navigator.clipboard.writeText(p.innerText.replace(/\s*Copy$/,'')).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1600)})});p.appendChild(b)})</script>
+</body></html>

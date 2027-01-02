@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ImagePullBackOff and ErrImagePull: why the image cannot be pulled | eksplain</title>
+<meta name="description" content="ImagePullBackOff means Kubernetes cannot download the container image. Causes such as a wrong tag, a private registry without a pull secret, and how to check each.">
+<link rel="canonical" href="https://eksplain.lakeguard.dev/guides/imagepullbackoff/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#0E1B2E">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preload" href="/fonts/jost-500.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="eksplain">
+<meta property="og:title" content="ImagePullBackOff and ErrImagePull: why the image cannot be pulled | eksplain">
+<meta property="og:description" content="ImagePullBackOff means Kubernetes cannot download the container image. Causes such as a wrong tag, a private registry without a pull secret, and how to check each.">
+<meta property="og:url" content="https://eksplain.lakeguard.dev/guides/imagepullbackoff/">
+<meta property="og:image" content="https://eksplain.lakeguard.dev/img/social.png">
+<meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="eksplain: a lighthouse beam picks out one faulty container on a cargo ship. Sheds light on every fault.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://eksplain.lakeguard.dev/#org", "name": "eksplain", "url": "https://eksplain.lakeguard.dev/", "logo": "https://eksplain.lakeguard.dev/favicon.svg", "sameAs": ["https://github.com/alex-lytvynenko-dev/eksplain"]}, {"@type": "WebSite", "@id": "https://eksplain.lakeguard.dev/#site", "url": "https://eksplain.lakeguard.dev/", "name": "eksplain", "inLanguage": "en", "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}}, {"@type": "TechArticle", "headline": "ImagePullBackOff and ErrImagePull: why the image cannot be pulled", "description": "ImagePullBackOff means Kubernetes cannot download the container image. Causes such as a wrong tag, a private registry without a pull secret, and how to check each.", "inLanguage": "en", "dateModified": "2027-01-02", "author": {"@type": "Person", "name": "Alex Lytvynenko"}, "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}, "mainEntityOfPage": "https://eksplain.lakeguard.dev/guides/imagepullbackoff/"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "eksplain", "item": "https://eksplain.lakeguard.dev/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://eksplain.lakeguard.dev/guides/"}, {"@type": "ListItem", "position": 3, "name": "ImagePullBackOff and ErrImagePull: why the image cannot be pulled", "item": "https://eksplain.lakeguard.dev/guides/imagepullbackoff/"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="/"><img src="/favicon.svg" width="34" height="34" alt="">eksplain</a>
+<nav aria-label="Main"><a class="nl" href="/checks/">Checks</a><a class="nl" href="/guides/" aria-current=page>Guides</a><a class="nl" href="/compare/">Compare</a><a class="nl" href="/install/">Install</a><a class="nl" href="/learn/">Learn</a><a class="btn small" href="https://github.com/alex-lytvynenko-dev/eksplain">GitHub</a></nav>
+</div></header>
+<main id="main">
+<section class="pagehead"><div class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">eksplain</a> / <a href="/guides/">Guides</a> / ImagePullBackOff and ErrImagePull: why the image cannot be pulled</nav><p class="eyebrow">Workloads</p><h1>ImagePullBackOff and ErrImagePull: why the image cannot be pulled</h1><p class="lead">ErrImagePull is the first failed download. ImagePullBackOff is the status while Kubernetes waits before it tries again. The kubelet's message tells you which of a handful of causes it is.</p>
+</div><div class="scallop" aria-hidden="true"></div></section>
+<section class="paper"><div class="wrap narrow prose">
+<h2>Common causes</h2>
+<ul class="tick"><li>A typo in the image name or tag, or a tag that was never pushed (&ldquo;manifest unknown&rdquo;, &ldquo;not found&rdquo;).</li><li>A private registry and no <code>imagePullSecrets</code> on the pod or its ServiceAccount (&ldquo;unauthorized&rdquo;).</li><li>Expired registry credentials, for example an ECR token (valid for 12 hours) that was copied into a Secret.</li><li>The node cannot reach the registry: a proxy, a firewall, a missing NAT gateway or VPC endpoint.</li><li>Docker Hub rate limits on anonymous pulls.</li></ul>
+<h2>Check it yourself</h2>
+<pre class="code"><code>kubectl describe pod &lt;pod&gt; -n &lt;namespace&gt;        # the Events section has the exact pull error
+kubectl get pod &lt;pod&gt; -n &lt;namespace&gt; -o jsonpath=&#x27;{.spec.containers[*].image}&#x27;
+kubectl get secret -n &lt;namespace&gt;                    # is the pull secret there?
+# from a node or a debug pod: can it reach the registry?</code></pre>
+<h2>How to fix it</h2>
+<ol class="steps"><li>Read the message in <code>describe</code>. &ldquo;not found&rdquo; is the name or tag, &ldquo;unauthorized&rdquo; is credentials, a timeout is the network.</li><li>Create the registry Secret with <code>kubectl create secret docker-registry</code> and reference it in <code>imagePullSecrets</code>.</li><li>On EKS with ECR, give the node role the <code>AmazonEC2ContainerRegistryReadOnly</code> permissions instead of copying tokens.</li></ol>
+<h2>How eksplain finds it</h2>
+<p>eksplain flags containers waiting with ImagePullBackOff, ErrImagePull or InvalidImageName, init containers included. The problem page shows the image reference and the kubelet's own message.</p>
+<p>The check is <code>pod.imagepull</code>, severity <span class="sev s-high">high</span>. <a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/checks.md">Detection details on GitHub</a>.</p>
+<aside class="learnbox"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><div><h2>Practise this</h2><p>Practise images, tags and registries. <a href="https://keeplearning.dev/docker/">Docker images and registries, free quiz and hands-on tasks on keeplearning.dev</a>.</p></div></aside>
+<h2>Related guides</h2>
+<ul class="plain"><li><a href="/guides/crashloopbackoff/">CrashLoopBackOff: causes and how to fix it</a></li><li><a href="/guides/pvc-pending/">PersistentVolumeClaim stuck in Pending: find out why it does not bind</a></li><li><a href="/install/">Install eksplain and scan your own cluster</a></li></ul>
+</div></section>
+</main>
+<footer><div class="wrap fgrid">
+<div><strong class="brand-f">eksplain</strong><p>Free, open source (Apache-2.0) and read-only. Version 0.3.1. Built by Alex Lytvynenko.</p></div>
+<div><h2>Project</h2><ul><li><a href="https://github.com/alex-lytvynenko-dev/eksplain">Source on GitHub</a></li><li><a href="https://github.com/alex-lytvynenko-dev/eksplain/releases">Releases</a></li><li><a href="/changelog/">Changelog</a></li><li><a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/api.md">API</a></li></ul></div>
+<div><h2>This site</h2><ul><li><a href="/checks/">All 24 checks</a></li><li><a href="/guides/">Troubleshooting guides</a></li><li><a href="/compare/">Compared with other tools</a></li><li><a href="/install/">Install</a></li></ul></div>
+<div><h2>Practise on keeplearning.dev</h2><ul>
+<li><a href="https://keeplearning.dev/k8s/">Kubernetes quiz and practice</a></li><li><a href="https://keeplearning.dev/helm/">Helm quiz</a></li><li><a href="https://keeplearning.dev/docker/">Docker quiz</a></li><li><a href="https://keeplearning.dev/">All IT quizzes</a></li></ul></div>
+</div>
+<div class="wrap small">Not affiliated with Amazon Web Services or the Kubernetes project. Amazon EKS is a trademark of Amazon.</div>
+</footer>
+<script>document.querySelectorAll('pre.code').forEach(function(p){var b=document.createElement('button');b.type='button';b.className='copy';b.textContent='Copy';b.addEventListener('click',function(){navigator.clipboard.writeText(p.innerText.replace(/\s*Copy$/,'')).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1600)})});p.appendChild(b)})</script>
+</body></html>

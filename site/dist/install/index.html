@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install eksplain: one Docker command or Helm, for Kubernetes and EKS</title>
+<meta name="description" content="Install eksplain with one docker run against your kubectl context, or with Helm inside the cluster. Read-only IAM policy and IRSA steps for Amazon EKS.">
+<link rel="canonical" href="https://eksplain.lakeguard.dev/install/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#0E1B2E">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preload" href="/fonts/jost-500.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="eksplain">
+<meta property="og:title" content="Install eksplain: one Docker command or Helm, for Kubernetes and EKS">
+<meta property="og:description" content="Install eksplain with one docker run against your kubectl context, or with Helm inside the cluster. Read-only IAM policy and IRSA steps for Amazon EKS.">
+<meta property="og:url" content="https://eksplain.lakeguard.dev/install/">
+<meta property="og:image" content="https://eksplain.lakeguard.dev/img/social.png">
+<meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="eksplain: a lighthouse beam picks out one faulty container on a cargo ship. Sheds light on every fault.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://eksplain.lakeguard.dev/#org", "name": "eksplain", "url": "https://eksplain.lakeguard.dev/", "logo": "https://eksplain.lakeguard.dev/favicon.svg", "sameAs": ["https://github.com/alex-lytvynenko-dev/eksplain"]}, {"@type": "WebSite", "@id": "https://eksplain.lakeguard.dev/#site", "url": "https://eksplain.lakeguard.dev/", "name": "eksplain", "inLanguage": "en", "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}}, {"@type": "HowTo", "name": "Install eksplain and scan a Kubernetes or EKS cluster", "totalTime": "PT2M", "step": [{"@type": "HowToStep", "name": "Run the container", "text": "Run the ghcr.io/alex-lytvynenko-dev/eksplain image with your kubeconfig mounted read-only."}, {"@type": "HowToStep", "name": "Open the dashboard", "text": "Open http://localhost:8000 and read the worst problem first."}]}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "eksplain", "item": "https://eksplain.lakeguard.dev/"}, {"@type": "ListItem", "position": 2, "name": "Install", "item": "https://eksplain.lakeguard.dev/install/"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="/"><img src="/favicon.svg" width="34" height="34" alt="">eksplain</a>
+<nav aria-label="Main"><a class="nl" href="/checks/">Checks</a><a class="nl" href="/guides/">Guides</a><a class="nl" href="/compare/">Compare</a><a class="nl" href="/install/" aria-current=page>Install</a><a class="nl" href="/learn/">Learn</a><a class="btn small" href="https://github.com/alex-lytvynenko-dev/eksplain">GitHub</a></nav>
+</div></header>
+<main id="main">
+<section class="pagehead"><div class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">eksplain</a> / Install</nav><p class="eyebrow">Install</p><h1>Install eksplain</h1><p class="lead">Two ways: run it on your computer against the cluster kubectl points at, or install it inside a cluster with Helm. Both only read.</p>
+</div><div class="scallop" aria-hidden="true"></div></section>
+<section class="paper"><div class="wrap narrow prose">
+<h2 id="docker">1. On your computer, with Docker</h2>
+<p>You need Docker and a kubeconfig. This starts the published image. Then open <code>http://localhost:8000</code>.</p>
+<pre class="code"><code>docker run --rm --name eksplain -p 127.0.0.1:8000:8000 \
+  -v ~/.kube:/root/.kube:ro -v ~/.aws:/root/.aws:ro -v eksplain-data:/data \
+  ghcr.io/alex-lytvynenko-dev/eksplain</code></pre>
+<ul class="plain">
+<li><strong>EKS:</strong> if the kubeconfig came from <code>aws eks update-kubeconfig</code>, eksplain takes the cluster name, region and profile from it and runs the EKS checks too. With SSO, run <code>aws sso login</code> first.</li>
+<li><strong>Credentials in variables:</strong> leave out the <code>~/.aws</code> line and add <code>-e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN</code>.</li>
+<li><strong>kind, k3d or Docker Desktop on macOS or Windows:</strong> the command works as it is.</li>
+<li><strong>A local cluster on Linux:</strong> add <code>--network host</code>. The <a href="https://github.com/alex-lytvynenko-dev/eksplain#local-clusters">README</a> has the full command.</li>
+<li><strong>minikube:</strong> start it with <code>--embed-certs</code>, so the container can see the certificates.</li>
+<li><strong>GKE and AKS:</strong> their kubeconfigs call login plugins that are not in the image. Use Helm below instead.</li>
+</ul>
+
+<h2 id="helm">2. Inside a cluster, with Helm</h2>
+<pre class="code"><code>helm install eksplain oci://ghcr.io/alex-lytvynenko-dev/charts/eksplain -n eksplain --create-namespace
+kubectl -n eksplain port-forward svc/eksplain 8000:8000</code></pre>
+<p>eksplain has no login. Do not expose it to a network you do not trust.</p>
+
+<h2 id="eks">3. Amazon EKS, with a role for the service account</h2>
+<p>The Kubernetes checks work with the plain <code>helm install</code> above. The EKS checks also need a cluster name, a region and permission to read AWS. Create the policy, then install with a role for the service account:</p>
+<pre class="code"><code>curl -fsSLO https://raw.githubusercontent.com/alex-lytvynenko-dev/eksplain/main/deploy/iam/eksplain-readonly-policy.json
+aws iam create-policy --policy-name eksplain-readonly \
+  --policy-document file://eksplain-readonly-policy.json
+
+helm upgrade --install eksplain oci://ghcr.io/alex-lytvynenko-dev/charts/eksplain -n eksplain --create-namespace \
+  --set aws.clusterName=&lt;cluster-name&gt; \
+  --set aws.region=&lt;region&gt; \
+  --set serviceAccount.annotations."eks\.amazonaws\.com/role-arn"=&lt;role-arn&gt;</code></pre>
+<p>The policy has nine read calls and nothing that writes. Creating the role with eksctl is in the <a href="https://github.com/alex-lytvynenko-dev/eksplain#install-in-an-eks-cluster">README</a>. The EKS checks have only run against a mock of the AWS APIs so far. If you run them on a real cluster, please <a href="https://github.com/alex-lytvynenko-dev/eksplain/issues">tell us what you find</a>.</p>
+
+<h2 id="requirements">What you need</h2>
+<ul class="plain"><li>Docker, or Helm 3 and kubectl for the in-cluster install</li><li>A kubeconfig that can list pods, nodes and events (the chart's role has get, list and watch only)</li><li>For the EKS checks: the nine read permissions above</li></ul>
+
+<aside class="learnbox"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><div><h2>Practise this</h2><p>When a finding uses a term you want to brush up on, for example probes, requests or selectors, practise it first. <a href="https://keeplearning.dev/k8s/">Kubernetes quiz and tasks, free quiz and hands-on tasks on keeplearning.dev</a>.</p></div></aside>
+</div></section>
+</main>
+<footer><div class="wrap fgrid">
+<div><strong class="brand-f">eksplain</strong><p>Free, open source (Apache-2.0) and read-only. Version 0.3.1. Built by Alex Lytvynenko.</p></div>
+<div><h2>Project</h2><ul><li><a href="https://github.com/alex-lytvynenko-dev/eksplain">Source on GitHub</a></li><li><a href="https://github.com/alex-lytvynenko-dev/eksplain/releases">Releases</a></li><li><a href="/changelog/">Changelog</a></li><li><a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/api.md">API</a></li></ul></div>
+<div><h2>This site</h2><ul><li><a href="/checks/">All 24 checks</a></li><li><a href="/guides/">Troubleshooting guides</a></li><li><a href="/compare/">Compared with other tools</a></li><li><a href="/install/">Install</a></li></ul></div>
+<div><h2>Practise on keeplearning.dev</h2><ul>
+<li><a href="https://keeplearning.dev/k8s/">Kubernetes quiz and practice</a></li><li><a href="https://keeplearning.dev/helm/">Helm quiz</a></li><li><a href="https://keeplearning.dev/docker/">Docker quiz</a></li><li><a href="https://keeplearning.dev/">All IT quizzes</a></li></ul></div>
+</div>
+<div class="wrap small">Not affiliated with Amazon Web Services or the Kubernetes project. Amazon EKS is a trademark of Amazon.</div>
+</footer>
+<script>document.querySelectorAll('pre.code').forEach(function(p){var b=document.createElement('button');b.type='button';b.className='copy';b.textContent='Copy';b.addEventListener('click',function(){navigator.clipboard.writeText(p.innerText.replace(/\s*Copy$/,'')).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1600)})});p.appendChild(b)})</script>
+</body></html>

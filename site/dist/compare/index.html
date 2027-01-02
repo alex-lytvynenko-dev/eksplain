@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>eksplain compared with k9s, Lens, K8sGPT, Robusta and Komodor</title>
+<meta name="description" content="How eksplain differs from k9s, Headlamp, Lens, K8sGPT, Robusta, HolmesGPT and Komodor: what each tool is for, what it costs, and when to pick another one.">
+<link rel="canonical" href="https://eksplain.lakeguard.dev/compare/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#0E1B2E">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preload" href="/fonts/jost-500.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="eksplain">
+<meta property="og:title" content="eksplain compared with k9s, Lens, K8sGPT, Robusta and Komodor">
+<meta property="og:description" content="How eksplain differs from k9s, Headlamp, Lens, K8sGPT, Robusta, HolmesGPT and Komodor: what each tool is for, what it costs, and when to pick another one.">
+<meta property="og:url" content="https://eksplain.lakeguard.dev/compare/">
+<meta property="og:image" content="https://eksplain.lakeguard.dev/img/social.png">
+<meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="eksplain: a lighthouse beam picks out one faulty container on a cargo ship. Sheds light on every fault.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://eksplain.lakeguard.dev/#org", "name": "eksplain", "url": "https://eksplain.lakeguard.dev/", "logo": "https://eksplain.lakeguard.dev/favicon.svg", "sameAs": ["https://github.com/alex-lytvynenko-dev/eksplain"]}, {"@type": "WebSite", "@id": "https://eksplain.lakeguard.dev/#site", "url": "https://eksplain.lakeguard.dev/", "name": "eksplain", "inLanguage": "en", "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "eksplain", "item": "https://eksplain.lakeguard.dev/"}, {"@type": "ListItem", "position": 2, "name": "Compare", "item": "https://eksplain.lakeguard.dev/compare/"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="/"><img src="/favicon.svg" width="34" height="34" alt="">eksplain</a>
+<nav aria-label="Main"><a class="nl" href="/checks/">Checks</a><a class="nl" href="/guides/">Guides</a><a class="nl" href="/compare/" aria-current=page>Compare</a><a class="nl" href="/install/">Install</a><a class="nl" href="/learn/">Learn</a><a class="btn small" href="https://github.com/alex-lytvynenko-dev/eksplain">GitHub</a></nav>
+</div></header>
+<main id="main">
+<section class="pagehead"><div class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">eksplain</a> / Compare</nav><p class="eyebrow">Compare</p><h1>eksplain next to other Kubernetes tools</h1><p class="lead">There is no single best tool. This page says what each one is for and where eksplain fits, so you can pick. It was written on 2 January 2027 from each project's own pages, so check them for anything that may have changed.</p>
+</div><div class="scallop" aria-hidden="true"></div></section>
+<section class="paper"><div class="wrap">
+<div class="tablewrap"><table class="cmp"><thead><tr><th>Tool</th><th>What it is</th><th>Compared with eksplain</th></tr></thead><tbody><tr><th scope='row'>k9s</th><td>A terminal UI for browsing and managing a cluster, with plugins and skins. Apache-2.0.</td><td>It is a fast way to look around and act. It does not run checks and explain causes. Use it next to eksplain.</td></tr><tr><th scope='row'>Kubernetes Dashboard</th><td>The official web UI. Its repository was archived on 21 January 2026 and points to Headlamp as the replacement.</td><td>A general browser for objects. It lists them, it does not diagnose them.</td></tr><tr><th scope='row'>Headlamp</th><td>An extensible Kubernetes web UI, now under Kubernetes SIG UI.</td><td>Same idea: a UI to browse and manage. eksplain only reads, and gives diagnoses.</td></tr><tr><th scope='row'>Lens</th><td>A desktop Kubernetes IDE. Free for personal use. Its paid plans add things such as EKS integration and CVE reports, at prices set by Mirantis. Check their pricing page for today's terms.</td><td>A full management tool with terminals, Helm and logs. eksplain has no actions at all.</td></tr><tr><th scope='row'>K8sGPT</th><td>An open-source (Apache-2.0) command-line tool with about 14 analyzers on by default. An AI backend is optional, for plain-language explanations. There is also an operator for running it in a cluster.</td><td>The closest in spirit. K8sGPT covers more Kubernetes object types and can use an LLM. eksplain has a dashboard with history and muting, and reads EKS and AWS details such as IAM roles and subnets.</td></tr><tr><th scope='row'>Robusta and HolmesGPT</th><td>Robusta (MIT) enriches Prometheus alerts and sends them to Slack and other places, with a free hosted UI. HolmesGPT is an AI troubleshooting agent that became a CNCF Sandbox project in October 2025, and needs an LLM.</td><td>They start from alerts and metrics you already have. eksplain needs no Prometheus and no LLM and scans the cluster on its own.</td></tr><tr><th scope='row'>Komodor</th><td>A commercial platform for troubleshooting and managing Kubernetes, with a Starter and an Enterprise plan. Pricing is a platform fee plus AI usage.</td><td>A hosted product with a much larger scope. eksplain is free and self-hosted, and covers far less.</td></tr></tbody></table></div>
+<h2>What eksplain is for</h2>
+<p>It is a read-only diagnosis dashboard for one cluster, with a focus on what goes wrong in Amazon EKS. You install it, open a page, and see a short list of problems with their causes and commands. It is free, has no account and sends nothing out.</p>
+<h2>Pick something else when</h2>
+<ul class="plain">
+<li>You need metrics, tracing or alert routing. Look at Prometheus with Robusta, or a commercial platform.</li>
+<li>You manage many clusters or need roles and single sign-on. eksplain has neither.</li>
+<li>You want to act on the cluster from the UI. Use k9s, Lens or Headlamp.</li>
+<li>You want an LLM to explain a failure in its own words. Try K8sGPT or HolmesGPT.</li>
+<li>You need something that is already proven on real EKS clusters. The EKS checks of eksplain have only run against a mock of AWS so far.</li>
+</ul>
+<p>Next: <a href="/checks/">what the checks cover</a> or <a href="/install/">install it</a> and try it on a test cluster.</p>
+</div></section>
+</main>
+<footer><div class="wrap fgrid">
+<div><strong class="brand-f">eksplain</strong><p>Free, open source (Apache-2.0) and read-only. Version 0.3.1. Built by Alex Lytvynenko.</p></div>
+<div><h2>Project</h2><ul><li><a href="https://github.com/alex-lytvynenko-dev/eksplain">Source on GitHub</a></li><li><a href="https://github.com/alex-lytvynenko-dev/eksplain/releases">Releases</a></li><li><a href="/changelog/">Changelog</a></li><li><a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/api.md">API</a></li></ul></div>
+<div><h2>This site</h2><ul><li><a href="/checks/">All 24 checks</a></li><li><a href="/guides/">Troubleshooting guides</a></li><li><a href="/compare/">Compared with other tools</a></li><li><a href="/install/">Install</a></li></ul></div>
+<div><h2>Practise on keeplearning.dev</h2><ul>
+<li><a href="https://keeplearning.dev/k8s/">Kubernetes quiz and practice</a></li><li><a href="https://keeplearning.dev/helm/">Helm quiz</a></li><li><a href="https://keeplearning.dev/docker/">Docker quiz</a></li><li><a href="https://keeplearning.dev/">All IT quizzes</a></li></ul></div>
+</div>
+<div class="wrap small">Not affiliated with Amazon Web Services or the Kubernetes project. Amazon EKS is a trademark of Amazon.</div>
+</footer>
+<script>document.querySelectorAll('pre.code').forEach(function(p){var b=document.createElement('button');b.type='button';b.className='copy';b.textContent='Copy';b.addEventListener('click',function(){navigator.clipboard.writeText(p.innerText.replace(/\s*Copy$/,'')).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1600)})});p.appendChild(b)})</script>
+</body></html>

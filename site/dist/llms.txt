@@ -1,0 +1,12 @@
+# eksplain
+
+> eksplain is a free, open-source (Apache-2.0), read-only dashboard for Kubernetes and Amazon EKS. It runs 24 checks and shows each problem with its likely cause, commands to fix it and the evidence. Version 0.3.1. The EKS checks have only run against a mock of the AWS APIs so far, not on a real EKS cluster.
+
+- [Home](https://eksplain.lakeguard.dev/): overview and FAQ
+- [Checks](https://eksplain.lakeguard.dev/checks/): what each of the 24 checks finds
+- [Guides](https://eksplain.lakeguard.dev/guides/): troubleshooting guides for common Kubernetes and EKS failures
+- [Compare](https://eksplain.lakeguard.dev/compare/): how eksplain differs from k9s, Lens, K8sGPT, Robusta, Komodor
+- [Install](https://eksplain.lakeguard.dev/install/): docker run and Helm, IAM read-only policy
+- [Learn](https://eksplain.lakeguard.dev/learn/): Kubernetes, Helm and Docker practice on keeplearning.dev
+- [Changelog](https://eksplain.lakeguard.dev/changelog/)
+- [Source](https://github.com/alex-lytvynenko-dev/eksplain)
