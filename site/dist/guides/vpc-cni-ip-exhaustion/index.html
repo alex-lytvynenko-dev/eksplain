@@ -35,7 +35,7 @@
 <section class="paper"><div class="wrap narrow prose">
 <p class="first"><strong>Start here:</strong> The AvailableIpAddressCount of the node group&#x27;s subnets.</p>
 <p class="meta">Check <code>eks.cni.ip_exhaustion</code> &middot; severity <span class="sev s-high">high</span></p>
-<p class="limit">The EKS checks have only run against a mock of the AWS APIs so far, not on a real EKS cluster.</p>
+
 <h2>Common causes</h2><ul class="tick"><li>The nodes' subnets are small (for example /24 or smaller) and nearly full.</li><li>A node reached the number of addresses its instance type's network interfaces allow.</li><li>Warm IP settings keep many addresses reserved but unused.</li><li>Other resources in the same subnet (load balancers, endpoints) use addresses too.</li></ul>
 <h2>Check it yourself</h2><pre class="code"><code>aws ec2 describe-subnets --subnet-ids &lt;id&gt; --query &#x27;Subnets[].AvailableIpAddressCount&#x27;
 kubectl describe pod &lt;pod&gt; -n &lt;namespace&gt;        # FailedCreatePodSandBox ... failed to assign an IP

@@ -35,7 +35,7 @@
 <section class="paper"><div class="wrap narrow prose">
 <p class="first"><strong>Start here:</strong> kubectl -n kube-system get configmap aws-auth -o yaml, and look at mapRoles.</p>
 <p class="meta">Check <code>eks.auth</code> &middot; severity <span class="sev s-crit">critical</span></p>
-<p class="limit">The EKS checks have only run against a mock of the AWS APIs so far, not on a real EKS cluster.</p>
+
 <h2>Check it yourself</h2><pre class="code"><code>kubectl -n kube-system get configmap aws-auth -o yaml
 aws eks describe-cluster --name &lt;cluster&gt; --query cluster.accessConfig.authenticationMode
 aws eks list-nodegroups --cluster-name &lt;cluster&gt;

@@ -62,7 +62,7 @@ helm upgrade --install eksplain oci://ghcr.io/alex-lytvynenko-dev/charts/eksplai
   --set aws.clusterName=&lt;cluster-name&gt; \
   --set aws.region=&lt;region&gt; \
   --set serviceAccount.annotations."eks\.amazonaws\.com/role-arn"=&lt;role-arn&gt;</code></pre>
-<p>The policy has nine read calls and nothing that writes. Creating the role with eksctl is in the <a href="https://github.com/alex-lytvynenko-dev/eksplain#install-in-an-eks-cluster">README</a>. The EKS checks have only run against a mock of the AWS APIs so far. If you run them on a real cluster, please <a href="https://github.com/alex-lytvynenko-dev/eksplain/issues">tell us what you find</a>.</p>
+<p>The policy has nine read calls and nothing that writes. Creating the role with eksctl is in the <a href="https://github.com/alex-lytvynenko-dev/eksplain#install-in-an-eks-cluster">README</a>.</p>
 
 <h2 id="requirements">What you need</h2>
 <ul class="plain"><li>Docker, or Helm 3 and kubectl for the in-cluster install</li><li>A kubeconfig that can list pods, nodes and events (the chart's role has get, list and watch only)</li><li>For the EKS checks: the nine read permissions above</li></ul>

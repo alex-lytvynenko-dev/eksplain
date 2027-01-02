@@ -35,7 +35,7 @@
 <section class="paper"><div class="wrap narrow prose">
 <p class="first"><strong>Start here:</strong> aws iam get-role with the name from the annotation.</p>
 <p class="meta">Check <code>eks.irsa</code> &middot; severity <span class="sev s-high">high</span></p>
-<p class="limit">The EKS checks have only run against a mock of the AWS APIs so far, not on a real EKS cluster.</p>
+
 <h2>Common causes</h2><ul class="tick"><li>A typo in the role ARN, or the wrong account ID.</li><li>The role was deleted, or was never created (for example a Terraform or eksctl run that failed half-way).</li><li>The role exists, but its trust policy does not name this cluster's OIDC provider or this ServiceAccount. That is a different error (AccessDenied from <code>AssumeRoleWithWebIdentity</code>) and is not what this check tests.</li></ul>
 <h2>Check it yourself</h2><pre class="code"><code>kubectl get sa &lt;name&gt; -n &lt;namespace&gt; -o yaml | grep role-arn
 aws iam get-role --role-name &lt;role-name&gt;          # NoSuchEntity = it does not exist

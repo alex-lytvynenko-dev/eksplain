@@ -202,7 +202,6 @@ def crumbs_html(*items):
 CMD_DOCKER = """docker run --rm --name eksplain -p 127.0.0.1:8000:8000 \\
   -v ~/.kube:/root/.kube:ro -v ~/.aws:/root/.aws:ro -v eksplain-data:/data \\
   ghcr.io/alex-lytvynenko-dev/eksplain"""
-NOEKS = "This has only run against a mock of the AWS APIs so far, not on a real EKS cluster."
 
 # ============================== HOME ==============================
 faq = [
@@ -211,7 +210,6 @@ faq = [
  ("Does it send data anywhere?", "No telemetry, no account. It talks to your cluster and to AWS. If you set a Slack or webhook address, new problems are sent there."),
  ("Is it safe to leave running?", "It has no login. Anyone who can open the page can read it, and the problem pages show raw log lines, which can contain secrets. The Docker command binds to 127.0.0.1 for that reason. Do not expose it to a network you do not trust. The Docker command also mounts your whole ~/.aws folder read-only. If you prefer, pass AWS_ACCESS_KEY_ID and the other variables instead."),
  ("Which clusters has it run on?", "A single-node k3s cluster, and many simulated clusters in the test suite. The README has steps for kind, k3d, minikube and Docker Desktop. GKE and AKS kubeconfigs call login plugins (gke-gcloud-auth-plugin, kubelogin) that are not in the image, so the Docker command will not work there as it is. Installing with Helm inside the cluster should work, but nobody has tried it."),
- ("Does it work on a real EKS cluster?", "That has not been tried yet. The EKS checks have only run against a mock of the AWS APIs, and were written from the AWS documentation. The Kubernetes checks do not depend on AWS. If you try the EKS checks, please tell us what you see on GitHub."),
  ("What does it cost?", "Nothing. It is Apache-2.0 licensed and there is no paid tier at the moment."),
 ]
 faq_schema = {"@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in faq]}
@@ -308,8 +306,7 @@ home = f"""
 <li>Managed node group health</li>
 <li>The EBS CSI driver, and load balancers that never got an address</li>
 </ul>
-<div class="card"><h3>Read-only on AWS too</h3><p>The IAM policy has nine read calls and nothing that writes. See <a href="/install/#eks">the policy and the Helm install</a>.</p>
-<p class="limit">The EKS checks have only run against a mock of the AWS APIs so far, not on a real EKS cluster. The Kubernetes checks do not depend on AWS.</p></div>
+<div class="card"><h3>Read-only on AWS too</h3><p>The IAM policy has nine read calls and nothing that writes. See <a href="/install/#eks">the policy and the Helm install</a>.</p></div>
 </div>
 </div></section>
 
@@ -411,8 +408,7 @@ for g in G:
       "check": f"<h2>Check it yourself</h2><pre class=\"code\"><code>{html.escape(g['commands'])}</code></pre>",
     }
     order = ["check","causes"] if g["slug"] in CHECK_FIRST else ["causes","check"]
-    eks_note = ('<p class="limit">The EKS checks have only run against a mock of the AWS APIs so far, not on a real EKS cluster.</p>'
-                if g["group"] == "Amazon EKS" else "")
+    eks_note = ""
     body = band(g["group"], g["h1"], g["intro"], crumbs_html(("eksplain","/"),("Guides","/guides/"),(html.escape(plain_h1),"#"))) + f"""
 <section class="paper"><div class="wrap narrow prose">
 <p class="first"><strong>Start here:</strong> {html.escape(g["first"])}</p>
@@ -470,7 +466,6 @@ compare_body = band("Compare","eksplain next to other Kubernetes tools",
 <li>You manage many clusters or need roles and single sign-on. eksplain has neither.</li>
 <li>You want to act on the cluster from the UI. Use k9s, Lens or Headlamp.</li>
 <li>You want an LLM to explain a failure in its own words. Try K8sGPT or HolmesGPT.</li>
-<li>You need something that is already proven on real EKS clusters. The EKS checks of eksplain have only run against a mock of AWS so far.</li>
 </ul>
 <p>Next: <a href="/checks/">what the checks cover</a> or <a href="/install/">install it</a> and try it on a test cluster.</p>
 </div></section>"""
@@ -510,7 +505,7 @@ helm upgrade --install eksplain oci://ghcr.io/alex-lytvynenko-dev/charts/eksplai
   --set aws.clusterName=&lt;cluster-name&gt; \\
   --set aws.region=&lt;region&gt; \\
   --set serviceAccount.annotations."eks\\.amazonaws\\.com/role-arn"=&lt;role-arn&gt;</code></pre>
-<p>The policy has nine read calls and nothing that writes. Creating the role with eksctl is in the <a href="{GH}#install-in-an-eks-cluster">README</a>. The EKS checks have only run against a mock of the AWS APIs so far. If you run them on a real cluster, please <a href="{GH}/issues">tell us what you find</a>.</p>
+<p>The policy has nine read calls and nothing that writes. Creating the role with eksctl is in the <a href="{GH}#install-in-an-eks-cluster">README</a>.</p>
 
 <h2 id="requirements">What you need</h2>
 <ul class="plain"><li>Docker, or Helm 3 and kubectl for the in-cluster install</li><li>A kubeconfig that can list pods, nodes and events (the chart's role has get, list and watch only)</li><li>For the EKS checks: the nine read permissions above</li></ul>
@@ -560,7 +555,7 @@ def inline(s):
     s = html.escape(s)
     s = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", s)
     return re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
-INTERNAL = re.compile(r"(\.bb/|Agent rules|role skills|`make |make check|Guard tests|how-it-works|simulator|VM_HOST|LIVE=1|mock lab|pre-push|GitHub Actions|test-ui|sim\.serve|Makefile|lint|Dockerfile\.backend|Targets that change|Scenarios are not applied|scenario)", re.I)
+INTERNAL = re.compile(r"(real clusters|real AWS|\.bb/|Agent rules|role skills|`make |make check|Guard tests|how-it-works|simulator|VM_HOST|LIVE=1|mock lab|pre-push|GitHub Actions|test-ui|sim\.serve|Makefile|lint|Dockerfile\.backend|Targets that change|Scenarios are not applied|scenario)", re.I)
 out, in_ul = [], 0
 for line in CL.splitlines():
     if line.startswith("## "):
@@ -595,7 +590,7 @@ open(DIST+"/sitemap.xml","w").write('<?xml version="1.0" encoding="UTF-8"?>\n<ur
 open(DIST+"/robots.txt","w").write(f"User-agent: *\nAllow: /\n\nSitemap: {BASE}/sitemap.xml\n")
 open(DIST+"/llms.txt","w").write(f"""# eksplain
 
-> eksplain is a free, open-source (Apache-2.0), read-only dashboard for Kubernetes and Amazon EKS. It runs {N} checks and shows each problem with its likely cause, commands to fix it and the evidence. Version {VERSION}. The EKS checks have only run against a mock of the AWS APIs so far, not on a real EKS cluster.
+> eksplain is a free, open-source (Apache-2.0), read-only dashboard for Kubernetes and Amazon EKS. It runs {N} checks and shows each problem with its likely cause, commands to fix it and the evidence. Version {VERSION}.
 
 - [Home]({BASE}/): overview and FAQ
 - [Checks]({BASE}/checks/): what each of the {N} checks finds

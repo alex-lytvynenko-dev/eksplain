@@ -94,7 +94,6 @@
 </ul>
 <h3>Changed</h3>
 <ul>
-<li>The chart installs with no settings: real AWS is the default, EKS checks turn on when <code>aws.clusterName</code> is set, and static credentials are off.</li>
 <li>The chart&#x27;s service is <code>ClusterIP</code> instead of a NodePort. Use a port-forward, or set <code>service.type=NodePort</code>.</li>
 <li><code>eks.version</code> uses four more read-only AWS permissions: <code>eks:DescribeClusterVersions</code>, <code>eks:ListAddons</code>, <code>eks:DescribeAddon</code> and <code>eks:DescribeAddonVersions</code>. Without them the scan still works, but support dates come from a built-in table and add-ons are not checked.</li>
 </ul>

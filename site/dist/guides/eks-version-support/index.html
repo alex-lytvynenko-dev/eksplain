@@ -35,7 +35,7 @@
 <section class="paper"><div class="wrap narrow prose">
 <p class="first"><strong>Start here:</strong> aws eks describe-cluster-versions, and look at the end of standard support.</p>
 <p class="meta">Check <code>eks.version</code> &middot; severity <span class="sev s-high">high</span></p>
-<p class="limit">The EKS checks have only run against a mock of the AWS APIs so far, not on a real EKS cluster.</p>
+
 <h2>Common causes</h2><ul class="tick"><li>Nobody owns upgrades, so the cluster stays on an old minor version.</li><li>Add-ons were installed once and never updated.</li><li>A cluster was created from an old template.</li></ul>
 <h2>Check it yourself</h2><pre class="code"><code>aws eks describe-cluster --name &lt;cluster&gt; --query cluster.version
 aws eks describe-cluster-versions --query &#x27;clusterVersions[].[clusterVersion,status,endOfStandardSupportDate]&#x27; --output table

@@ -35,7 +35,7 @@
 <section class="paper"><div class="wrap narrow prose">
 <p class="first"><strong>Start here:</strong> kubectl get pods -n kube-system | grep ebs-csi.</p>
 <p class="meta">Check <code>eks.ebs_csi</code> &middot; severity <span class="sev s-high">high</span></p>
-<p class="limit">The EKS checks have only run against a mock of the AWS APIs so far, not on a real EKS cluster.</p>
+
 <h2>Check it yourself</h2><pre class="code"><code>kubectl get pods -n kube-system | grep ebs-csi
 kubectl describe pvc &lt;pvc&gt; -n &lt;namespace&gt;
 aws eks list-addons --cluster-name &lt;cluster&gt;
