@@ -1,0 +1,10 @@
+{
+  // eksplain.lakeguard.dev: the presentation site for eksplain, built by build.py into dist/.
+  // Only this one host is attached; the other lakeguard.dev records are not touched.
+  "name": "eksplain-site",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" },
+  "routes": [{ "pattern": "eksplain.lakeguard.dev", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}
