@@ -16,6 +16,11 @@
 <url><loc>https://eksplain.lakeguard.dev/guides/vpc-cni-ip-exhaustion/</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://eksplain.lakeguard.dev/guides/ebs-csi-driver-missing/</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://eksplain.lakeguard.dev/guides/eks-version-support/</loc><lastmod>2027-01-02</lastmod></url>
+<url><loc>https://eksplain.lakeguard.dev/guides/liveness-readiness-probe-failing/</loc><lastmod>2027-01-02</lastmod></url>
+<url><loc>https://eksplain.lakeguard.dev/guides/deployment-rollout-stuck/</loc><lastmod>2027-01-02</lastmod></url>
+<url><loc>https://eksplain.lakeguard.dev/guides/job-cronjob-failed/</loc><lastmod>2027-01-02</lastmod></url>
+<url><loc>https://eksplain.lakeguard.dev/guides/ingress-not-routing/</loc><lastmod>2027-01-02</lastmod></url>
+<url><loc>https://eksplain.lakeguard.dev/guides/admission-webhook-unavailable/</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://eksplain.lakeguard.dev/compare/</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://eksplain.lakeguard.dev/install/</loc><lastmod>2027-01-02</lastmod></url>
 <url><loc>https://eksplain.lakeguard.dev/learn/</loc><lastmod>2027-01-02</lastmod></url>

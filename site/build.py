@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the static eksplain.lakeguard.dev site into ./dist.
 Usage: python3 -I build.py <eksplain repo clone>   (screenshots come from ./shots, guides from guides.py)"""
-import glob, html, json, os, re, shutil, sys
+import glob, hashlib, html, json, os, re, shutil, sys
 sys.dont_write_bytecode = True
 from PIL import Image
 
@@ -17,7 +17,12 @@ KL = "https://keeplearning.dev"
 TODAY = "2027-01-02"
 
 CL = open(f"{REPO}/CHANGELOG.md").read()
+CSSHASH = hashlib.sha256(open(os.path.join(HERE, "src/style.css"), "rb").read()).hexdigest()[:8]
 VERSION = re.search(r"^## \[(\d[^\]]*)\]", CL, re.M).group(1)
+
+import hashlib
+def fp(path):
+    return hashlib.sha256(open(path, "rb").read()).hexdigest()[:8]
 
 shutil.rmtree(DIST, ignore_errors=True)
 os.makedirs(DIST + "/img")
@@ -31,11 +36,15 @@ for pat, name in [("jost-latin-500-normal", "jost-500"), ("ibm-plex-sans-latin-4
 
 # ---------- images ----------
 sizes = {}
+ASSET = {}
 def webp(src, name, width):
     im = Image.open(src).convert("RGB")
     if im.width > width:
         im = im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
-    im.save(f"{DIST}/img/{name}.webp", quality=85, method=6)
+    tmp = f"{DIST}/img/{name}.webp"
+    im.save(tmp, quality=85, method=6)
+    h = fp(tmp); os.rename(tmp, f"{DIST}/img/{name}.{h}.webp")
+    ASSET[name] = f"/img/{name}.{h}.webp"
     sizes[name] = im.size
 S = f"{HERE}/shots"
 webp(f"{S}/overview-light.png", "overview-light", 1360)
@@ -44,15 +53,18 @@ webp(f"{S}/problem-light.png", "problem-light", 1360)
 webp(f"{S}/checks-dark.png", "checks-dark", 1360)
 webp(f"{S}/phone-light.png", "phone-light", 390)
 webp(f"{S}/phone-dark.png", "phone-dark", 390)
-shutil.copy(f"{REPO}/docs/images/social-preview.png", f"{DIST}/img/social.png")
-shutil.copy(f"{REPO}/docs/images/hero.svg", f"{DIST}/img/hero.svg")
-shutil.copy(f"{REPO}/docs/images/demo.gif", f"{DIST}/img/demo.gif")
+h = fp(f"{REPO}/docs/images/social-preview.png"); ASSET["social"] = f"/img/social.{h}.png"
+shutil.copy(f"{REPO}/docs/images/social-preview.png", DIST + ASSET["social"])
+h = fp(f"{REPO}/docs/images/hero.svg"); ASSET["hero"] = f"/img/hero.{h}.svg"
+shutil.copy(f"{REPO}/docs/images/hero.svg", DIST + ASSET["hero"])
+h = fp(f"{REPO}/docs/images/demo.gif"); ASSET["demo"] = f"/img/demo.{h}.gif"
+shutil.copy(f"{REPO}/docs/images/demo.gif", DIST + ASSET["demo"])
 shutil.copy(f"{REPO}/frontend/public/favicon.svg", f"{DIST}/favicon.svg")
-gw, gh = Image.open(f"{DIST}/img/demo.gif").size
+gw, gh = Image.open(DIST + ASSET["demo"]).size
 
 def img(name, alt, cls="", lazy=True):
     w, h = sizes[name]
-    return (f'<img src="/img/{name}.webp" width="{w}" height="{h}" alt="{html.escape(alt)}"'
+    return (f'<img src="{ASSET[name]}" width="{w}" height="{h}" alt="{html.escape(alt)}"'
             f'{" loading=lazy" if lazy else ""}{f" class={cls}" if cls else ""}>')
 
 # ---------- icons (simple line drawings, 24x24) ----------
@@ -84,17 +96,17 @@ CHECKS = [
  ("pod.imagepull","A pod cannot pull its image","high","Workloads","ErrImagePull and ImagePullBackOff, with the registry's own message, so a wrong tag is easy to tell from a missing pull secret.","imagepullbackoff"),
  ("pod.pending.resources","A pod waits for CPU or memory","medium","Workloads","The scheduler found no node with enough CPU or memory left for the pod's requests.","pod-pending-insufficient-resources"),
  ("pod.pending.scheduling","A pod waits on a scheduling rule","medium","Workloads","Taints, node selectors, affinity or topology spread keep the pod off every node.",None),
- ("pod.probes","A pod fails its liveness probe","medium","Workloads","The liveness probe keeps failing and the container keeps being restarted. Old probe failures that no longer apply are ignored.",None),
- ("deployment.rollout","A Deployment rollout is stuck","high","Workloads","A rollout passed its progress deadline, and old and new pods are running side by side.",None),
- ("job.failed","A Job or CronJob failed","high","Workloads","A Job used up its retries, or the latest runs of a CronJob fail.",None),
+ ("pod.probes","A pod fails its liveness probe","medium","Workloads","The liveness probe keeps failing and the container keeps being restarted. Old probe failures that no longer apply are ignored.","liveness-readiness-probe-failing"),
+ ("deployment.rollout","A Deployment rollout is stuck","high","Workloads","A rollout passed its progress deadline, and old and new pods are running side by side.","deployment-rollout-stuck"),
+ ("job.failed","A Job or CronJob failed","high","Workloads","A Job used up its retries, or the latest runs of a CronJob fail.","job-cronjob-failed"),
  ("hpa.unhealthy","An autoscaler cannot scale","medium","Workloads","A HorizontalPodAutoscaler has no metrics, has lost its target, or sits at its maximum already.",None),
  ("workload.noresources","A workload has no resource requests","low","Workloads","No CPU or memory requests or limits are set. That is how one workload ends up starving its neighbours.",None),
  ("pvc.unbound","A volume claim is stuck Pending","high","Storage and network","No volume was bound to the claim. This includes claims that wait for their first pod.","pvc-pending"),
  ("svc.noendpoints","A Service has no ready endpoints","high","Storage and network","The Service's selector matches no ready pod, so every request to it fails.","service-no-endpoints"),
- ("ingress.broken","An Ingress cannot route traffic","high","Storage and network","The Ingress points at a Service or port that does not exist, or at an ingress class nothing serves.",None),
+ ("ingress.broken","An Ingress cannot route traffic","high","Storage and network","The Ingress points at a Service or port that does not exist, or at an ingress class nothing serves.","ingress-not-routing"),
  ("dns.coredns","CoreDNS is unhealthy","critical","Cluster health","CoreDNS has no available pod. Name lookups fail everywhere in the cluster.","coredns-not-working"),
  ("node.notready","A node is NotReady or under pressure","critical","Cluster health","The node is NotReady, or reports memory, disk or PID pressure.","node-notready"),
- ("webhook.unavailable","An admission webhook has nothing to answer it","critical","Cluster health","A webhook's Service has no ready pod. If the webhook covers pods, nothing new can start.",None),
+ ("webhook.unavailable","An admission webhook has nothing to answer it","critical","Cluster health","A webhook's Service has no ready pod. If the webhook covers pods, nothing new can start.","admission-webhook-unavailable"),
  ("api.deprecated","A deprecated API version is still served","medium","Cluster health","Objects use API versions that a coming Kubernetes release removes.",None),
  ("eks.version","The EKS cluster or an add-on is out of date","high","Amazon EKS","The control plane is past, or within 90 days of, the end of standard support. Add-ons can be behind the version the cluster needs.","eks-version-support"),
  ("eks.cni.ip_exhaustion","The VPC CNI is running out of IP addresses","high","Amazon EKS","A node group's subnet has fewer than 20 free addresses, or a node could not assign an IP to a new pod.","vpc-cni-ip-exhaustion"),
@@ -107,6 +119,7 @@ CHECKS = [
 GROUPS = [("Workloads","ship"),("Storage and network","box"),("Cluster health","beam"),("Amazon EKS","cloud")]
 N = len(CHECKS)
 GSLUG = {g["slug"]: g for g in G}
+CHECK_FIRST = {"imagepullbackoff","pvc-pending","coredns-not-working","node-notready","aws-auth-configmap","ebs-csi-driver-missing","ingress-not-routing","admission-webhook-unavailable"}
 
 # ---------- layout ----------
 def jsonld(o): return '<script type="application/ld+json">' + json.dumps(o, ensure_ascii=False) + "</script>"
@@ -143,11 +156,11 @@ def page(path, title, desc, body, schema=None, og_title=None, crumbs=None, js=Tr
 <meta property="og:title" content="{html.escape(og_title or title)}">
 <meta property="og:description" content="{html.escape(desc)}">
 <meta property="og:url" content="{url}">
-<meta property="og:image" content="{BASE}/img/social.png">
+<meta property="og:image" content="{BASE}{ASSET['social']}">
 <meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="eksplain: a lighthouse beam picks out one faulty container on a cargo ship. Sheds light on every fault.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.{CSSHASH}.css">
 {jsonld({"@context":"https://schema.org","@graph":graph})}
 </head>
 <body>
@@ -242,7 +255,7 @@ home = f"""
 <p class="lead">eksplain reads a Kubernetes or Amazon EKS cluster, lists what is broken, and gives the likely cause with commands to try. It runs in your browser and cannot change anything.</p>
 <p class="cta"><a class="btn" href="/install/">Install</a> <a class="btn ghost" href="{GH}">Source on GitHub</a></p>
 </div>
-<img class="hero-img" src="/img/hero.svg" width="1600" height="800" alt="eksplain: a lighthouse beam picks out one faulty container on a cargo ship. Slogan: Sheds light on every fault, for Kubernetes and Amazon EKS.">
+<img class="hero-img" src="{ASSET['hero']}" width="1600" height="800" alt="eksplain: a lighthouse beam picks out one faulty container on a cargo ship. Slogan: Sheds light on every fault, for Kubernetes and Amazon EKS.">
 </div>
 <div class="wrap">
 <pre class="code" aria-label="Install command"><code>{html.escape(CMD_DOCKER)}</code></pre>
@@ -254,8 +267,8 @@ home = f"""
 <p class="eyebrow dk">How it works</p>
 <h2>Scan, open the worst problem, copy the command</h2>
 <p class="sub">The overview shows a ship for every node and a container for every pod. A lit container has a problem. Click it to see the cause, the steps and the evidence.</p>
-<div class="frame"><img src="/img/demo.gif" width="{gw}" height="{gh}" loading="lazy" alt="A short tour: the overview shows a crashing pod lit up, one click opens its problem with the cause and the commands to fix it, then the list of checks and the health score over time."></div>
-<p class="cap">Sample data from a made-up cluster, eksplain {VERSION}.</p>
+<div class="frame"><img src="{ASSET['demo']}" width="{gw}" height="{gh}" loading="lazy" alt="A short tour: the overview shows a crashing pod lit up, one click opens its problem with the cause and the commands to fix it, then the list of checks and the health score over time."></div>
+<p class="cap">Sample data from a made-up cluster, eksplain {VERSION}. <a href="{ASSET['demo']}">Open the clip full size</a>.</p>
 </div></section>
 
 <section class="night" id="features"><div class="wrap">
@@ -277,9 +290,9 @@ home = f"""
 <h2>Light, dark, and on a phone</h2>
 <p class="sub">The page updates when a scan finishes. It has a light and a dark theme and a layout for phones. Nothing loads from outside your cluster, because clusters often have no internet access.</p>
 <div class="duo">
-<figure class="frame">{img("overview-light","The eksplain overview in the light theme: health score 54 out of 100, a map of four nodes, and the first problems")}<figcaption>Light</figcaption>
+<figure class="frame"><picture><source media="(max-width:700px)" srcset="{ASSET['phone-light']}">{img("overview-light","The eksplain overview in the light theme: health score 54 out of 100, a map of four nodes, and the first problems")}</picture><figcaption>Light</figcaption>
 <div class="phoneframe">{img("phone-light","The eksplain overview on a phone in the light theme")}</div></figure>
-<figure class="frame">{img("overview-dark","The eksplain overview in the dark theme, the same cluster")}<figcaption>Dark</figcaption></figure>
+<figure class="frame"><picture><source media="(max-width:700px)" srcset="{ASSET['phone-dark']}">{img("overview-dark","The eksplain overview in the dark theme, the same cluster")}</picture><figcaption>Dark</figcaption></figure>
 </div>
 </div></section>
 
@@ -341,7 +354,9 @@ for g, ic in GROUPS:
     rows = ""
     for cid,t,sev,gg,d,slug in CHECKS:
         if gg != g: continue
-        link = f'<a class="more" href="/guides/{slug}/">Read the guide</a>' if slug else ""
+        anchor = cid.replace(".", "")
+        link = (f'<a class="more" href="/guides/{slug}/">Read the guide</a>' if slug
+                else f'<a class="more" href="{GH}/blob/main/docs/checks.md#{anchor}">Detection details</a>')
         rows += (f'<article class="check"><header><h3>{t}</h3><span class="sev {sev_cls[sev]}">{sev}</span></header>'
                  f'<p>{d}</p><div class="foot"><code>{cid}</code>{link}</div></article>')
     sections += f'<h2 class="grp" id="{g.lower().replace(" ","-")}">{icon(ic,30)}{g}</h2><div class="grid">{rows}</div>'
@@ -361,26 +376,54 @@ write("/checks/", page("/checks/", f"{N} Kubernetes and EKS checks: crash loops,
     checks_body, schema=[il], crumbs=[("eksplain","/"),("Checks","/checks/")]))
 
 # ============================== GUIDES ==============================
+
+LEARN = {
+ "crashloopbackoff": ("k8s", 'Restart policies, probes and exit codes are all in the <a href="{KL}/k8s/">Kubernetes quiz</a>, which also has hands-on tasks.'),
+ "oomkilled": ("k8s", 'To get requests and limits straight, try the questions on them in the <a href="{KL}/k8s/">Kubernetes quiz and tasks</a>.'),
+ "imagepullbackoff": ("docker", 'Tags, digests and registries are covered in the <a href="{KL}/docker/">Docker quiz and tasks</a>.'),
+ "pod-pending-insufficient-resources": ("k8s", 'Scheduling and resource requests have their own questions in the <a href="{KL}/k8s/">Kubernetes practice</a>.'),
+ "pvc-pending": ("k8s", 'Volumes, claims and StorageClasses are part of the <a href="{KL}/k8s/">Kubernetes quiz</a>.'),
+ "service-no-endpoints": ("k8s", 'Labels and selectors are a good place to start in the <a href="{KL}/k8s/">Kubernetes quiz</a>.'),
+ "coredns-not-working": ("networking", 'If DNS is hazy, the <a href="{KL}/networking/">networking quiz</a> covers names, records and resolvers.'),
+ "node-notready": ("linux", 'Most node problems end at a Linux host. The <a href="{KL}/linux/">Linux quiz</a> covers processes, disks and services.'),
+ "irsa-role-not-found": ("security", 'The ideas behind roles and least privilege are in the <a href="{KL}/security/">security quiz</a>.'),
+ "aws-auth-configmap": ("yaml", 'Mistakes in this ConfigMap are usually YAML mistakes. The <a href="{KL}/yaml/">YAML quiz and tasks</a> cover indentation and lists.'),
+ "vpc-cni-ip-exhaustion": ("networking", 'CIDR blocks and subnets are explained in the <a href="{KL}/networking/">networking quiz</a>.'),
+ "ebs-csi-driver-missing": ("k8s", 'StorageClasses and provisioners are part of the <a href="{KL}/k8s/">Kubernetes quiz</a>.'),
+ "eks-version-support": ("k8s", 'Which objects and API versions change between releases is a topic in the <a href="{KL}/k8s/">Kubernetes practice</a>.'),
+ "liveness-readiness-probe-failing": ("k8s", 'The <a href="{KL}/k8s/">Kubernetes quiz and tasks</a> have questions on liveness, readiness and startup probes.'),
+ "deployment-rollout-stuck": ("k8s", 'Rolling updates and rollbacks are in the <a href="{KL}/k8s/">Kubernetes quiz</a>. Helm releases that fail are in the <a href="{KL}/helm/">Helm quiz</a>.'),
+ "job-cronjob-failed": ("k8s", 'Jobs and CronJobs come up in the <a href="{KL}/k8s/">Kubernetes quiz and tasks</a>.'),
+ "ingress-not-routing": ("k8s", 'Ingress rules and Services are covered in the <a href="{KL}/k8s/">Kubernetes practice</a>. For the HTTP side, see the <a href="{KL}/http/">HTTP quiz</a>.'),
+ "admission-webhook-unavailable": ("k8s", 'Admission control is a more advanced topic in the <a href="{KL}/k8s/">Kubernetes quiz</a>.'),
+}
 def learn_box(g):
-    p, txt, sent = g["learn"]
+    path, sent = LEARN[g["slug"]] if "slug" in g else g["learn"]
     return (f'<aside class="learnbox">{icon("book",34)}<div><h2>Practise this</h2>'
-            f'<p>{sent} <a href="{KL}/{p}/">{txt}, free quiz and hands-on tasks on keeplearning.dev</a>.</p></div></aside>')
+            f'<p>{sent.format(KL=KL)}</p></div></aside>')
 
 for g in G:
     cs = next(c for c in CHECKS if c[0] == g["check"])
     rel = "".join(f'<li><a href="/guides/{s}/">{GSLUG[s]["h1"]}</a></li>' for s in g["related"])
     plain_h1 = re.sub("<[^>]+>", "", html.unescape(g["h1"]))
+    sections_ = {
+      "causes": f"<h2>Common causes</h2><ul class=\"tick\">{''.join(f'<li>{c}</li>' for c in g['causes'])}</ul>",
+      "check": f"<h2>Check it yourself</h2><pre class=\"code\"><code>{html.escape(g['commands'])}</code></pre>",
+    }
+    order = ["check","causes"] if g["slug"] in CHECK_FIRST else ["causes","check"]
+    eks_note = ('<p class="limit">The EKS checks have only run against a mock of the AWS APIs so far, not on a real EKS cluster.</p>'
+                if g["group"] == "Amazon EKS" else "")
     body = band(g["group"], g["h1"], g["intro"], crumbs_html(("eksplain","/"),("Guides","/guides/"),(html.escape(plain_h1),"#"))) + f"""
 <section class="paper"><div class="wrap narrow prose">
-<h2>Common causes</h2>
-<ul class="tick">{"".join(f"<li>{c}</li>" for c in g["causes"])}</ul>
-<h2>Check it yourself</h2>
-<pre class="code"><code>{html.escape(g["commands"])}</code></pre>
+<p class="first"><strong>Start here:</strong> {html.escape(g["first"])}</p>
+<p class="meta">Check <code>{g["check"]}</code> &middot; severity <span class="sev {sev_cls[cs[2]]}">{cs[2]}</span></p>
+{eks_note}
+{sections_[order[0]]}
+{sections_[order[1]]}
 <h2>How to fix it</h2>
-<ol class="steps">{"".join(f"<li>{s}</li>" for s in g["fix"])}</ol>
+<ol class="steps">{"".join(f"<li>{x}</li>" for x in g["fix"])}</ol>
 <h2>How eksplain finds it</h2>
-<p>{g["how"]}</p>
-<p>The check is <code>{g["check"]}</code>, severity <span class="sev {sev_cls[cs[2]]}">{cs[2]}</span>. <a href="{GH}/blob/main/docs/checks.md">Detection details on GitHub</a>.</p>
+<p>{g["how"]} <a href="{GH}/blob/main/docs/checks.md#{g["check"].replace(".","")}">Detection details on GitHub</a>.</p>
 {learn_box(g)}
 <h2>Related guides</h2>
 <ul class="plain">{rel}<li><a href="/install/">Install eksplain and scan your own cluster</a></li></ul>
@@ -408,14 +451,14 @@ rows = [
  ("k9s","A terminal UI for browsing and managing a cluster, with plugins and skins. Apache-2.0.","It is a fast way to look around and act. It does not run checks and explain causes. Use it next to eksplain."),
  ("Kubernetes Dashboard","The official web UI. Its repository was archived on 21 January 2026 and points to Headlamp as the replacement.","A general browser for objects. It lists them, it does not diagnose them."),
  ("Headlamp","An extensible Kubernetes web UI, now under Kubernetes SIG UI.","Same idea: a UI to browse and manage. eksplain only reads, and gives diagnoses."),
- ("Lens","A desktop Kubernetes IDE. Free for personal use. Its paid plans add things such as EKS integration and CVE reports, at prices set by Mirantis. Check their pricing page for today's terms.","A full management tool with terminals, Helm and logs. eksplain has no actions at all."),
- ("K8sGPT","An open-source (Apache-2.0) command-line tool with about 14 analyzers on by default. An AI backend is optional, for plain-language explanations. There is also an operator for running it in a cluster.","The closest in spirit. K8sGPT covers more Kubernetes object types and can use an LLM. eksplain has a dashboard with history and muting, and reads EKS and AWS details such as IAM roles and subnets."),
+ ("Lens","A desktop Kubernetes IDE from Mirantis. It has a free tier and paid plans; check its pricing page for the current terms.","A full management tool with terminals, Helm and logs. eksplain has no actions at all."),
+ ("K8sGPT","An open-source (Apache-2.0) command-line tool with a set of analyzers for pods, services, PVCs, nodes and more. An AI backend is optional, for plain-language explanations. There is also an operator for running it in a cluster.","The closest in spirit. K8sGPT covers more Kubernetes object types and can use an LLM. eksplain has a dashboard with history and muting, and reads EKS and AWS details such as IAM roles and subnets."),
  ("Robusta and HolmesGPT","Robusta (MIT) enriches Prometheus alerts and sends them to Slack and other places, with a free hosted UI. HolmesGPT is an AI troubleshooting agent that became a CNCF Sandbox project in October 2025, and needs an LLM.","They start from alerts and metrics you already have. eksplain needs no Prometheus and no LLM and scans the cluster on its own."),
- ("Komodor","A commercial platform for troubleshooting and managing Kubernetes, with a Starter and an Enterprise plan. Pricing is a platform fee plus AI usage.","A hosted product with a much larger scope. eksplain is free and self-hosted, and covers far less."),
+ ("Komodor","A commercial platform for troubleshooting and managing Kubernetes. See its pricing page for the plans.","A hosted product with a much larger scope. eksplain is free and self-hosted, and covers far less."),
 ]
 tr = "".join(f"<tr><th scope='row'>{a}</th><td>{b}</td><td>{c}</td></tr>" for a,b,c in rows)
 compare_body = band("Compare","eksplain next to other Kubernetes tools",
-    "There is no single best tool. This page says what each one is for and where eksplain fits, so you can pick. It was written on 2 January 2027 from each project's own pages, so check them for anything that may have changed.",
+    "This page says what each tool is for and where eksplain fits. It was written on 2 January 2027 from each project's own pages, so check them for anything that has changed since.",
     crumbs_html(("eksplain","/"),("Compare","/compare/"))) + f"""
 <section class="paper"><div class="wrap">
 <div class="tablewrap"><table class="cmp"><thead><tr><th>Tool</th><th>What it is</th><th>Compared with eksplain</th></tr></thead><tbody>{tr}</tbody></table></div>
@@ -472,7 +515,7 @@ helm upgrade --install eksplain oci://ghcr.io/alex-lytvynenko-dev/charts/eksplai
 <h2 id="requirements">What you need</h2>
 <ul class="plain"><li>Docker, or Helm 3 and kubectl for the in-cluster install</li><li>A kubeconfig that can list pods, nodes and events (the chart's role has get, list and watch only)</li><li>For the EKS checks: the nine read permissions above</li></ul>
 
-{learn_box(dict(learn=("k8s","Kubernetes quiz and tasks","When a finding uses a term you want to brush up on, for example probes, requests or selectors, practise it first.")))}
+<aside class="learnbox">{icon("book",34)}<div><h2>Unsure about a term in a finding?</h2><p>Probes, requests and selectors all come up. The <a href="{KL}/k8s/">Kubernetes quiz and tasks on keeplearning.dev</a> are free and need no account.</p></div></aside>
 </div></section>"""
 howto = {"@type":"HowTo","name":"Install eksplain and scan a Kubernetes or EKS cluster","totalTime":"PT2M",
   "step":[{"@type":"HowToStep","name":"Run the container","text":"Run the ghcr.io/alex-lytvynenko-dev/eksplain image with your kubeconfig mounted read-only."},
@@ -517,15 +560,17 @@ def inline(s):
     s = html.escape(s)
     s = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", s)
     return re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
+INTERNAL = re.compile(r"(\.bb/|Agent rules|role skills|`make |make check|Guard tests|how-it-works|simulator|VM_HOST|LIVE=1|mock lab|pre-push|GitHub Actions|test-ui|sim\.serve|Makefile|lint|Dockerfile\.backend|Targets that change|Scenarios are not applied|scenario)", re.I)
 out, in_ul = [], 0
 for line in CL.splitlines():
     if line.startswith("## "):
         m = re.match(r"## \[(.*?)\](.*)", line)
-        if not m or m.group(1) == "Unreleased": out.append("__skip__"); continue
+        if not m or m.group(1) in ("Unreleased", "0.1.0"): out.append("__skip__"); continue
         out += ["</ul>"] * in_ul; in_ul = 0
         out.append(f'<h2 id="v{m.group(1)}">Version {m.group(1)}<span class="date">{m.group(2).strip(" -")}</span></h2>')
     elif out and out[-1] == "__skip__" and not line.startswith("## "): continue
     elif line.startswith("### "): out += ["</ul>"] * in_ul; in_ul = 0; out.append(f"<h3>{inline(line[4:])}</h3>")
+    elif re.match(r"\s*- ", line) and INTERNAL.search(line): continue
     elif re.match(r"\s*- ", line):
         if not in_ul: out.append("<ul>"); in_ul = 1
         out.append(f"<li>{inline(re.sub(r'^\s*- ', '', line))}</li>")
@@ -534,8 +579,8 @@ for line in CL.splitlines():
 out += ["</ul>"] * in_ul
 cl_html = "\n".join(x for x in out if x != "__skip__")
 write("/changelog/", page("/changelog/", "eksplain changelog: what changed in each version",
-    "Release notes for every eksplain version, from 0.1.0 to the latest.",
-    band("Changelog","What changed in each version", f"The latest version is {VERSION}. Releases and the image are on <a href='{GH}/releases'>GitHub</a>.", crumbs_html(("eksplain","/"),("Changelog","/changelog/")))
+    "What changed in each eksplain release since 0.2.0, written for people who run it.",
+    band("Changelog","What changed in each version", f"The latest version is {VERSION}. Releases and the image are on <a href='{GH}/releases'>GitHub</a>. Version 0.1.0 was an early preview and is not listed.", crumbs_html(("eksplain","/"),("Changelog","/changelog/")))
     + f'<section class="paper"><div class="wrap narrow prose cl">{cl_html}</div></section>', crumbs=[("eksplain","/"),("Changelog","/changelog/")]))
 
 # ============================== 404 and files ==============================
@@ -569,10 +614,10 @@ open(DIST+"/_headers","w").write("""/*
   Cache-Control: public, max-age=31536000, immutable
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
-/style.css
-  Cache-Control: public, max-age=3600
+/style.*
+  Cache-Control: public, max-age=31536000, immutable
 """)
-shutil.copy(HERE + "/src/style.css", DIST + "/style.css")
+shutil.copy(HERE + "/src/style.css", DIST + f"/style.{CSSHASH}.css")
 # Google Search Console ownership file
 open(DIST + "/google0d9a2e2dbd780f8a.html", "w").write("google-site-verification: google0d9a2e2dbd780f8a.html")
 print("built", sum(len(f) for _,_,f in os.walk(DIST)), "files;", len(urls), "pages; version", VERSION)

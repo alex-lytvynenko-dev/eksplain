@@ -25,11 +25,11 @@ kubectl get pod <pod> -n <namespace> -o jsonpath='{.status.containerStatuses[*].
 dict(slug="oomkilled", check="pod.oomkilled", group="Workloads",
  h1="OOMKilled and exit code 137: find the memory limit that is too low",
  desc="A container killed with OOMKilled (exit code 137) exceeded its memory limit. How to confirm it, what usually causes it, and how to set requests and limits.",
- intro="When a container uses more memory than its limit, the Linux kernel kills it and Kubernetes records the reason OOMKilled with exit code 137. The pod is then restarted, so the problem often hides behind a Running status.",
+ intro="When a container uses more memory than its limit, the Linux kernel kills it and Kubernetes records the reason OOMKilled. Exit code 137 only means the process got SIGKILL; the reason field tells you whether memory was the cause. The pod is then restarted, so the problem often hides behind a Running status.",
  causes=["The memory limit is lower than what the application really needs, for example a JVM whose heap is larger than the limit.",
          "A memory leak: usage grows until the limit is reached, then the container restarts and starts again.",
          "A short peak, for example at startup, a batch job or a large request.",
-         "Several containers in one pod share the pod's resources and one of them uses too much."],
+         "The whole node ran out of memory and the kernel killed a process. Then the reason may not say OOMKilled, so look at the node conditions too."],
  commands="""kubectl describe pod <pod> -n <namespace>      # Last State: Terminated, Reason: OOMKilled, Exit Code: 137
 kubectl top pod <pod> -n <namespace> --containers   # needs metrics-server
 kubectl get pod <pod> -n <namespace> -o jsonpath='{.spec.containers[*].resources}'""",
@@ -168,7 +168,7 @@ aws iam get-role --role-name <role-name>          # NoSuchEntity = it does not e
 aws eks describe-cluster --name <cluster> --query cluster.identity.oidc.issuer""",
  fix=["Create the role with a trust policy for your cluster's OIDC provider and the ServiceAccount (<code>eksctl create iamserviceaccount</code> does both), or fix the annotation.",
       "Restart the pods afterwards, because credentials are injected when a pod starts."],
- how="eksplain looks up every role ARN found in ServiceAccount annotations with a read-only <code>iam:GetRole</code> call. Only a clear NoSuchEntity answer counts as missing. A lookup that fails for another reason, or a role in another AWS account, is not judged. This check has only run against a mock of the AWS APIs so far, not on a real EKS cluster.",
+ how="eksplain looks up every role ARN found in ServiceAccount annotations with a read-only <code>iam:GetRole</code> call. Only a clear NoSuchEntity answer counts as missing. A lookup that fails for another reason, or a role in another AWS account, is not judged.",
  learn=("security","Least privilege and identities","Practise the ideas behind IAM roles and scoped access."),
  related=["aws-auth-configmap","ebs-csi-driver-missing"]),
 
@@ -176,17 +176,18 @@ dict(slug="aws-auth-configmap", check="eks.auth", group="Amazon EKS",
  h1="The aws-auth ConfigMap: why nodes or people cannot join an EKS cluster",
  desc="A broken aws-auth ConfigMap locks nodes and users out of an EKS cluster. What it contains, the classic mistakes, and how it relates to EKS access entries.",
  intro="On EKS, the <code>aws-auth</code> ConfigMap in kube-system maps IAM roles and users to Kubernetes identities. Node roles must be listed there, or their nodes cannot join. A YAML mistake in it can lock everybody out. Newer clusters can use EKS access entries instead, selected by the cluster's authentication mode.",
- causes=["A node group's IAM role is missing from <code>mapRoles</code>, so its nodes stay NotReady or never register.",
-         "The ConfigMap was replaced by a tool and lost entries, or its YAML no longer parses.",
-         "An entry has the wrong <code>username</code> or <code>groups</code> for nodes (they need <code>system:bootstrappers</code> and <code>system:nodes</code>)."],
+ causes=["The ConfigMap was replaced by a tool and lost entries. Terraform or a script that manages the whole <code>aws-auth</code> object can overwrite what EKS added.",
+         "Its YAML no longer parses, often after a hand edit.",
+         "An entry has the wrong <code>username</code> or <code>groups</code> for nodes (they need <code>system:bootstrappers</code> and <code>system:nodes</code>). This is common for self-managed nodes, whose roles EKS does not add for you.",
+         "A node group's role is missing from <code>mapRoles</code>. EKS normally adds the role of a managed node group itself, so a missing one usually means a later overwrite."],
  commands="""kubectl -n kube-system get configmap aws-auth -o yaml
 aws eks describe-cluster --name <cluster> --query cluster.accessConfig.authenticationMode
 aws eks list-nodegroups --cluster-name <cluster>
 aws eks describe-nodegroup --cluster-name <cluster> --nodegroup-name <ng> --query nodegroup.nodeRole""",
- fix=["Add a <code>mapRoles</code> entry for every managed node group's role, with <code>username: system:node:{{EC2PrivateDNSName}}</code> and the groups above.",
-      "Edit the ConfigMap with <code>eksctl create iamidentitymapping</code> rather than by hand where possible, and keep a copy.",
+ fix=["Put the missing <code>mapRoles</code> entries back: one for every node group role, with <code>username: system:node:{{EC2PrivateDNSName}}</code> and the groups above.",
+      "Edit the ConfigMap with <code>eksctl create iamidentitymapping</code> rather than by hand where possible, keep a copy, and stop any tool that overwrites the whole object.",
       "Consider access entries and the <code>API</code> authentication mode, which remove this ConfigMap as a single point of failure."],
- how="eksplain first reads the cluster's authentication mode. In API mode it reports nothing. In API_AND_CONFIG_MAP it reports only a <code>mapRoles</code> it cannot parse. In CONFIG_MAP mode it also reports a missing ConfigMap or a missing role of an ACTIVE managed node group. It never reports a ConfigMap it could not read (for example a 403) as missing. This check has only run against a mock of the AWS APIs so far, not on a real EKS cluster.",
+ how="eksplain first reads the cluster's authentication mode. In API mode it reports nothing. In API_AND_CONFIG_MAP it reports only a <code>mapRoles</code> it cannot parse. In CONFIG_MAP mode it also reports a missing ConfigMap or a missing role of an ACTIVE managed node group. It never reports a ConfigMap it could not read (for example a 403) as missing.",
  learn=("yaml","YAML","A broken aws-auth is often a YAML mistake: practise indentation, lists and multi-line strings."),
  related=["irsa-role-not-found","node-notready"]),
 
@@ -205,7 +206,7 @@ kubectl get nodes -o custom-columns=NAME:.metadata.name,PODS:.status.allocatable
  fix=["Add larger or additional subnets to the node group, or use custom networking with a secondary CIDR for pods.",
       "Turn on prefix delegation (<code>ENABLE_PREFIX_DELEGATION=true</code>) so each node gets blocks of addresses instead of single ones.",
       "Use larger instance types or more nodes when a single node is the limit."],
- how="eksplain reports a managed node group's subnet with fewer than 20 free addresses (the limit is adjustable), and a node with a Pending pod whose event says it failed to assign an IP address. It does not compare pod counts with a table of instance types, which is wrong with prefix delegation. This check has only run against a mock of the AWS APIs so far, not on a real EKS cluster.",
+ how="eksplain reports a managed node group's subnet with fewer than 20 free addresses (the limit is adjustable), and a node with a Pending pod whose event says it failed to assign an IP address. It does not compare pod counts with a table of instance types, which is wrong with prefix delegation.",
  learn=("networking","Networking: addresses and subnets","Practise IP addresses, CIDR blocks and subnets."),
  related=["node-notready","aws-auth-configmap"]),
 
@@ -223,7 +224,7 @@ kubectl get storageclass""",
  fix=["Install the add-on: <code>eksctl create addon --name aws-ebs-csi-driver --cluster &lt;cluster&gt;</code> (or use the console, Terraform or Helm).",
       "Give its ServiceAccount an IAM role with the <code>AmazonEBSCSIDriverPolicy</code> policy (IRSA or Pod Identity).",
       "Check that the controller Deployment is Running."],
- how="eksplain flags a claim that is not Bound and uses a class served by the EBS CSI driver (including the built-in <code>gp2</code> class) while no EBS CSI pod or Deployment exists. Bound claims are never flagged. This check has only run against mocks so far, not on a real EKS cluster.",
+ how="eksplain flags a claim that is not Bound and uses a class served by the EBS CSI driver (including the built-in <code>gp2</code> class) while no EBS CSI pod or Deployment exists. Bound claims are never flagged.",
  learn=("k8s","Kubernetes storage","Practise volumes, claims and StorageClasses."),
  related=["pvc-pending","irsa-role-not-found"]),
 
@@ -241,7 +242,124 @@ aws eks describe-addon --cluster-name <cluster> --addon-name coredns --query add
  fix=["Plan the upgrade one minor version at a time; read the release notes for removed APIs first.",
       "Upgrade add-ons to the versions the new cluster version recommends.",
       "Run a deprecated-API check before every upgrade."],
- how="eksplain reads the cluster version and its support status from AWS (<code>DescribeClusterVersions</code>). Past standard support is a high problem, within 90 days is medium. If AWS does not answer, a built-in copy of the AWS release calendar is used, and the two sources are never mixed. Add-on versions are checked separately. This check has only run against a mock of the AWS APIs so far, not on a real EKS cluster.",
+ how="eksplain reads the cluster version and its support status from AWS (<code>DescribeClusterVersions</code>). Past standard support is a high problem, within 90 days is medium. If AWS does not answer, a built-in copy of the AWS release calendar is used, and the two sources are never mixed. Add-on versions are checked separately.",
  learn=("k8s","Kubernetes","Refresh the objects and APIs that change between Kubernetes versions."),
  related=["aws-auth-configmap","coredns-not-working"]),
 ]
+
+G += [
+dict(slug="liveness-readiness-probe-failing", check="pod.probes", group="Workloads",
+ h1="Liveness probe failed: why the container keeps restarting",
+ desc="A failing liveness probe makes Kubernetes restart a healthy-looking container again and again. How probes differ, the usual mistakes and how to fix the timing.",
+ intro="The kubelet runs the liveness probe on a schedule. After enough failures in a row it kills the container and starts it again. Readiness and startup probes are different: a failing readiness probe only takes the pod out of the Service, it does not restart anything.",
+ causes=["The application needs longer to start than <code>initialDelaySeconds</code> plus the failures allowed, so it is killed before it is ready. A startup probe is the usual cure.",
+         "The probe is too strict: a short <code>timeoutSeconds</code>, or a path that calls the database, so a slow moment anywhere restarts the pod.",
+         "A wrong path, port or scheme (http against a service that speaks https).",
+         "The application is really stuck or overloaded, and the probe is right."],
+ commands="""kubectl describe pod <pod> -n <namespace>     # Events: Unhealthy ... Liveness probe failed: ...
+kubectl logs <pod> -n <namespace> -c <container> --previous
+kubectl get pod <pod> -n <namespace> -o jsonpath='{.spec.containers[*].livenessProbe}'""",
+ fix=["Read the message of the failed probe in the events. It names the status code or the timeout.",
+      "Add a startup probe for slow starters, or raise <code>failureThreshold</code> and <code>initialDelaySeconds</code>.",
+      "Keep the liveness endpoint cheap and independent of other services. Use readiness for &ldquo;can I take traffic&rdquo;.",
+      "If the process really hangs, fix that. Loosening the probe then only hides it."],
+ first="kubectl describe pod, and read the last Unhealthy event.",
+ how="eksplain flags a container that restarted at least twice while the pod has a recent warning event saying a liveness probe failed. Only events from the last 15 minutes of the scan count, so a probe failure that fixed itself an hour ago is not reported.",
+ related=["crashloopbackoff","service-no-endpoints"]),
+
+dict(slug="deployment-rollout-stuck", check="deployment.rollout", group="Workloads",
+ h1="Deployment rollout stuck: ProgressDeadlineExceeded",
+ desc="A Deployment that stops half-way through a rollout shows ProgressDeadlineExceeded. What it means, how to find the blocking pod and how to roll back.",
+ intro="A Deployment has a progress deadline, 10 minutes by default. If the rollout has not moved on by then, Kubernetes marks it <code>ProgressDeadlineExceeded</code>. It does not roll back for you. Old and new pods keep running side by side.",
+ causes=["The new pods cannot start: a crash loop, an image that cannot be pulled, or no node with enough room.",
+         "The new pods start but never become Ready, because of a readiness probe or a missing dependency.",
+         "A quota or an admission webhook refuses to create the pods (the ReplicaFailure condition).",
+         "The rolling update settings leave no room to move, for example <code>maxUnavailable: 0</code> together with a full cluster."],
+ commands="""kubectl rollout status deployment/<name> -n <namespace>
+kubectl describe deployment <name> -n <namespace>       # Conditions
+kubectl get pods -n <namespace> -l <selector>
+kubectl rollout history deployment/<name> -n <namespace>""",
+ fix=["Find the new pods and see why they are not Ready. That is the real problem.",
+      "If the release is the cause, go back: <code>kubectl rollout undo deployment/&lt;name&gt;</code>.",
+      "For quota or webhook errors, read the ReplicaFailure message in <code>describe deployment</code>."],
+ first="kubectl get pods for the Deployment: which ones are new and not Ready?",
+ how="eksplain flags a Deployment with Progressing=False and ProgressDeadlineExceeded, or with ReplicaFailure=True. When its pods already show the reason (a crash loop, an image pull error, no node), it does not add a second problem for the same cause.",
+ related=["crashloopbackoff","imagepullbackoff"]),
+
+dict(slug="job-cronjob-failed", check="job.failed", group="Workloads",
+ h1="Job or CronJob failed: BackoffLimitExceeded and what to check",
+ desc="A Kubernetes Job that reports Failed ran out of retries or its deadline. How to read the reason, find the pod logs and handle CronJobs that keep failing.",
+ intro="A Job retries its pods up to <code>backoffLimit</code> times (6 by default), then gets the condition <code>Failed</code> with the reason <code>BackoffLimitExceeded</code>. A Job with <code>activeDeadlineSeconds</code> fails with <code>DeadlineExceeded</code> when it runs too long.",
+ causes=["The program in the pod exits with an error: bad arguments, a missing Secret, an unreachable database.",
+         "The pod cannot start at all: wrong image, missing ConfigMap, not enough resources.",
+         "The job is too slow for its deadline, or is killed for memory.",
+         "For a CronJob: every run fails the same way, so the schedule only repeats the problem."],
+ commands="""kubectl get jobs -n <namespace>
+kubectl describe job <job> -n <namespace>              # reason and message
+kubectl logs job/<job> -n <namespace>                  # or logs of a failed pod
+kubectl get cronjob <name> -n <namespace> -o yaml | grep -E "schedule|suspend|lastSchedule" """,
+ fix=["Read the logs of one failed pod. Finished Job pods stay until the Job is cleaned up.",
+      "Fix the cause, then delete the failed Job (a CronJob makes a new one at its next run) or create a new one.",
+      "Set <code>backoffLimit</code> and <code>activeDeadlineSeconds</code> on purpose, so a broken job fails early and visibly."],
+ first="kubectl logs job/<job>, or the logs of its last failed pod.",
+ how="eksplain flags a Job with the condition Failed. For a CronJob it looks at the newest finished Job only, so an old failure does not count once a later run succeeded, and it skips suspended CronJobs. A plain Job is reported for 7 days. A CronJob problem is rated high, a Job medium.",
+ related=["oomkilled","imagepullbackoff"]),
+
+dict(slug="ingress-not-routing", check="ingress.broken", group="Storage and network",
+ h1="Ingress not routing: 404 or 503 from the ingress controller",
+ desc="An Ingress that points at a missing Service, a wrong port or an ingress class nothing serves sends no traffic. Causes, commands, and the AWS ALB no-address case.",
+ intro="An Ingress is only a set of rules. An ingress controller turns them into routing. A rule that names a Service or port that does not exist, or a class that no controller serves, does nothing, and the symptom is a 404, a 503 or no address at all.",
+ causes=["The backend Service name or port in the rule is wrong, or the Service is in another namespace.",
+         "<code>ingressClassName</code> names a class that does not exist, so no controller picks the Ingress up.",
+         "The Service exists but has no ready endpoints (see the Service guide).",
+         "On EKS with the AWS Load Balancer Controller: the Ingress gets no address, often because of missing controller permissions, subnet tags or an unhealthy controller."],
+ commands="""kubectl describe ingress <name> -n <namespace>       # backends, events, address
+kubectl get ingressclass
+kubectl get svc,endpoints -n <namespace>
+kubectl -n kube-system logs deploy/aws-load-balancer-controller   # ALB on EKS""",
+ fix=["Make the Service name and port in the rule match a real Service.",
+      "Set <code>ingressClassName</code> to a class that <code>kubectl get ingressclass</code> lists.",
+      "Fix the Service endpoints first if the rule itself is right.",
+      "For an ALB Ingress without an address, read the controller's logs; they name the missing permission or tag."],
+ first="kubectl describe ingress: do the backends say <error: endpoints not found>?",
+ how="eksplain flags an Ingress whose backend Service or port does not exist (high), an Ingress class that does not exist (medium), and an AWS ALB Ingress that still has no address after 5 minutes (medium). Backends that use the <code>use-annotation</code> port are ALB actions and are skipped.",
+ related=["service-no-endpoints","ebs-csi-driver-missing"]),
+
+dict(slug="admission-webhook-unavailable", check="webhook.unavailable", group="Cluster health",
+ h1="Admission webhook has no backend: pods cannot be created",
+ desc="A webhook with failurePolicy Fail and no running service blocks every request it covers, often all new pods. How to recognise it and how to get unblocked safely.",
+ intro="Admission webhooks are called by the API server before an object is saved. If the webhook's Service has no ready pod and its <code>failurePolicy</code> is <code>Fail</code>, every request it covers is rejected. When it covers pods, nothing new can start, not even the pod that would run the webhook.",
+ causes=["The webhook's own Deployment is down or was scaled to zero (a cert-manager, policy engine or service mesh injector are typical).",
+         "A node outage took the only replica away.",
+         "The Service was deleted, or its selector no longer matches.",
+         "Leftover webhook configurations after an uninstall."],
+ commands="""kubectl get validatingwebhookconfigurations,mutatingwebhookconfigurations
+kubectl get mutatingwebhookconfiguration <name> -o yaml | grep -E "service|failurePolicy|namespace" -A3
+kubectl get endpoints <service> -n <namespace>
+kubectl get pods -n <namespace>""",
+ fix=["Bring the webhook's Deployment back. Run at least two replicas in future.",
+      "If the webhook is gone for good, delete its configuration. If you must unblock the cluster first, set <code>failurePolicy: Ignore</code> or delete the configuration, and restore it afterwards.",
+      "Exclude the webhook's own namespace with a <code>namespaceSelector</code>, so it cannot block itself."],
+ first="kubectl get endpoints for the webhook's Service: is it empty?",
+ how="eksplain flags a webhook with <code>failurePolicy: Fail</code> whose Service does not exist or has no ready endpoints, one problem per configuration. It is critical when the webhook covers pods in all namespaces, otherwise high. Webhooks that are called by URL are skipped.",
+ related=["deployment-rollout-stuck","crashloopbackoff"]),
+]
+
+# one line for each guide: where to look first (shown under the intro)
+FIRST = {
+ "crashloopbackoff": "kubectl logs <pod> --previous. The first error line is usually the cause.",
+ "oomkilled": "kubectl describe pod: Last State, Reason and the memory limit next to each other.",
+ "imagepullbackoff": "The Events at the end of kubectl describe pod name the registry error.",
+ "pod-pending-insufficient-resources": "The FailedScheduling event says which resource is short and how many nodes were tried.",
+ "pvc-pending": "kubectl describe pvc: the events say if a provisioner answered.",
+ "service-no-endpoints": "kubectl get endpoints <service>. An empty list means no pod matches or none is Ready.",
+ "coredns-not-working": "kubectl -n kube-system get deploy coredns.",
+ "node-notready": "kubectl describe node, then the Conditions table.",
+ "irsa-role-not-found": "aws iam get-role with the name from the annotation.",
+ "aws-auth-configmap": "kubectl -n kube-system get configmap aws-auth -o yaml, and look at mapRoles.",
+ "vpc-cni-ip-exhaustion": "The AvailableIpAddressCount of the node group's subnets.",
+ "ebs-csi-driver-missing": "kubectl get pods -n kube-system | grep ebs-csi.",
+ "eks-version-support": "aws eks describe-cluster-versions, and look at the end of standard support.",
+}
+for g in G:
+    g.setdefault("first", FIRST.get(g["slug"], ""))

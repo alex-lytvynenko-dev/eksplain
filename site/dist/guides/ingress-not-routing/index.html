@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ingress not routing: 404 or 503 from the ingress controller | eksplain</title>
+<meta name="description" content="An Ingress that points at a missing Service, a wrong port or an ingress class nothing serves sends no traffic. Causes, commands, and the AWS ALB no-address case.">
+<link rel="canonical" href="https://eksplain.lakeguard.dev/guides/ingress-not-routing/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#0E1B2E">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preload" href="/fonts/jost-500.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="eksplain">
+<meta property="og:title" content="Ingress not routing: 404 or 503 from the ingress controller | eksplain">
+<meta property="og:description" content="An Ingress that points at a missing Service, a wrong port or an ingress class nothing serves sends no traffic. Causes, commands, and the AWS ALB no-address case.">
+<meta property="og:url" content="https://eksplain.lakeguard.dev/guides/ingress-not-routing/">
+<meta property="og:image" content="https://eksplain.lakeguard.dev/img/social.f97e1812.png">
+<meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="eksplain: a lighthouse beam picks out one faulty container on a cargo ship. Sheds light on every fault.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/style.3f1e9962.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://eksplain.lakeguard.dev/#org", "name": "eksplain", "url": "https://eksplain.lakeguard.dev/", "logo": "https://eksplain.lakeguard.dev/favicon.svg", "sameAs": ["https://github.com/alex-lytvynenko-dev/eksplain"]}, {"@type": "WebSite", "@id": "https://eksplain.lakeguard.dev/#site", "url": "https://eksplain.lakeguard.dev/", "name": "eksplain", "inLanguage": "en", "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}}, {"@type": "TechArticle", "headline": "Ingress not routing: 404 or 503 from the ingress controller", "description": "An Ingress that points at a missing Service, a wrong port or an ingress class nothing serves sends no traffic. Causes, commands, and the AWS ALB no-address case.", "inLanguage": "en", "dateModified": "2027-01-02", "author": {"@type": "Person", "name": "Alex Lytvynenko"}, "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}, "mainEntityOfPage": "https://eksplain.lakeguard.dev/guides/ingress-not-routing/"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "eksplain", "item": "https://eksplain.lakeguard.dev/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://eksplain.lakeguard.dev/guides/"}, {"@type": "ListItem", "position": 3, "name": "Ingress not routing: 404 or 503 from the ingress controller", "item": "https://eksplain.lakeguard.dev/guides/ingress-not-routing/"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="/"><img src="/favicon.svg" width="34" height="34" alt="">eksplain</a>
+<nav aria-label="Main"><a class="nl" href="/checks/">Checks</a><a class="nl" href="/guides/" aria-current=page>Guides</a><a class="nl" href="/compare/">Compare</a><a class="nl" href="/install/">Install</a><a class="nl" href="/learn/">Learn</a><a class="btn small" href="https://github.com/alex-lytvynenko-dev/eksplain">GitHub</a></nav>
+</div></header>
+<main id="main">
+<section class="pagehead"><div class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">eksplain</a> / <a href="/guides/">Guides</a> / Ingress not routing: 404 or 503 from the ingress controller</nav><p class="eyebrow">Storage and network</p><h1>Ingress not routing: 404 or 503 from the ingress controller</h1><p class="lead">An Ingress is only a set of rules. An ingress controller turns them into routing. A rule that names a Service or port that does not exist, or a class that no controller serves, does nothing, and the symptom is a 404, a 503 or no address at all.</p>
+</div><div class="scallop" aria-hidden="true"></div></section>
+<section class="paper"><div class="wrap narrow prose">
+<p class="first"><strong>Start here:</strong> kubectl describe ingress: do the backends say &lt;error: endpoints not found&gt;?</p>
+<p class="meta">Check <code>ingress.broken</code> &middot; severity <span class="sev s-high">high</span></p>
+
+<h2>Check it yourself</h2><pre class="code"><code>kubectl describe ingress &lt;name&gt; -n &lt;namespace&gt;       # backends, events, address
+kubectl get ingressclass
+kubectl get svc,endpoints -n &lt;namespace&gt;
+kubectl -n kube-system logs deploy/aws-load-balancer-controller   # ALB on EKS</code></pre>
+<h2>Common causes</h2><ul class="tick"><li>The backend Service name or port in the rule is wrong, or the Service is in another namespace.</li><li><code>ingressClassName</code> names a class that does not exist, so no controller picks the Ingress up.</li><li>The Service exists but has no ready endpoints (see the Service guide).</li><li>On EKS with the AWS Load Balancer Controller: the Ingress gets no address, often because of missing controller permissions, subnet tags or an unhealthy controller.</li></ul>
+<h2>How to fix it</h2>
+<ol class="steps"><li>Make the Service name and port in the rule match a real Service.</li><li>Set <code>ingressClassName</code> to a class that <code>kubectl get ingressclass</code> lists.</li><li>Fix the Service endpoints first if the rule itself is right.</li><li>For an ALB Ingress without an address, read the controller's logs; they name the missing permission or tag.</li></ol>
+<h2>How eksplain finds it</h2>
+<p>eksplain flags an Ingress whose backend Service or port does not exist (high), an Ingress class that does not exist (medium), and an AWS ALB Ingress that still has no address after 5 minutes (medium). Backends that use the <code>use-annotation</code> port are ALB actions and are skipped. <a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/checks.md#ingressbroken">Detection details on GitHub</a>.</p>
+<aside class="learnbox"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><div><h2>Practise this</h2><p>Ingress rules and Services are covered in the <a href="https://keeplearning.dev/k8s/">Kubernetes practice</a>. For the HTTP side, see the <a href="https://keeplearning.dev/http/">HTTP quiz</a>.</p></div></aside>
+<h2>Related guides</h2>
+<ul class="plain"><li><a href="/guides/service-no-endpoints/">Service has no endpoints: why traffic goes nowhere</a></li><li><a href="/guides/ebs-csi-driver-missing/">EBS CSI driver missing: PersistentVolumeClaims stay Pending on EKS</a></li><li><a href="/install/">Install eksplain and scan your own cluster</a></li></ul>
+</div></section>
+</main>
+<footer><div class="wrap fgrid">
+<div><strong class="brand-f">eksplain</strong><p>Free, open source (Apache-2.0) and read-only. Version 0.3.1. Built by Alex Lytvynenko.</p></div>
+<div><h2>Project</h2><ul><li><a href="https://github.com/alex-lytvynenko-dev/eksplain">Source on GitHub</a></li><li><a href="https://github.com/alex-lytvynenko-dev/eksplain/releases">Releases</a></li><li><a href="/changelog/">Changelog</a></li><li><a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/api.md">API</a></li></ul></div>
+<div><h2>This site</h2><ul><li><a href="/checks/">All 24 checks</a></li><li><a href="/guides/">Troubleshooting guides</a></li><li><a href="/compare/">Compared with other tools</a></li><li><a href="/install/">Install</a></li></ul></div>
+<div><h2>Practise on keeplearning.dev</h2><ul>
+<li><a href="https://keeplearning.dev/k8s/">Kubernetes quiz and practice</a></li><li><a href="https://keeplearning.dev/helm/">Helm quiz</a></li><li><a href="https://keeplearning.dev/docker/">Docker quiz</a></li><li><a href="https://keeplearning.dev/">All IT quizzes</a></li></ul></div>
+</div>
+<div class="wrap small">Not affiliated with Amazon Web Services or the Kubernetes project. Amazon EKS is a trademark of Amazon.</div>
+</footer>
+<script>document.querySelectorAll('pre.code').forEach(function(p){var b=document.createElement('button');b.type='button';b.className='copy';b.textContent='Copy';b.addEventListener('click',function(){navigator.clipboard.writeText(p.innerText.replace(/\s*Copy$/,'')).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1600)})});p.appendChild(b)})</script>
+</body></html>

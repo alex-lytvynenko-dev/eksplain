@@ -15,11 +15,11 @@
 <meta property="og:title" content="CoreDNS not working: when nothing in the cluster can resolve names | eksplain">
 <meta property="og:description" content="If CoreDNS is down, every lookup in the cluster fails. How to confirm it, the usual causes (Corefile, limits, scaled to zero) and how to fix it.">
 <meta property="og:url" content="https://eksplain.lakeguard.dev/guides/coredns-not-working/">
-<meta property="og:image" content="https://eksplain.lakeguard.dev/img/social.png">
+<meta property="og:image" content="https://eksplain.lakeguard.dev/img/social.f97e1812.png">
 <meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="eksplain: a lighthouse beam picks out one faulty container on a cargo ship. Sheds light on every fault.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.3f1e9962.css">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://eksplain.lakeguard.dev/#org", "name": "eksplain", "url": "https://eksplain.lakeguard.dev/", "logo": "https://eksplain.lakeguard.dev/favicon.svg", "sameAs": ["https://github.com/alex-lytvynenko-dev/eksplain"]}, {"@type": "WebSite", "@id": "https://eksplain.lakeguard.dev/#site", "url": "https://eksplain.lakeguard.dev/", "name": "eksplain", "inLanguage": "en", "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}}, {"@type": "TechArticle", "headline": "CoreDNS not working: when nothing in the cluster can resolve names", "description": "If CoreDNS is down, every lookup in the cluster fails. How to confirm it, the usual causes (Corefile, limits, scaled to zero) and how to fix it.", "inLanguage": "en", "dateModified": "2027-01-02", "author": {"@type": "Person", "name": "Alex Lytvynenko"}, "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}, "mainEntityOfPage": "https://eksplain.lakeguard.dev/guides/coredns-not-working/"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "eksplain", "item": "https://eksplain.lakeguard.dev/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://eksplain.lakeguard.dev/guides/"}, {"@type": "ListItem", "position": 3, "name": "CoreDNS not working: when nothing in the cluster can resolve names", "item": "https://eksplain.lakeguard.dev/guides/coredns-not-working/"}]}]}</script>
 </head>
 <body>
@@ -33,20 +33,20 @@
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/">eksplain</a> / <a href="/guides/">Guides</a> / CoreDNS not working: when nothing in the cluster can resolve names</nav><p class="eyebrow">Cluster health</p><h1>CoreDNS not working: when nothing in the cluster can resolve names</h1><p class="lead">Almost everything in a cluster finds other things by DNS name. When CoreDNS stops, symptoms look unrelated: timeouts, &ldquo;no such host&rdquo;, failing health checks everywhere at once.</p>
 </div><div class="scallop" aria-hidden="true"></div></section>
 <section class="paper"><div class="wrap narrow prose">
-<h2>Common causes</h2>
-<ul class="tick"><li>The CoreDNS Deployment is scaled to zero or was deleted.</li><li>The pods are in CrashLoopBackOff because of a broken Corefile ConfigMap.</li><li>Resource limits are so low that CoreDNS is killed under load.</li><li>The nodes cannot reach the upstream resolver, so external names fail while cluster names still work.</li></ul>
-<h2>Check it yourself</h2>
-<pre class="code"><code>kubectl -n kube-system get deploy coredns
+<p class="first"><strong>Start here:</strong> kubectl -n kube-system get deploy coredns.</p>
+<p class="meta">Check <code>dns.coredns</code> &middot; severity <span class="sev s-crit">critical</span></p>
+
+<h2>Check it yourself</h2><pre class="code"><code>kubectl -n kube-system get deploy coredns
 kubectl -n kube-system logs -l k8s-app=kube-dns --previous
 kubectl -n kube-system get configmap coredns -o yaml
 kubectl run dnsutils --rm -it --restart=Never \
   --image=registry.k8s.io/e2e-test-images/jessie-dnsutils:1.3 -- nslookup kubernetes.default</code></pre>
+<h2>Common causes</h2><ul class="tick"><li>The CoreDNS Deployment is scaled to zero or was deleted.</li><li>The pods are in CrashLoopBackOff because of a broken Corefile ConfigMap.</li><li>Resource limits are so low that CoreDNS is killed under load.</li><li>The nodes cannot reach the upstream resolver, so external names fail while cluster names still work.</li></ul>
 <h2>How to fix it</h2>
 <ol class="steps"><li>Scale the Deployment back up, or restore the Corefile from a known good copy.</li><li>Raise the memory limit if the pods are OOMKilled, and run at least two replicas.</li><li>On EKS, CoreDNS is an add-on: keep it on a supported version.</li></ol>
 <h2>How eksplain finds it</h2>
-<p>eksplain flags the coredns Deployment in kube-system when it has no available replicas or is missing, or when a CoreDNS pod is in CrashLoopBackOff. It is a critical problem. On a cluster where all nodes run EKS Auto Mode, CoreDNS is a node service and is not reported.</p>
-<p>The check is <code>dns.coredns</code>, severity <span class="sev s-crit">critical</span>. <a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/checks.md">Detection details on GitHub</a>.</p>
-<aside class="learnbox"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><div><h2>Practise this</h2><p>Practise names, addresses and how DNS works. <a href="https://keeplearning.dev/networking/">DNS and networking, free quiz and hands-on tasks on keeplearning.dev</a>.</p></div></aside>
+<p>eksplain flags the coredns Deployment in kube-system when it has no available replicas or is missing, or when a CoreDNS pod is in CrashLoopBackOff. It is a critical problem. On a cluster where all nodes run EKS Auto Mode, CoreDNS is a node service and is not reported. <a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/checks.md#dnscoredns">Detection details on GitHub</a>.</p>
+<aside class="learnbox"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><div><h2>Practise this</h2><p>If DNS is hazy, the <a href="https://keeplearning.dev/networking/">networking quiz</a> covers names, records and resolvers.</p></div></aside>
 <h2>Related guides</h2>
 <ul class="plain"><li><a href="/guides/service-no-endpoints/">Service has no endpoints: why traffic goes nowhere</a></li><li><a href="/guides/node-notready/">Node NotReady: causes and what to check first</a></li><li><a href="/install/">Install eksplain and scan your own cluster</a></li></ul>
 </div></section>

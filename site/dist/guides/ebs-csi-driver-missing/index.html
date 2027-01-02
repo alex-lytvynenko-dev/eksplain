@@ -15,11 +15,11 @@
 <meta property="og:title" content="EBS CSI driver missing: PersistentVolumeClaims stay Pending on EKS | eksplain">
 <meta property="og:description" content="Since EKS 1.23 volumes need the EBS CSI driver add-on. How to tell it is missing, how to install it with an IAM role, and how eksplain detects it.">
 <meta property="og:url" content="https://eksplain.lakeguard.dev/guides/ebs-csi-driver-missing/">
-<meta property="og:image" content="https://eksplain.lakeguard.dev/img/social.png">
+<meta property="og:image" content="https://eksplain.lakeguard.dev/img/social.f97e1812.png">
 <meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="eksplain: a lighthouse beam picks out one faulty container on a cargo ship. Sheds light on every fault.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.3f1e9962.css">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://eksplain.lakeguard.dev/#org", "name": "eksplain", "url": "https://eksplain.lakeguard.dev/", "logo": "https://eksplain.lakeguard.dev/favicon.svg", "sameAs": ["https://github.com/alex-lytvynenko-dev/eksplain"]}, {"@type": "WebSite", "@id": "https://eksplain.lakeguard.dev/#site", "url": "https://eksplain.lakeguard.dev/", "name": "eksplain", "inLanguage": "en", "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}}, {"@type": "TechArticle", "headline": "EBS CSI driver missing: PersistentVolumeClaims stay Pending on EKS", "description": "Since EKS 1.23 volumes need the EBS CSI driver add-on. How to tell it is missing, how to install it with an IAM role, and how eksplain detects it.", "inLanguage": "en", "dateModified": "2027-01-02", "author": {"@type": "Person", "name": "Alex Lytvynenko"}, "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}, "mainEntityOfPage": "https://eksplain.lakeguard.dev/guides/ebs-csi-driver-missing/"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "eksplain", "item": "https://eksplain.lakeguard.dev/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://eksplain.lakeguard.dev/guides/"}, {"@type": "ListItem", "position": 3, "name": "EBS CSI driver missing: PersistentVolumeClaims stay Pending on EKS", "item": "https://eksplain.lakeguard.dev/guides/ebs-csi-driver-missing/"}]}]}</script>
 </head>
 <body>
@@ -33,19 +33,19 @@
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/">eksplain</a> / <a href="/guides/">Guides</a> / EBS CSI driver missing: PersistentVolumeClaims stay Pending on EKS</nav><p class="eyebrow">Amazon EKS</p><h1>EBS CSI driver missing: PersistentVolumeClaims stay Pending on EKS</h1><p class="lead">Modern EKS clusters no longer provision EBS volumes with the built-in code. They need the <strong>Amazon EBS CSI driver</strong> add-on. Without it, a claim on the default <code>gp2</code> class or any <code>ebs.csi.aws.com</code> class stays Pending and nothing in the cluster says why except an event.</p>
 </div><div class="scallop" aria-hidden="true"></div></section>
 <section class="paper"><div class="wrap narrow prose">
-<h2>Common causes</h2>
-<ul class="tick"><li>The add-on was never installed (it is not part of a new cluster by default, apart from EKS Auto Mode).</li><li>The add-on is installed, but its ServiceAccount has no IAM role with the EBS permissions.</li><li>The controller pods are not running.</li></ul>
-<h2>Check it yourself</h2>
-<pre class="code"><code>kubectl get pods -n kube-system | grep ebs-csi
+<p class="first"><strong>Start here:</strong> kubectl get pods -n kube-system | grep ebs-csi.</p>
+<p class="meta">Check <code>eks.ebs_csi</code> &middot; severity <span class="sev s-high">high</span></p>
+<p class="limit">The EKS checks have only run against a mock of the AWS APIs so far, not on a real EKS cluster.</p>
+<h2>Check it yourself</h2><pre class="code"><code>kubectl get pods -n kube-system | grep ebs-csi
 kubectl describe pvc &lt;pvc&gt; -n &lt;namespace&gt;
 aws eks list-addons --cluster-name &lt;cluster&gt;
 kubectl get storageclass</code></pre>
+<h2>Common causes</h2><ul class="tick"><li>The add-on was never installed (it is not part of a new cluster by default, apart from EKS Auto Mode).</li><li>The add-on is installed, but its ServiceAccount has no IAM role with the EBS permissions.</li><li>The controller pods are not running.</li></ul>
 <h2>How to fix it</h2>
 <ol class="steps"><li>Install the add-on: <code>eksctl create addon --name aws-ebs-csi-driver --cluster &lt;cluster&gt;</code> (or use the console, Terraform or Helm).</li><li>Give its ServiceAccount an IAM role with the <code>AmazonEBSCSIDriverPolicy</code> policy (IRSA or Pod Identity).</li><li>Check that the controller Deployment is Running.</li></ol>
 <h2>How eksplain finds it</h2>
-<p>eksplain flags a claim that is not Bound and uses a class served by the EBS CSI driver (including the built-in <code>gp2</code> class) while no EBS CSI pod or Deployment exists. Bound claims are never flagged. This check has only run against mocks so far, not on a real EKS cluster.</p>
-<p>The check is <code>eks.ebs_csi</code>, severity <span class="sev s-high">high</span>. <a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/checks.md">Detection details on GitHub</a>.</p>
-<aside class="learnbox"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><div><h2>Practise this</h2><p>Practise volumes, claims and StorageClasses. <a href="https://keeplearning.dev/k8s/">Kubernetes storage, free quiz and hands-on tasks on keeplearning.dev</a>.</p></div></aside>
+<p>eksplain flags a claim that is not Bound and uses a class served by the EBS CSI driver (including the built-in <code>gp2</code> class) while no EBS CSI pod or Deployment exists. Bound claims are never flagged. <a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/checks.md#eksebs_csi">Detection details on GitHub</a>.</p>
+<aside class="learnbox"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><div><h2>Practise this</h2><p>StorageClasses and provisioners are part of the <a href="https://keeplearning.dev/k8s/">Kubernetes quiz</a>.</p></div></aside>
 <h2>Related guides</h2>
 <ul class="plain"><li><a href="/guides/pvc-pending/">PersistentVolumeClaim stuck in Pending: find out why it does not bind</a></li><li><a href="/guides/irsa-role-not-found/">IRSA: the IAM role for a ServiceAccount does not exist</a></li><li><a href="/install/">Install eksplain and scan your own cluster</a></li></ul>
 </div></section>

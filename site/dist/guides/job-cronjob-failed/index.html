@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job or CronJob failed: BackoffLimitExceeded and what to check | eksplain</title>
+<meta name="description" content="A Kubernetes Job that reports Failed ran out of retries or its deadline. How to read the reason, find the pod logs and handle CronJobs that keep failing.">
+<link rel="canonical" href="https://eksplain.lakeguard.dev/guides/job-cronjob-failed/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#0E1B2E">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preload" href="/fonts/jost-500.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="eksplain">
+<meta property="og:title" content="Job or CronJob failed: BackoffLimitExceeded and what to check | eksplain">
+<meta property="og:description" content="A Kubernetes Job that reports Failed ran out of retries or its deadline. How to read the reason, find the pod logs and handle CronJobs that keep failing.">
+<meta property="og:url" content="https://eksplain.lakeguard.dev/guides/job-cronjob-failed/">
+<meta property="og:image" content="https://eksplain.lakeguard.dev/img/social.f97e1812.png">
+<meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="eksplain: a lighthouse beam picks out one faulty container on a cargo ship. Sheds light on every fault.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/style.3f1e9962.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://eksplain.lakeguard.dev/#org", "name": "eksplain", "url": "https://eksplain.lakeguard.dev/", "logo": "https://eksplain.lakeguard.dev/favicon.svg", "sameAs": ["https://github.com/alex-lytvynenko-dev/eksplain"]}, {"@type": "WebSite", "@id": "https://eksplain.lakeguard.dev/#site", "url": "https://eksplain.lakeguard.dev/", "name": "eksplain", "inLanguage": "en", "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}}, {"@type": "TechArticle", "headline": "Job or CronJob failed: BackoffLimitExceeded and what to check", "description": "A Kubernetes Job that reports Failed ran out of retries or its deadline. How to read the reason, find the pod logs and handle CronJobs that keep failing.", "inLanguage": "en", "dateModified": "2027-01-02", "author": {"@type": "Person", "name": "Alex Lytvynenko"}, "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}, "mainEntityOfPage": "https://eksplain.lakeguard.dev/guides/job-cronjob-failed/"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "eksplain", "item": "https://eksplain.lakeguard.dev/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://eksplain.lakeguard.dev/guides/"}, {"@type": "ListItem", "position": 3, "name": "Job or CronJob failed: BackoffLimitExceeded and what to check", "item": "https://eksplain.lakeguard.dev/guides/job-cronjob-failed/"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="/"><img src="/favicon.svg" width="34" height="34" alt="">eksplain</a>
+<nav aria-label="Main"><a class="nl" href="/checks/">Checks</a><a class="nl" href="/guides/" aria-current=page>Guides</a><a class="nl" href="/compare/">Compare</a><a class="nl" href="/install/">Install</a><a class="nl" href="/learn/">Learn</a><a class="btn small" href="https://github.com/alex-lytvynenko-dev/eksplain">GitHub</a></nav>
+</div></header>
+<main id="main">
+<section class="pagehead"><div class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">eksplain</a> / <a href="/guides/">Guides</a> / Job or CronJob failed: BackoffLimitExceeded and what to check</nav><p class="eyebrow">Workloads</p><h1>Job or CronJob failed: BackoffLimitExceeded and what to check</h1><p class="lead">A Job retries its pods up to <code>backoffLimit</code> times (6 by default), then gets the condition <code>Failed</code> with the reason <code>BackoffLimitExceeded</code>. A Job with <code>activeDeadlineSeconds</code> fails with <code>DeadlineExceeded</code> when it runs too long.</p>
+</div><div class="scallop" aria-hidden="true"></div></section>
+<section class="paper"><div class="wrap narrow prose">
+<p class="first"><strong>Start here:</strong> kubectl logs job/&lt;job&gt;, or the logs of its last failed pod.</p>
+<p class="meta">Check <code>job.failed</code> &middot; severity <span class="sev s-high">high</span></p>
+
+<h2>Common causes</h2><ul class="tick"><li>The program in the pod exits with an error: bad arguments, a missing Secret, an unreachable database.</li><li>The pod cannot start at all: wrong image, missing ConfigMap, not enough resources.</li><li>The job is too slow for its deadline, or is killed for memory.</li><li>For a CronJob: every run fails the same way, so the schedule only repeats the problem.</li></ul>
+<h2>Check it yourself</h2><pre class="code"><code>kubectl get jobs -n &lt;namespace&gt;
+kubectl describe job &lt;job&gt; -n &lt;namespace&gt;              # reason and message
+kubectl logs job/&lt;job&gt; -n &lt;namespace&gt;                  # or logs of a failed pod
+kubectl get cronjob &lt;name&gt; -n &lt;namespace&gt; -o yaml | grep -E &quot;schedule|suspend|lastSchedule&quot; </code></pre>
+<h2>How to fix it</h2>
+<ol class="steps"><li>Read the logs of one failed pod. Finished Job pods stay until the Job is cleaned up.</li><li>Fix the cause, then delete the failed Job (a CronJob makes a new one at its next run) or create a new one.</li><li>Set <code>backoffLimit</code> and <code>activeDeadlineSeconds</code> on purpose, so a broken job fails early and visibly.</li></ol>
+<h2>How eksplain finds it</h2>
+<p>eksplain flags a Job with the condition Failed. For a CronJob it looks at the newest finished Job only, so an old failure does not count once a later run succeeded, and it skips suspended CronJobs. A plain Job is reported for 7 days. A CronJob problem is rated high, a Job medium. <a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/checks.md#jobfailed">Detection details on GitHub</a>.</p>
+<aside class="learnbox"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><div><h2>Practise this</h2><p>Jobs and CronJobs come up in the <a href="https://keeplearning.dev/k8s/">Kubernetes quiz and tasks</a>.</p></div></aside>
+<h2>Related guides</h2>
+<ul class="plain"><li><a href="/guides/oomkilled/">OOMKilled and exit code 137: find the memory limit that is too low</a></li><li><a href="/guides/imagepullbackoff/">ImagePullBackOff and ErrImagePull: why the image cannot be pulled</a></li><li><a href="/install/">Install eksplain and scan your own cluster</a></li></ul>
+</div></section>
+</main>
+<footer><div class="wrap fgrid">
+<div><strong class="brand-f">eksplain</strong><p>Free, open source (Apache-2.0) and read-only. Version 0.3.1. Built by Alex Lytvynenko.</p></div>
+<div><h2>Project</h2><ul><li><a href="https://github.com/alex-lytvynenko-dev/eksplain">Source on GitHub</a></li><li><a href="https://github.com/alex-lytvynenko-dev/eksplain/releases">Releases</a></li><li><a href="/changelog/">Changelog</a></li><li><a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/api.md">API</a></li></ul></div>
+<div><h2>This site</h2><ul><li><a href="/checks/">All 24 checks</a></li><li><a href="/guides/">Troubleshooting guides</a></li><li><a href="/compare/">Compared with other tools</a></li><li><a href="/install/">Install</a></li></ul></div>
+<div><h2>Practise on keeplearning.dev</h2><ul>
+<li><a href="https://keeplearning.dev/k8s/">Kubernetes quiz and practice</a></li><li><a href="https://keeplearning.dev/helm/">Helm quiz</a></li><li><a href="https://keeplearning.dev/docker/">Docker quiz</a></li><li><a href="https://keeplearning.dev/">All IT quizzes</a></li></ul></div>
+</div>
+<div class="wrap small">Not affiliated with Amazon Web Services or the Kubernetes project. Amazon EKS is a trademark of Amazon.</div>
+</footer>
+<script>document.querySelectorAll('pre.code').forEach(function(p){var b=document.createElement('button');b.type='button';b.className='copy';b.textContent='Copy';b.addEventListener('click',function(){navigator.clipboard.writeText(p.innerText.replace(/\s*Copy$/,'')).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1600)})});p.appendChild(b)})</script>
+</body></html>

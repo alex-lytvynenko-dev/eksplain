@@ -15,11 +15,11 @@
 <meta property="og:title" content="eksplain: sheds light on every Kubernetes and EKS fault">
 <meta property="og:description" content="Free, open-source, read-only dashboard for Kubernetes and Amazon EKS. 24 checks find crash loops, OOMKills, IRSA and aws-auth mistakes and show the cause and the commands to fix them.">
 <meta property="og:url" content="https://eksplain.lakeguard.dev/">
-<meta property="og:image" content="https://eksplain.lakeguard.dev/img/social.png">
+<meta property="og:image" content="https://eksplain.lakeguard.dev/img/social.f97e1812.png">
 <meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="eksplain: a lighthouse beam picks out one faulty container on a cargo ship. Sheds light on every fault.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.3f1e9962.css">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://eksplain.lakeguard.dev/#org", "name": "eksplain", "url": "https://eksplain.lakeguard.dev/", "logo": "https://eksplain.lakeguard.dev/favicon.svg", "sameAs": ["https://github.com/alex-lytvynenko-dev/eksplain"]}, {"@type": "WebSite", "@id": "https://eksplain.lakeguard.dev/#site", "url": "https://eksplain.lakeguard.dev/", "name": "eksplain", "inLanguage": "en", "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}}, {"@type": "SoftwareApplication", "@id": "https://eksplain.lakeguard.dev/#app", "name": "eksplain", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Windows (Docker)", "softwareVersion": "0.3.1", "license": "https://www.apache.org/licenses/LICENSE-2.0", "url": "https://eksplain.lakeguard.dev/", "downloadUrl": "https://github.com/alex-lytvynenko-dev/eksplain/releases", "codeRepository": "https://github.com/alex-lytvynenko-dev/eksplain", "description": "Free, read-only dashboard that finds problems in Kubernetes and Amazon EKS clusters and shows the cause and the fix.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Alex Lytvynenko"}, "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is eksplain?", "acceptedAnswer": {"@type": "Answer", "text": "A dashboard that scans a Kubernetes or Amazon EKS cluster with 24 checks. For each problem it shows the likely cause, commands you can copy to fix it, and the evidence: log lines, events or what AWS answered."}}, {"@type": "Question", "name": "Can it change my cluster?", "acceptedAnswer": {"@type": "Answer", "text": "No. The Helm chart's ClusterRole grants get, list and watch, plus get on pod logs, and nothing else. The IAM policy for EKS has nine read calls and no write calls."}}, {"@type": "Question", "name": "Does it send data anywhere?", "acceptedAnswer": {"@type": "Answer", "text": "No telemetry, no account. It talks to your cluster and to AWS. If you set a Slack or webhook address, new problems are sent there."}}, {"@type": "Question", "name": "Is it safe to leave running?", "acceptedAnswer": {"@type": "Answer", "text": "It has no login. Anyone who can open the page can read it, and the problem pages show raw log lines, which can contain secrets. The Docker command binds to 127.0.0.1 for that reason. Do not expose it to a network you do not trust. The Docker command also mounts your whole ~/.aws folder read-only. If you prefer, pass AWS_ACCESS_KEY_ID and the other variables instead."}}, {"@type": "Question", "name": "Which clusters has it run on?", "acceptedAnswer": {"@type": "Answer", "text": "A single-node k3s cluster, and many simulated clusters in the test suite. The README has steps for kind, k3d, minikube and Docker Desktop. GKE and AKS kubeconfigs call login plugins (gke-gcloud-auth-plugin, kubelogin) that are not in the image, so the Docker command will not work there as it is. Installing with Helm inside the cluster should work, but nobody has tried it."}}, {"@type": "Question", "name": "Does it work on a real EKS cluster?", "acceptedAnswer": {"@type": "Answer", "text": "That has not been tried yet. The EKS checks have only run against a mock of the AWS APIs, and were written from the AWS documentation. The Kubernetes checks do not depend on AWS. If you try the EKS checks, please tell us what you see on GitHub."}}, {"@type": "Question", "name": "What does it cost?", "acceptedAnswer": {"@type": "Answer", "text": "Nothing. It is Apache-2.0 licensed and there is no paid tier at the moment."}}]}]}</script>
 </head>
 <body>
@@ -37,7 +37,7 @@
 <p class="lead">eksplain reads a Kubernetes or Amazon EKS cluster, lists what is broken, and gives the likely cause with commands to try. It runs in your browser and cannot change anything.</p>
 <p class="cta"><a class="btn" href="/install/">Install</a> <a class="btn ghost" href="https://github.com/alex-lytvynenko-dev/eksplain">Source on GitHub</a></p>
 </div>
-<img class="hero-img" src="/img/hero.svg" width="1600" height="800" alt="eksplain: a lighthouse beam picks out one faulty container on a cargo ship. Slogan: Sheds light on every fault, for Kubernetes and Amazon EKS.">
+<img class="hero-img" src="/img/hero.59c9ab60.svg" width="1600" height="800" alt="eksplain: a lighthouse beam picks out one faulty container on a cargo ship. Slogan: Sheds light on every fault, for Kubernetes and Amazon EKS.">
 </div>
 <div class="wrap">
 <pre class="code" aria-label="Install command"><code>docker run --rm --name eksplain -p 127.0.0.1:8000:8000 \
@@ -51,8 +51,8 @@
 <p class="eyebrow dk">How it works</p>
 <h2>Scan, open the worst problem, copy the command</h2>
 <p class="sub">The overview shows a ship for every node and a container for every pod. A lit container has a problem. Click it to see the cause, the steps and the evidence.</p>
-<div class="frame"><img src="/img/demo.gif" width="1360" height="850" loading="lazy" alt="A short tour: the overview shows a crashing pod lit up, one click opens its problem with the cause and the commands to fix it, then the list of checks and the health score over time."></div>
-<p class="cap">Sample data from a made-up cluster, eksplain 0.3.1.</p>
+<div class="frame"><img src="/img/demo.849b6c5e.gif" width="1360" height="850" loading="lazy" alt="A short tour: the overview shows a crashing pod lit up, one click opens its problem with the cause and the commands to fix it, then the list of checks and the health score over time."></div>
+<p class="cap">Sample data from a made-up cluster, eksplain 0.3.1. <a href="/img/demo.849b6c5e.gif">Open the clip full size</a>.</p>
 </div></section>
 
 <section class="night" id="features"><div class="wrap">
@@ -79,7 +79,7 @@ FATAL password authentication failed for user "checkout"</pre>
 <li>If the latest release caused it, go back: <code>kubectl rollout undo deployment/checkout-api -n shop</code></li>
 </ol></div>
 <p><a href="/checks/">See all 24 checks</a> or read <a href="/guides/">the troubleshooting guides</a>.</p></div>
-<div class="frame"><img src="/img/problem-light.webp" width="1360" height="860" alt="A problem page in eksplain: the cause, numbered steps with commands to copy, and the last log lines" loading=lazy></div>
+<div class="frame"><img src="/img/problem-light.a6126864.webp" width="1360" height="860" alt="A problem page in eksplain: the cause, numbered steps with commands to copy, and the last log lines" loading=lazy></div>
 </div></section>
 
 <section class="night"><div class="wrap">
@@ -87,9 +87,9 @@ FATAL password authentication failed for user "checkout"</pre>
 <h2>Light, dark, and on a phone</h2>
 <p class="sub">The page updates when a scan finishes. It has a light and a dark theme and a layout for phones. Nothing loads from outside your cluster, because clusters often have no internet access.</p>
 <div class="duo">
-<figure class="frame"><img src="/img/overview-light.webp" width="1360" height="860" alt="The eksplain overview in the light theme: health score 54 out of 100, a map of four nodes, and the first problems" loading=lazy><figcaption>Light</figcaption>
-<div class="phoneframe"><img src="/img/phone-light.webp" width="390" height="844" alt="The eksplain overview on a phone in the light theme" loading=lazy></div></figure>
-<figure class="frame"><img src="/img/overview-dark.webp" width="1360" height="860" alt="The eksplain overview in the dark theme, the same cluster" loading=lazy><figcaption>Dark</figcaption></figure>
+<figure class="frame"><picture><source media="(max-width:700px)" srcset="/img/phone-light.e91be2e9.webp"><img src="/img/overview-light.af86d112.webp" width="1360" height="860" alt="The eksplain overview in the light theme: health score 54 out of 100, a map of four nodes, and the first problems" loading=lazy></picture><figcaption>Light</figcaption>
+<div class="phoneframe"><img src="/img/phone-light.e91be2e9.webp" width="390" height="844" alt="The eksplain overview on a phone in the light theme" loading=lazy></div></figure>
+<figure class="frame"><picture><source media="(max-width:700px)" srcset="/img/phone-dark.031349df.webp"><img src="/img/overview-dark.89d49c2e.webp" width="1360" height="860" alt="The eksplain overview in the dark theme, the same cluster" loading=lazy></picture><figcaption>Dark</figcaption></figure>
 </div>
 </div></section>
 

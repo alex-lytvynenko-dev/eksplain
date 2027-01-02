@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deployment rollout stuck: ProgressDeadlineExceeded | eksplain</title>
+<meta name="description" content="A Deployment that stops half-way through a rollout shows ProgressDeadlineExceeded. What it means, how to find the blocking pod and how to roll back.">
+<link rel="canonical" href="https://eksplain.lakeguard.dev/guides/deployment-rollout-stuck/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#0E1B2E">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preload" href="/fonts/jost-500.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="eksplain">
+<meta property="og:title" content="Deployment rollout stuck: ProgressDeadlineExceeded | eksplain">
+<meta property="og:description" content="A Deployment that stops half-way through a rollout shows ProgressDeadlineExceeded. What it means, how to find the blocking pod and how to roll back.">
+<meta property="og:url" content="https://eksplain.lakeguard.dev/guides/deployment-rollout-stuck/">
+<meta property="og:image" content="https://eksplain.lakeguard.dev/img/social.f97e1812.png">
+<meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="eksplain: a lighthouse beam picks out one faulty container on a cargo ship. Sheds light on every fault.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/style.3f1e9962.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://eksplain.lakeguard.dev/#org", "name": "eksplain", "url": "https://eksplain.lakeguard.dev/", "logo": "https://eksplain.lakeguard.dev/favicon.svg", "sameAs": ["https://github.com/alex-lytvynenko-dev/eksplain"]}, {"@type": "WebSite", "@id": "https://eksplain.lakeguard.dev/#site", "url": "https://eksplain.lakeguard.dev/", "name": "eksplain", "inLanguage": "en", "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}}, {"@type": "TechArticle", "headline": "Deployment rollout stuck: ProgressDeadlineExceeded", "description": "A Deployment that stops half-way through a rollout shows ProgressDeadlineExceeded. What it means, how to find the blocking pod and how to roll back.", "inLanguage": "en", "dateModified": "2027-01-02", "author": {"@type": "Person", "name": "Alex Lytvynenko"}, "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}, "mainEntityOfPage": "https://eksplain.lakeguard.dev/guides/deployment-rollout-stuck/"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "eksplain", "item": "https://eksplain.lakeguard.dev/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://eksplain.lakeguard.dev/guides/"}, {"@type": "ListItem", "position": 3, "name": "Deployment rollout stuck: ProgressDeadlineExceeded", "item": "https://eksplain.lakeguard.dev/guides/deployment-rollout-stuck/"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="/"><img src="/favicon.svg" width="34" height="34" alt="">eksplain</a>
+<nav aria-label="Main"><a class="nl" href="/checks/">Checks</a><a class="nl" href="/guides/" aria-current=page>Guides</a><a class="nl" href="/compare/">Compare</a><a class="nl" href="/install/">Install</a><a class="nl" href="/learn/">Learn</a><a class="btn small" href="https://github.com/alex-lytvynenko-dev/eksplain">GitHub</a></nav>
+</div></header>
+<main id="main">
+<section class="pagehead"><div class="wrap">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">eksplain</a> / <a href="/guides/">Guides</a> / Deployment rollout stuck: ProgressDeadlineExceeded</nav><p class="eyebrow">Workloads</p><h1>Deployment rollout stuck: ProgressDeadlineExceeded</h1><p class="lead">A Deployment has a progress deadline, 10 minutes by default. If the rollout has not moved on by then, Kubernetes marks it <code>ProgressDeadlineExceeded</code>. It does not roll back for you. Old and new pods keep running side by side.</p>
+</div><div class="scallop" aria-hidden="true"></div></section>
+<section class="paper"><div class="wrap narrow prose">
+<p class="first"><strong>Start here:</strong> kubectl get pods for the Deployment: which ones are new and not Ready?</p>
+<p class="meta">Check <code>deployment.rollout</code> &middot; severity <span class="sev s-high">high</span></p>
+
+<h2>Common causes</h2><ul class="tick"><li>The new pods cannot start: a crash loop, an image that cannot be pulled, or no node with enough room.</li><li>The new pods start but never become Ready, because of a readiness probe or a missing dependency.</li><li>A quota or an admission webhook refuses to create the pods (the ReplicaFailure condition).</li><li>The rolling update settings leave no room to move, for example <code>maxUnavailable: 0</code> together with a full cluster.</li></ul>
+<h2>Check it yourself</h2><pre class="code"><code>kubectl rollout status deployment/&lt;name&gt; -n &lt;namespace&gt;
+kubectl describe deployment &lt;name&gt; -n &lt;namespace&gt;       # Conditions
+kubectl get pods -n &lt;namespace&gt; -l &lt;selector&gt;
+kubectl rollout history deployment/&lt;name&gt; -n &lt;namespace&gt;</code></pre>
+<h2>How to fix it</h2>
+<ol class="steps"><li>Find the new pods and see why they are not Ready. That is the real problem.</li><li>If the release is the cause, go back: <code>kubectl rollout undo deployment/&lt;name&gt;</code>.</li><li>For quota or webhook errors, read the ReplicaFailure message in <code>describe deployment</code>.</li></ol>
+<h2>How eksplain finds it</h2>
+<p>eksplain flags a Deployment with Progressing=False and ProgressDeadlineExceeded, or with ReplicaFailure=True. When its pods already show the reason (a crash loop, an image pull error, no node), it does not add a second problem for the same cause. <a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/checks.md#deploymentrollout">Detection details on GitHub</a>.</p>
+<aside class="learnbox"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><div><h2>Practise this</h2><p>Rolling updates and rollbacks are in the <a href="https://keeplearning.dev/k8s/">Kubernetes quiz</a>. Helm releases that fail are in the <a href="https://keeplearning.dev/helm/">Helm quiz</a>.</p></div></aside>
+<h2>Related guides</h2>
+<ul class="plain"><li><a href="/guides/crashloopbackoff/">CrashLoopBackOff: causes and how to fix it</a></li><li><a href="/guides/imagepullbackoff/">ImagePullBackOff and ErrImagePull: why the image cannot be pulled</a></li><li><a href="/install/">Install eksplain and scan your own cluster</a></li></ul>
+</div></section>
+</main>
+<footer><div class="wrap fgrid">
+<div><strong class="brand-f">eksplain</strong><p>Free, open source (Apache-2.0) and read-only. Version 0.3.1. Built by Alex Lytvynenko.</p></div>
+<div><h2>Project</h2><ul><li><a href="https://github.com/alex-lytvynenko-dev/eksplain">Source on GitHub</a></li><li><a href="https://github.com/alex-lytvynenko-dev/eksplain/releases">Releases</a></li><li><a href="/changelog/">Changelog</a></li><li><a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/api.md">API</a></li></ul></div>
+<div><h2>This site</h2><ul><li><a href="/checks/">All 24 checks</a></li><li><a href="/guides/">Troubleshooting guides</a></li><li><a href="/compare/">Compared with other tools</a></li><li><a href="/install/">Install</a></li></ul></div>
+<div><h2>Practise on keeplearning.dev</h2><ul>
+<li><a href="https://keeplearning.dev/k8s/">Kubernetes quiz and practice</a></li><li><a href="https://keeplearning.dev/helm/">Helm quiz</a></li><li><a href="https://keeplearning.dev/docker/">Docker quiz</a></li><li><a href="https://keeplearning.dev/">All IT quizzes</a></li></ul></div>
+</div>
+<div class="wrap small">Not affiliated with Amazon Web Services or the Kubernetes project. Amazon EKS is a trademark of Amazon.</div>
+</footer>
+<script>document.querySelectorAll('pre.code').forEach(function(p){var b=document.createElement('button');b.type='button';b.className='copy';b.textContent='Copy';b.addEventListener('click',function(){navigator.clipboard.writeText(p.innerText.replace(/\s*Copy$/,'')).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1600)})});p.appendChild(b)})</script>
+</body></html>

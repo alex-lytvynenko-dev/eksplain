@@ -15,11 +15,11 @@
 <meta property="og:title" content="Pod Pending: “0/3 nodes are available: Insufficient cpu” | eksplain">
 <meta property="og:description" content="A Pending pod with FailedScheduling and Insufficient cpu or memory has requests no node can satisfy. How to read the event and how to fix it.">
 <meta property="og:url" content="https://eksplain.lakeguard.dev/guides/pod-pending-insufficient-resources/">
-<meta property="og:image" content="https://eksplain.lakeguard.dev/img/social.png">
+<meta property="og:image" content="https://eksplain.lakeguard.dev/img/social.f97e1812.png">
 <meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="eksplain: a lighthouse beam picks out one faulty container on a cargo ship. Sheds light on every fault.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.3f1e9962.css">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://eksplain.lakeguard.dev/#org", "name": "eksplain", "url": "https://eksplain.lakeguard.dev/", "logo": "https://eksplain.lakeguard.dev/favicon.svg", "sameAs": ["https://github.com/alex-lytvynenko-dev/eksplain"]}, {"@type": "WebSite", "@id": "https://eksplain.lakeguard.dev/#site", "url": "https://eksplain.lakeguard.dev/", "name": "eksplain", "inLanguage": "en", "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}}, {"@type": "TechArticle", "headline": "Pod Pending: “0/3 nodes are available: Insufficient cpu”", "description": "A Pending pod with FailedScheduling and Insufficient cpu or memory has requests no node can satisfy. How to read the event and how to fix it.", "inLanguage": "en", "dateModified": "2027-01-02", "author": {"@type": "Person", "name": "Alex Lytvynenko"}, "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}, "mainEntityOfPage": "https://eksplain.lakeguard.dev/guides/pod-pending-insufficient-resources/"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "eksplain", "item": "https://eksplain.lakeguard.dev/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://eksplain.lakeguard.dev/guides/"}, {"@type": "ListItem", "position": 3, "name": "Pod Pending: “0/3 nodes are available: Insufficient cpu”", "item": "https://eksplain.lakeguard.dev/guides/pod-pending-insufficient-resources/"}]}]}</script>
 </head>
 <body>
@@ -33,18 +33,18 @@
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/">eksplain</a> / <a href="/guides/">Guides</a> / Pod Pending: “0/3 nodes are available: Insufficient cpu”</nav><p class="eyebrow">Workloads</p><h1>Pod Pending: &ldquo;0/3 nodes are available: Insufficient cpu&rdquo;</h1><p class="lead">The scheduler places a pod on a node that has enough unreserved CPU and memory for the pod's <em>requests</em>. If no node has, the pod stays Pending and an event says which resource is short.</p>
 </div><div class="scallop" aria-hidden="true"></div></section>
 <section class="paper"><div class="wrap narrow prose">
-<h2>Common causes</h2>
-<ul class="tick"><li>The pod's requests are larger than any node can offer, for example a typo such as <code>cpu: 1000</code> instead of <code>1000m</code>.</li><li>The cluster is simply full: requests of all pods add up to the nodes' allocatable capacity.</li><li>Requests are far higher than real usage, so nodes look full while they are idle.</li><li>The node group or autoscaler has reached its maximum size.</li></ul>
-<h2>Check it yourself</h2>
-<pre class="code"><code>kubectl describe pod &lt;pod&gt; -n &lt;namespace&gt;          # Events: FailedScheduling ... Insufficient cpu
+<p class="first"><strong>Start here:</strong> The FailedScheduling event says which resource is short and how many nodes were tried.</p>
+<p class="meta">Check <code>pod.pending.resources</code> &middot; severity <span class="sev s-med">medium</span></p>
+
+<h2>Common causes</h2><ul class="tick"><li>The pod's requests are larger than any node can offer, for example a typo such as <code>cpu: 1000</code> instead of <code>1000m</code>.</li><li>The cluster is simply full: requests of all pods add up to the nodes' allocatable capacity.</li><li>Requests are far higher than real usage, so nodes look full while they are idle.</li><li>The node group or autoscaler has reached its maximum size.</li></ul>
+<h2>Check it yourself</h2><pre class="code"><code>kubectl describe pod &lt;pod&gt; -n &lt;namespace&gt;          # Events: FailedScheduling ... Insufficient cpu
 kubectl describe nodes | grep -A6 &quot;Allocated resources&quot;
 kubectl get nodes -o custom-columns=NAME:.metadata.name,CPU:.status.allocatable.cpu,MEM:.status.allocatable.memory</code></pre>
 <h2>How to fix it</h2>
 <ol class="steps"><li>Lower the pod's requests to what it really needs, or correct the typo.</li><li>Add capacity: a bigger instance type, more nodes, or a higher maximum on the node group or Cluster Autoscaler / Karpenter.</li><li>Find over-requesting workloads and right-size them.</li></ol>
 <h2>How eksplain finds it</h2>
-<p>eksplain flags a Pending pod without a node that has a FailedScheduling warning saying Insufficient CPU, memory, GPU or Too many pods. Scheduling failures of other kinds (taints, affinity, node selectors) are reported by a sibling check, so no failure is silently dropped.</p>
-<p>The check is <code>pod.pending.resources</code>, severity <span class="sev s-med">medium</span>. <a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/checks.md">Detection details on GitHub</a>.</p>
-<aside class="learnbox"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><div><h2>Practise this</h2><p>Practise requests, limits and how the scheduler decides. <a href="https://keeplearning.dev/k8s/">Kubernetes scheduling and resources, free quiz and hands-on tasks on keeplearning.dev</a>.</p></div></aside>
+<p>eksplain flags a Pending pod without a node that has a FailedScheduling warning saying Insufficient CPU, memory, GPU or Too many pods. Scheduling failures of other kinds (taints, affinity, node selectors) are reported by a sibling check, so no failure is silently dropped. <a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/checks.md#podpendingresources">Detection details on GitHub</a>.</p>
+<aside class="learnbox"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><div><h2>Practise this</h2><p>Scheduling and resource requests have their own questions in the <a href="https://keeplearning.dev/k8s/">Kubernetes practice</a>.</p></div></aside>
 <h2>Related guides</h2>
 <ul class="plain"><li><a href="/guides/oomkilled/">OOMKilled and exit code 137: find the memory limit that is too low</a></li><li><a href="/guides/node-notready/">Node NotReady: causes and what to check first</a></li><li><a href="/install/">Install eksplain and scan your own cluster</a></li></ul>
 </div></section>

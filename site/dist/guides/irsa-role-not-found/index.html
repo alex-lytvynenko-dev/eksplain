@@ -15,11 +15,11 @@
 <meta property="og:title" content="IRSA: the IAM role for a ServiceAccount does not exist | eksplain">
 <meta property="og:description" content="On EKS, a ServiceAccount annotated with an IAM role that does not exist leaves pods without AWS access. How IRSA works, how to check the role, and how to fix it.">
 <meta property="og:url" content="https://eksplain.lakeguard.dev/guides/irsa-role-not-found/">
-<meta property="og:image" content="https://eksplain.lakeguard.dev/img/social.png">
+<meta property="og:image" content="https://eksplain.lakeguard.dev/img/social.f97e1812.png">
 <meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="eksplain: a lighthouse beam picks out one faulty container on a cargo ship. Sheds light on every fault.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.3f1e9962.css">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://eksplain.lakeguard.dev/#org", "name": "eksplain", "url": "https://eksplain.lakeguard.dev/", "logo": "https://eksplain.lakeguard.dev/favicon.svg", "sameAs": ["https://github.com/alex-lytvynenko-dev/eksplain"]}, {"@type": "WebSite", "@id": "https://eksplain.lakeguard.dev/#site", "url": "https://eksplain.lakeguard.dev/", "name": "eksplain", "inLanguage": "en", "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}}, {"@type": "TechArticle", "headline": "IRSA: the IAM role for a ServiceAccount does not exist", "description": "On EKS, a ServiceAccount annotated with an IAM role that does not exist leaves pods without AWS access. How IRSA works, how to check the role, and how to fix it.", "inLanguage": "en", "dateModified": "2027-01-02", "author": {"@type": "Person", "name": "Alex Lytvynenko"}, "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}, "mainEntityOfPage": "https://eksplain.lakeguard.dev/guides/irsa-role-not-found/"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "eksplain", "item": "https://eksplain.lakeguard.dev/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://eksplain.lakeguard.dev/guides/"}, {"@type": "ListItem", "position": 3, "name": "IRSA: the IAM role for a ServiceAccount does not exist", "item": "https://eksplain.lakeguard.dev/guides/irsa-role-not-found/"}]}]}</script>
 </head>
 <body>
@@ -33,18 +33,18 @@
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/">eksplain</a> / <a href="/guides/">Guides</a> / IRSA: the IAM role for a ServiceAccount does not exist</nav><p class="eyebrow">Amazon EKS</p><h1>IRSA: the IAM role for a ServiceAccount does not exist</h1><p class="lead">IAM Roles for Service Accounts (IRSA) lets a pod assume an IAM role through the cluster's OIDC provider. The ServiceAccount carries the annotation <code>eks.amazonaws.com/role-arn</code>. If that role does not exist, the pod cannot get credentials and AWS calls fail.</p>
 </div><div class="scallop" aria-hidden="true"></div></section>
 <section class="paper"><div class="wrap narrow prose">
-<h2>Common causes</h2>
-<ul class="tick"><li>A typo in the role ARN, or the wrong account ID.</li><li>The role was deleted, or was never created (for example a Terraform or eksctl run that failed half-way).</li><li>The role exists, but its trust policy does not name this cluster's OIDC provider or this ServiceAccount. That is a different error (AccessDenied from <code>AssumeRoleWithWebIdentity</code>) and is not what this check tests.</li></ul>
-<h2>Check it yourself</h2>
-<pre class="code"><code>kubectl get sa &lt;name&gt; -n &lt;namespace&gt; -o yaml | grep role-arn
+<p class="first"><strong>Start here:</strong> aws iam get-role with the name from the annotation.</p>
+<p class="meta">Check <code>eks.irsa</code> &middot; severity <span class="sev s-high">high</span></p>
+<p class="limit">The EKS checks have only run against a mock of the AWS APIs so far, not on a real EKS cluster.</p>
+<h2>Common causes</h2><ul class="tick"><li>A typo in the role ARN, or the wrong account ID.</li><li>The role was deleted, or was never created (for example a Terraform or eksctl run that failed half-way).</li><li>The role exists, but its trust policy does not name this cluster's OIDC provider or this ServiceAccount. That is a different error (AccessDenied from <code>AssumeRoleWithWebIdentity</code>) and is not what this check tests.</li></ul>
+<h2>Check it yourself</h2><pre class="code"><code>kubectl get sa &lt;name&gt; -n &lt;namespace&gt; -o yaml | grep role-arn
 aws iam get-role --role-name &lt;role-name&gt;          # NoSuchEntity = it does not exist
 aws eks describe-cluster --name &lt;cluster&gt; --query cluster.identity.oidc.issuer</code></pre>
 <h2>How to fix it</h2>
 <ol class="steps"><li>Create the role with a trust policy for your cluster's OIDC provider and the ServiceAccount (<code>eksctl create iamserviceaccount</code> does both), or fix the annotation.</li><li>Restart the pods afterwards, because credentials are injected when a pod starts.</li></ol>
 <h2>How eksplain finds it</h2>
-<p>eksplain looks up every role ARN found in ServiceAccount annotations with a read-only <code>iam:GetRole</code> call. Only a clear NoSuchEntity answer counts as missing. A lookup that fails for another reason, or a role in another AWS account, is not judged. This check has only run against a mock of the AWS APIs so far, not on a real EKS cluster.</p>
-<p>The check is <code>eks.irsa</code>, severity <span class="sev s-high">high</span>. <a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/checks.md">Detection details on GitHub</a>.</p>
-<aside class="learnbox"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><div><h2>Practise this</h2><p>Practise the ideas behind IAM roles and scoped access. <a href="https://keeplearning.dev/security/">Least privilege and identities, free quiz and hands-on tasks on keeplearning.dev</a>.</p></div></aside>
+<p>eksplain looks up every role ARN found in ServiceAccount annotations with a read-only <code>iam:GetRole</code> call. Only a clear NoSuchEntity answer counts as missing. A lookup that fails for another reason, or a role in another AWS account, is not judged. <a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/checks.md#eksirsa">Detection details on GitHub</a>.</p>
+<aside class="learnbox"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><div><h2>Practise this</h2><p>The ideas behind roles and least privilege are in the <a href="https://keeplearning.dev/security/">security quiz</a>.</p></div></aside>
 <h2>Related guides</h2>
 <ul class="plain"><li><a href="/guides/aws-auth-configmap/">The aws-auth ConfigMap: why nodes or people cannot join an EKS cluster</a></li><li><a href="/guides/ebs-csi-driver-missing/">EBS CSI driver missing: PersistentVolumeClaims stay Pending on EKS</a></li><li><a href="/install/">Install eksplain and scan your own cluster</a></li></ul>
 </div></section>

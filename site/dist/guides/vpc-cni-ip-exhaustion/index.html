@@ -15,11 +15,11 @@
 <meta property="og:title" content="VPC CNI out of IP addresses: pods stuck in ContainerCreating on EKS | eksplain">
 <meta property="og:description" content="On EKS every pod gets a VPC IP address. When a subnet or a node runs out, pods stay stuck. How to check free addresses and the options: prefix delegation, bigger subnets.">
 <meta property="og:url" content="https://eksplain.lakeguard.dev/guides/vpc-cni-ip-exhaustion/">
-<meta property="og:image" content="https://eksplain.lakeguard.dev/img/social.png">
+<meta property="og:image" content="https://eksplain.lakeguard.dev/img/social.f97e1812.png">
 <meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="eksplain: a lighthouse beam picks out one faulty container on a cargo ship. Sheds light on every fault.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.3f1e9962.css">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://eksplain.lakeguard.dev/#org", "name": "eksplain", "url": "https://eksplain.lakeguard.dev/", "logo": "https://eksplain.lakeguard.dev/favicon.svg", "sameAs": ["https://github.com/alex-lytvynenko-dev/eksplain"]}, {"@type": "WebSite", "@id": "https://eksplain.lakeguard.dev/#site", "url": "https://eksplain.lakeguard.dev/", "name": "eksplain", "inLanguage": "en", "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}}, {"@type": "TechArticle", "headline": "VPC CNI out of IP addresses: pods stuck in ContainerCreating on EKS", "description": "On EKS every pod gets a VPC IP address. When a subnet or a node runs out, pods stay stuck. How to check free addresses and the options: prefix delegation, bigger subnets.", "inLanguage": "en", "dateModified": "2027-01-02", "author": {"@type": "Person", "name": "Alex Lytvynenko"}, "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}, "mainEntityOfPage": "https://eksplain.lakeguard.dev/guides/vpc-cni-ip-exhaustion/"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "eksplain", "item": "https://eksplain.lakeguard.dev/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://eksplain.lakeguard.dev/guides/"}, {"@type": "ListItem", "position": 3, "name": "VPC CNI out of IP addresses: pods stuck in ContainerCreating on EKS", "item": "https://eksplain.lakeguard.dev/guides/vpc-cni-ip-exhaustion/"}]}]}</script>
 </head>
 <body>
@@ -33,19 +33,19 @@
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/">eksplain</a> / <a href="/guides/">Guides</a> / VPC CNI out of IP addresses: pods stuck in ContainerCreating on EKS</nav><p class="eyebrow">Amazon EKS</p><h1>VPC CNI out of IP addresses: pods stuck in ContainerCreating on EKS</h1><p class="lead">With the default Amazon VPC CNI, each pod receives an IP address from your VPC subnet. Small subnets, many pods per node or many nodes can use up the addresses. New pods then wait in ContainerCreating with an event such as <em>failed to assign an IP address to container</em>.</p>
 </div><div class="scallop" aria-hidden="true"></div></section>
 <section class="paper"><div class="wrap narrow prose">
-<h2>Common causes</h2>
-<ul class="tick"><li>The nodes' subnets are small (for example /24 or smaller) and nearly full.</li><li>A node reached the number of addresses its instance type's network interfaces allow.</li><li>Warm IP settings keep many addresses reserved but unused.</li><li>Other resources in the same subnet (load balancers, endpoints) use addresses too.</li></ul>
-<h2>Check it yourself</h2>
-<pre class="code"><code>aws ec2 describe-subnets --subnet-ids &lt;id&gt; --query &#x27;Subnets[].AvailableIpAddressCount&#x27;
+<p class="first"><strong>Start here:</strong> The AvailableIpAddressCount of the node group&#x27;s subnets.</p>
+<p class="meta">Check <code>eks.cni.ip_exhaustion</code> &middot; severity <span class="sev s-high">high</span></p>
+<p class="limit">The EKS checks have only run against a mock of the AWS APIs so far, not on a real EKS cluster.</p>
+<h2>Common causes</h2><ul class="tick"><li>The nodes' subnets are small (for example /24 or smaller) and nearly full.</li><li>A node reached the number of addresses its instance type's network interfaces allow.</li><li>Warm IP settings keep many addresses reserved but unused.</li><li>Other resources in the same subnet (load balancers, endpoints) use addresses too.</li></ul>
+<h2>Check it yourself</h2><pre class="code"><code>aws ec2 describe-subnets --subnet-ids &lt;id&gt; --query &#x27;Subnets[].AvailableIpAddressCount&#x27;
 kubectl describe pod &lt;pod&gt; -n &lt;namespace&gt;        # FailedCreatePodSandBox ... failed to assign an IP
 kubectl -n kube-system get ds aws-node -o yaml | grep -E &quot;WARM|PREFIX&quot;
 kubectl get nodes -o custom-columns=NAME:.metadata.name,PODS:.status.allocatable.pods</code></pre>
 <h2>How to fix it</h2>
 <ol class="steps"><li>Add larger or additional subnets to the node group, or use custom networking with a secondary CIDR for pods.</li><li>Turn on prefix delegation (<code>ENABLE_PREFIX_DELEGATION=true</code>) so each node gets blocks of addresses instead of single ones.</li><li>Use larger instance types or more nodes when a single node is the limit.</li></ol>
 <h2>How eksplain finds it</h2>
-<p>eksplain reports a managed node group's subnet with fewer than 20 free addresses (the limit is adjustable), and a node with a Pending pod whose event says it failed to assign an IP address. It does not compare pod counts with a table of instance types, which is wrong with prefix delegation. This check has only run against a mock of the AWS APIs so far, not on a real EKS cluster.</p>
-<p>The check is <code>eks.cni.ip_exhaustion</code>, severity <span class="sev s-high">high</span>. <a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/checks.md">Detection details on GitHub</a>.</p>
-<aside class="learnbox"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><div><h2>Practise this</h2><p>Practise IP addresses, CIDR blocks and subnets. <a href="https://keeplearning.dev/networking/">Networking: addresses and subnets, free quiz and hands-on tasks on keeplearning.dev</a>.</p></div></aside>
+<p>eksplain reports a managed node group's subnet with fewer than 20 free addresses (the limit is adjustable), and a node with a Pending pod whose event says it failed to assign an IP address. It does not compare pod counts with a table of instance types, which is wrong with prefix delegation. <a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/checks.md#ekscniip_exhaustion">Detection details on GitHub</a>.</p>
+<aside class="learnbox"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><div><h2>Practise this</h2><p>CIDR blocks and subnets are explained in the <a href="https://keeplearning.dev/networking/">networking quiz</a>.</p></div></aside>
 <h2>Related guides</h2>
 <ul class="plain"><li><a href="/guides/node-notready/">Node NotReady: causes and what to check first</a></li><li><a href="/guides/aws-auth-configmap/">The aws-auth ConfigMap: why nodes or people cannot join an EKS cluster</a></li><li><a href="/install/">Install eksplain and scan your own cluster</a></li></ul>
 </div></section>

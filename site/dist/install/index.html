@@ -15,11 +15,11 @@
 <meta property="og:title" content="Install eksplain: one Docker command or Helm, for Kubernetes and EKS">
 <meta property="og:description" content="Install eksplain with one docker run against your kubectl context, or with Helm inside the cluster. Read-only IAM policy and IRSA steps for Amazon EKS.">
 <meta property="og:url" content="https://eksplain.lakeguard.dev/install/">
-<meta property="og:image" content="https://eksplain.lakeguard.dev/img/social.png">
+<meta property="og:image" content="https://eksplain.lakeguard.dev/img/social.f97e1812.png">
 <meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="eksplain: a lighthouse beam picks out one faulty container on a cargo ship. Sheds light on every fault.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.3f1e9962.css">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://eksplain.lakeguard.dev/#org", "name": "eksplain", "url": "https://eksplain.lakeguard.dev/", "logo": "https://eksplain.lakeguard.dev/favicon.svg", "sameAs": ["https://github.com/alex-lytvynenko-dev/eksplain"]}, {"@type": "WebSite", "@id": "https://eksplain.lakeguard.dev/#site", "url": "https://eksplain.lakeguard.dev/", "name": "eksplain", "inLanguage": "en", "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}}, {"@type": "HowTo", "name": "Install eksplain and scan a Kubernetes or EKS cluster", "totalTime": "PT2M", "step": [{"@type": "HowToStep", "name": "Run the container", "text": "Run the ghcr.io/alex-lytvynenko-dev/eksplain image with your kubeconfig mounted read-only."}, {"@type": "HowToStep", "name": "Open the dashboard", "text": "Open http://localhost:8000 and read the worst problem first."}]}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "eksplain", "item": "https://eksplain.lakeguard.dev/"}, {"@type": "ListItem", "position": 2, "name": "Install", "item": "https://eksplain.lakeguard.dev/install/"}]}]}</script>
 </head>
 <body>
@@ -67,7 +67,7 @@ helm upgrade --install eksplain oci://ghcr.io/alex-lytvynenko-dev/charts/eksplai
 <h2 id="requirements">What you need</h2>
 <ul class="plain"><li>Docker, or Helm 3 and kubectl for the in-cluster install</li><li>A kubeconfig that can list pods, nodes and events (the chart's role has get, list and watch only)</li><li>For the EKS checks: the nine read permissions above</li></ul>
 
-<aside class="learnbox"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><div><h2>Practise this</h2><p>When a finding uses a term you want to brush up on, for example probes, requests or selectors, practise it first. <a href="https://keeplearning.dev/k8s/">Kubernetes quiz and tasks, free quiz and hands-on tasks on keeplearning.dev</a>.</p></div></aside>
+<aside class="learnbox"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><div><h2>Unsure about a term in a finding?</h2><p>Probes, requests and selectors all come up. The <a href="https://keeplearning.dev/k8s/">Kubernetes quiz and tasks on keeplearning.dev</a> are free and need no account.</p></div></aside>
 </div></section>
 </main>
 <footer><div class="wrap fgrid">

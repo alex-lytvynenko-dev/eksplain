@@ -15,11 +15,11 @@
 <meta property="og:title" content="OOMKilled and exit code 137: find the memory limit that is too low | eksplain">
 <meta property="og:description" content="A container killed with OOMKilled (exit code 137) exceeded its memory limit. How to confirm it, what usually causes it, and how to set requests and limits.">
 <meta property="og:url" content="https://eksplain.lakeguard.dev/guides/oomkilled/">
-<meta property="og:image" content="https://eksplain.lakeguard.dev/img/social.png">
+<meta property="og:image" content="https://eksplain.lakeguard.dev/img/social.f97e1812.png">
 <meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="eksplain: a lighthouse beam picks out one faulty container on a cargo ship. Sheds light on every fault.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.3f1e9962.css">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://eksplain.lakeguard.dev/#org", "name": "eksplain", "url": "https://eksplain.lakeguard.dev/", "logo": "https://eksplain.lakeguard.dev/favicon.svg", "sameAs": ["https://github.com/alex-lytvynenko-dev/eksplain"]}, {"@type": "WebSite", "@id": "https://eksplain.lakeguard.dev/#site", "url": "https://eksplain.lakeguard.dev/", "name": "eksplain", "inLanguage": "en", "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}}, {"@type": "TechArticle", "headline": "OOMKilled and exit code 137: find the memory limit that is too low", "description": "A container killed with OOMKilled (exit code 137) exceeded its memory limit. How to confirm it, what usually causes it, and how to set requests and limits.", "inLanguage": "en", "dateModified": "2027-01-02", "author": {"@type": "Person", "name": "Alex Lytvynenko"}, "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}, "mainEntityOfPage": "https://eksplain.lakeguard.dev/guides/oomkilled/"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "eksplain", "item": "https://eksplain.lakeguard.dev/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://eksplain.lakeguard.dev/guides/"}, {"@type": "ListItem", "position": 3, "name": "OOMKilled and exit code 137: find the memory limit that is too low", "item": "https://eksplain.lakeguard.dev/guides/oomkilled/"}]}]}</script>
 </head>
 <body>
@@ -30,21 +30,21 @@
 </div></header>
 <main id="main">
 <section class="pagehead"><div class="wrap">
-<nav class="crumbs" aria-label="Breadcrumb"><a href="/">eksplain</a> / <a href="/guides/">Guides</a> / OOMKilled and exit code 137: find the memory limit that is too low</nav><p class="eyebrow">Workloads</p><h1>OOMKilled and exit code 137: find the memory limit that is too low</h1><p class="lead">When a container uses more memory than its limit, the Linux kernel kills it and Kubernetes records the reason OOMKilled with exit code 137. The pod is then restarted, so the problem often hides behind a Running status.</p>
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">eksplain</a> / <a href="/guides/">Guides</a> / OOMKilled and exit code 137: find the memory limit that is too low</nav><p class="eyebrow">Workloads</p><h1>OOMKilled and exit code 137: find the memory limit that is too low</h1><p class="lead">When a container uses more memory than its limit, the Linux kernel kills it and Kubernetes records the reason OOMKilled. Exit code 137 only means the process got SIGKILL; the reason field tells you whether memory was the cause. The pod is then restarted, so the problem often hides behind a Running status.</p>
 </div><div class="scallop" aria-hidden="true"></div></section>
 <section class="paper"><div class="wrap narrow prose">
-<h2>Common causes</h2>
-<ul class="tick"><li>The memory limit is lower than what the application really needs, for example a JVM whose heap is larger than the limit.</li><li>A memory leak: usage grows until the limit is reached, then the container restarts and starts again.</li><li>A short peak, for example at startup, a batch job or a large request.</li><li>Several containers in one pod share the pod's resources and one of them uses too much.</li></ul>
-<h2>Check it yourself</h2>
-<pre class="code"><code>kubectl describe pod &lt;pod&gt; -n &lt;namespace&gt;      # Last State: Terminated, Reason: OOMKilled, Exit Code: 137
+<p class="first"><strong>Start here:</strong> kubectl describe pod: Last State, Reason and the memory limit next to each other.</p>
+<p class="meta">Check <code>pod.oomkilled</code> &middot; severity <span class="sev s-high">high</span></p>
+
+<h2>Common causes</h2><ul class="tick"><li>The memory limit is lower than what the application really needs, for example a JVM whose heap is larger than the limit.</li><li>A memory leak: usage grows until the limit is reached, then the container restarts and starts again.</li><li>A short peak, for example at startup, a batch job or a large request.</li><li>The whole node ran out of memory and the kernel killed a process. Then the reason may not say OOMKilled, so look at the node conditions too.</li></ul>
+<h2>Check it yourself</h2><pre class="code"><code>kubectl describe pod &lt;pod&gt; -n &lt;namespace&gt;      # Last State: Terminated, Reason: OOMKilled, Exit Code: 137
 kubectl top pod &lt;pod&gt; -n &lt;namespace&gt; --containers   # needs metrics-server
 kubectl get pod &lt;pod&gt; -n &lt;namespace&gt; -o jsonpath=&#x27;{.spec.containers[*].resources}&#x27;</code></pre>
 <h2>How to fix it</h2>
 <ol class="steps"><li>Compare the limit with the real usage (<code>kubectl top</code>, or your metrics).</li><li>If the usage is legitimate, raise the memory limit and set the request close to normal usage.</li><li>If usage only grows, look for a leak. A higher limit then only delays the next restart.</li><li>For Java, Node.js and similar runtimes, set the runtime's own memory cap below the container limit.</li></ol>
 <h2>How eksplain finds it</h2>
-<p>eksplain reads the last state of every container, and init containers too. A container whose last termination reason was OOMKilled is a problem even when it has already restarted and is Running again, because it may happen again. The problem page shows the container, the exit code and the restart count.</p>
-<p>The check is <code>pod.oomkilled</code>, severity <span class="sev s-high">high</span>. <a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/checks.md">Detection details on GitHub</a>.</p>
-<aside class="learnbox"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><div><h2>Practise this</h2><p>Practise requests, limits and what happens when a container goes over them. <a href="https://keeplearning.dev/k8s/">Kubernetes resource requests and limits, free quiz and hands-on tasks on keeplearning.dev</a>.</p></div></aside>
+<p>eksplain reads the last state of every container, and init containers too. A container whose last termination reason was OOMKilled is a problem even when it has already restarted and is Running again, because it may happen again. The problem page shows the container, the exit code and the restart count. <a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/checks.md#podoomkilled">Detection details on GitHub</a>.</p>
+<aside class="learnbox"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><div><h2>Practise this</h2><p>To get requests and limits straight, try the questions on them in the <a href="https://keeplearning.dev/k8s/">Kubernetes quiz and tasks</a>.</p></div></aside>
 <h2>Related guides</h2>
 <ul class="plain"><li><a href="/guides/crashloopbackoff/">CrashLoopBackOff: causes and how to fix it</a></li><li><a href="/guides/pod-pending-insufficient-resources/">Pod Pending: &ldquo;0/3 nodes are available: Insufficient cpu&rdquo;</a></li><li><a href="/install/">Install eksplain and scan your own cluster</a></li></ul>
 </div></section>

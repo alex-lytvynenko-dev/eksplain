@@ -15,11 +15,11 @@
 <meta property="og:title" content="PersistentVolumeClaim stuck in Pending: find out why it does not bind | eksplain">
 <meta property="og:description" content="A PVC stuck in Pending has no volume. Causes: missing StorageClass, no provisioner, WaitForFirstConsumer, quotas. Commands to diagnose it and how eksplain checks it.">
 <meta property="og:url" content="https://eksplain.lakeguard.dev/guides/pvc-pending/">
-<meta property="og:image" content="https://eksplain.lakeguard.dev/img/social.png">
+<meta property="og:image" content="https://eksplain.lakeguard.dev/img/social.f97e1812.png">
 <meta property="og:image:width" content="1280"><meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="eksplain: a lighthouse beam picks out one faulty container on a cargo ship. Sheds light on every fault.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.3f1e9962.css">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://eksplain.lakeguard.dev/#org", "name": "eksplain", "url": "https://eksplain.lakeguard.dev/", "logo": "https://eksplain.lakeguard.dev/favicon.svg", "sameAs": ["https://github.com/alex-lytvynenko-dev/eksplain"]}, {"@type": "WebSite", "@id": "https://eksplain.lakeguard.dev/#site", "url": "https://eksplain.lakeguard.dev/", "name": "eksplain", "inLanguage": "en", "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}}, {"@type": "TechArticle", "headline": "PersistentVolumeClaim stuck in Pending: find out why it does not bind", "description": "A PVC stuck in Pending has no volume. Causes: missing StorageClass, no provisioner, WaitForFirstConsumer, quotas. Commands to diagnose it and how eksplain checks it.", "inLanguage": "en", "dateModified": "2027-01-02", "author": {"@type": "Person", "name": "Alex Lytvynenko"}, "publisher": {"@id": "https://eksplain.lakeguard.dev/#org"}, "mainEntityOfPage": "https://eksplain.lakeguard.dev/guides/pvc-pending/"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "eksplain", "item": "https://eksplain.lakeguard.dev/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://eksplain.lakeguard.dev/guides/"}, {"@type": "ListItem", "position": 3, "name": "PersistentVolumeClaim stuck in Pending: find out why it does not bind", "item": "https://eksplain.lakeguard.dev/guides/pvc-pending/"}]}]}</script>
 </head>
 <body>
@@ -33,19 +33,19 @@
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/">eksplain</a> / <a href="/guides/">Guides</a> / PersistentVolumeClaim stuck in Pending: find out why it does not bind</nav><p class="eyebrow">Storage and network</p><h1>PersistentVolumeClaim stuck in Pending: find out why it does not bind</h1><p class="lead">A PersistentVolumeClaim stays Pending until a volume is bound to it. What to look at depends on the StorageClass and its volume binding mode.</p>
 </div><div class="scallop" aria-hidden="true"></div></section>
 <section class="paper"><div class="wrap narrow prose">
-<h2>Common causes</h2>
-<ul class="tick"><li>The StorageClass named in the claim does not exist, or the claim names none and the cluster has no default class.</li><li>The StorageClass's provisioner is not installed or not healthy, for example the EBS CSI driver on EKS.</li><li>The class uses <code>WaitForFirstConsumer</code>, so the claim binds only after a pod that uses it is scheduled. A Pending claim with no such pod is normal; a Pending pod that uses it is not.</li><li>A quota or the cloud provider refuses the volume: capacity, availability zone or permissions.</li></ul>
-<h2>Check it yourself</h2>
-<pre class="code"><code>kubectl describe pvc &lt;pvc&gt; -n &lt;namespace&gt;        # events show provisioning errors
+<p class="first"><strong>Start here:</strong> kubectl describe pvc: the events say if a provisioner answered.</p>
+<p class="meta">Check <code>pvc.unbound</code> &middot; severity <span class="sev s-high">high</span></p>
+
+<h2>Check it yourself</h2><pre class="code"><code>kubectl describe pvc &lt;pvc&gt; -n &lt;namespace&gt;        # events show provisioning errors
 kubectl get storageclass                         # which class is (default)?
 kubectl get sc &lt;class&gt; -o yaml | grep -E &quot;provisioner|volumeBindingMode&quot;
 kubectl -n kube-system get pods | grep csi</code></pre>
+<h2>Common causes</h2><ul class="tick"><li>The StorageClass named in the claim does not exist, or the claim names none and the cluster has no default class.</li><li>The StorageClass's provisioner is not installed or not healthy, for example the EBS CSI driver on EKS.</li><li>The class uses <code>WaitForFirstConsumer</code>, so the claim binds only after a pod that uses it is scheduled. A Pending claim with no such pod is normal; a Pending pod that uses it is not.</li><li>A quota or the cloud provider refuses the volume: capacity, availability zone or permissions.</li></ul>
 <h2>How to fix it</h2>
 <ol class="steps"><li>Create or correct the StorageClass name, or mark one class as default.</li><li>Install and fix the provisioner. On EKS that is usually the EBS CSI driver add-on (see the EBS CSI guide).</li><li>For WaitForFirstConsumer, look at the Pending pod first: its scheduling problem is the real one.</li></ol>
 <h2>How eksplain finds it</h2>
-<p>eksplain flags a claim that has been Pending for two minutes when its class does not exist, or is Immediate, or is WaitForFirstConsumer with a Pending pod using it. Empty <code>storageClassName</code> (bound by hand) is skipped. On EKS, EBS claims without a running driver are reported by the EBS CSI check instead.</p>
-<p>The check is <code>pvc.unbound</code>, severity <span class="sev s-high">high</span>. <a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/checks.md">Detection details on GitHub</a>.</p>
-<aside class="learnbox"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><div><h2>Practise this</h2><p>Practise volumes, claims and StorageClasses. <a href="https://keeplearning.dev/k8s/">Kubernetes storage, free quiz and hands-on tasks on keeplearning.dev</a>.</p></div></aside>
+<p>eksplain flags a claim that has been Pending for two minutes when its class does not exist, or is Immediate, or is WaitForFirstConsumer with a Pending pod using it. Empty <code>storageClassName</code> (bound by hand) is skipped. On EKS, EBS claims without a running driver are reported by the EBS CSI check instead. <a href="https://github.com/alex-lytvynenko-dev/eksplain/blob/main/docs/checks.md#pvcunbound">Detection details on GitHub</a>.</p>
+<aside class="learnbox"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><div><h2>Practise this</h2><p>Volumes, claims and StorageClasses are part of the <a href="https://keeplearning.dev/k8s/">Kubernetes quiz</a>.</p></div></aside>
 <h2>Related guides</h2>
 <ul class="plain"><li><a href="/guides/ebs-csi-driver-missing/">EBS CSI driver missing: PersistentVolumeClaims stay Pending on EKS</a></li><li><a href="/guides/pod-pending-insufficient-resources/">Pod Pending: &ldquo;0/3 nodes are available: Insufficient cpu&rdquo;</a></li><li><a href="/install/">Install eksplain and scan your own cluster</a></li></ul>
 </div></section>
