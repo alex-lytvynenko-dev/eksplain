@@ -17,7 +17,7 @@ To test the inspector safely, there is a small practice port: the **lab**. It ru
 
 ## The lab on the Raspberry Pi
 
-A real EKS cluster costs money, and breaking one on purpose is a bad idea. The lab imitates one on a single machine, the host with the ssh alias `pi`.
+The lab imitates an EKS cluster on a single machine, the host with the ssh alias `pi`, so that checks can be broken and repaired on purpose.
 
 | Part | What it is | What it stands for on real EKS |
 |---|---|---|
